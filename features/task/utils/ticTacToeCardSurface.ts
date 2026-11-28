@@ -37,7 +37,7 @@ export function getTicTacToeCardStyle(isDark = false): CSSProperties {
   return {
     backgroundColor: paint.surface,
     borderColor: paint.border,
-    borderRadius: 0,
+    borderRadius: 12,
     borderStyle: 'solid',
     borderWidth: 1,
     boxShadow: 'none',

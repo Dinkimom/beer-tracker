@@ -4,7 +4,6 @@ import {
   getDiagramCardEmptySlotClass,
   getDiagramCardWellClass,
   getPhotoCardCaptionClass,
-  getPhotoCardCaptionColor,
   getPhotoCardDashedGhostStyle,
   getPhotoCardDeleteButtonStyle,
   getPhotoCardEmptySlotClass,
@@ -17,28 +16,27 @@ import {
 } from './photoCardSurface';
 
 describe('getPhotoCardCaptionClass', () => {
-  it('keeps the caption in the polaroid footer in the sticky-note marker font', () => {
+  it('keeps the caption under the frame in the interface font', () => {
     const className = getPhotoCardCaptionClass();
-    expect(className).toContain('font-excalifont');
-    expect(className).not.toContain('font-sans');
+    expect(className).toContain('font-sans');
+    expect(className).not.toContain('font-excalifont');
     expect(className).not.toContain('absolute');
-    expect(className).toContain('mt-2');
-    expect(className).toContain('mb-3');
+    expect(className).toContain('truncate');
   });
 });
 
 describe('getPhotoCardPaddingClass', () => {
-  it('uses the same mat on every side with or without a caption', () => {
-    expect(getPhotoCardPaddingClass(false)).toBe('!p-2.5');
-    expect(getPhotoCardPaddingClass(true)).toBe('!p-2.5');
+  it('uses the same thin frame on every side with or without a caption', () => {
+    expect(getPhotoCardPaddingClass(false)).toBe('!p-1');
+    expect(getPhotoCardPaddingClass(true)).toBe('!p-1');
   });
 });
 
 describe('getPhotoCardDashedGhostStyle', () => {
-  it('paints a square polaroid ghost with a dashed mat border', () => {
+  it('paints a rounded tile ghost with a dashed border', () => {
     const style = getPhotoCardDashedGhostStyle(false);
-    expect(style.backgroundColor).toBe('#f6f5f2');
-    expect(style.borderRadius).toBe(0);
+    expect(style.backgroundColor).toBe('#ffffff');
+    expect(style.borderRadius).toBe(12);
     expect(style.borderStyle).toBe('dashed');
     expect(style.borderWidth).toBe(2);
     expect(style.boxShadow).toBe('none');
@@ -46,57 +44,59 @@ describe('getPhotoCardDashedGhostStyle', () => {
 });
 
 describe('getPhotoCardStyle', () => {
-  it('paints a square off-white instant-photo frame', () => {
+  it('paints a rounded bordered tile with a light shadow', () => {
     const style = getPhotoCardStyle(false);
-    expect(style.backgroundColor).toBe('#f6f5f2');
-    expect(style.borderRadius).toBe(0);
-    expect(style.borderWidth).toBe(0);
-    expect(style.boxShadow).toContain('10px 22px');
+    expect(style.backgroundColor).toBe('#ffffff');
+    expect(style.borderRadius).toBe(12);
+    expect(style.borderWidth).toBe(1);
+    expect(style.borderColor).toBe('#e5e7eb');
+    expect(style.boxShadow).toContain('4px 12px');
   });
 
-  it('keeps a cool paper tone in dark mode', () => {
+  it('uses the dark surface and a light caption in dark mode', () => {
     const style = getPhotoCardStyle(true);
-    expect(style.backgroundColor).toBe('#2c3034');
-    expect(style.color).toBe(getPhotoCardCaptionColor(true));
+    expect(style.backgroundColor).toBe('#1f2937');
+    expect(style.color).toBe('#e5e7eb');
   });
 });
 
 describe('getPhotoCardDeleteButtonStyle', () => {
-  it('paints the delete chip in the paper color, not sticky-note yellow', () => {
+  it('paints the delete chip in the tile color, not sticky-note yellow', () => {
     const style = getPhotoCardDeleteButtonStyle(false);
-    expect(style.backgroundColor).toBe('#f6f5f2');
-    expect(style.color).toBe('#4a4f54');
+    expect(style.backgroundColor).toBe('#ffffff');
+    expect(style.color).toBe('#374151');
     expect(style.backgroundColor).not.toBe('#fef08a');
   });
 });
 
 describe('getPhotoCardResizeHandlePaint', () => {
-  it('uses a warm ink wash in light mode instead of a blue accent', () => {
+  it('uses a neutral wash in light mode instead of a blue accent', () => {
     const paint = getPhotoCardResizeHandlePaint(false);
-    expect(paint.hoverBackground).toContain('rgba(20, 24, 28');
-    expect(paint.line).toContain('rgba(246, 245, 242');
+    expect(paint.hoverBackground).toContain('rgba(17, 24, 39');
+    expect(paint.line).toContain('rgba(255, 255, 255');
     expect(paint.activeBackground).not.toBe(paint.hoverBackground);
   });
 });
 
 describe('getPhotoCardSurfaceClasses', () => {
-  it('keeps a square frame and does not clip the drop shadow', () => {
-    expect(getPhotoCardSurfaceClasses()).toContain('!rounded-none');
+  it('rounds the tile and does not clip the drop shadow', () => {
+    expect(getPhotoCardSurfaceClasses()).toContain('!rounded-xl');
     expect(getPhotoCardSurfaceClasses()).toContain('overflow-visible');
   });
 });
 
 describe('getPhotoCardWellClass', () => {
-  it('uses a flat mat-toned well without a sheen overlay', () => {
+  it('uses a flat rounded well without a sheen overlay', () => {
     expect(getPhotoCardWellClass()).toContain('overflow-hidden');
+    expect(getPhotoCardWellClass()).toContain('rounded-lg');
     expect(getPhotoCardWellClass()).not.toContain('bg-black');
     expect(getPhotoCardWellClass()).not.toContain('after:shadow');
   });
 });
 
 describe('getPhotoCardEmptySlotClass', () => {
-  it('mutes empty-slot copy in the caption ink on the mat well', () => {
-    expect(getPhotoCardEmptySlotClass()).toContain('text-[#4a4f54]/70');
+  it('mutes empty-slot copy on the well', () => {
+    expect(getPhotoCardEmptySlotClass()).toContain('text-gray-500');
     expect(getPhotoCardEmptySlotClass()).not.toContain('text-white');
   });
 });

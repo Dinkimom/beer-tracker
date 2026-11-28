@@ -17,9 +17,9 @@ describe('getSwimlaneDragOverlayShellClass', () => {
     expect(shell).not.toContain('rounded-lg');
   });
 
-  it('uses a square photo-frame for image cards', () => {
+  it('uses a rounded tile frame for image cards', () => {
     const shell = getSwimlaneDragOverlayShellClass(false, true);
-    expect(shell).toContain('rounded-none');
+    expect(shell).toContain('rounded-xl');
     expect(shell).toContain('overflow-visible');
     expect(shell).toContain('h-full');
     expect(shell).not.toContain('rounded-lg');

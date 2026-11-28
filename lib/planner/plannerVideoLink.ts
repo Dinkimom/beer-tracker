@@ -18,6 +18,16 @@ export interface PlannerVideoLink {
 
 export const PLANNER_VIDEO_URL_MAX_LENGTH = 2000;
 
+/** Название сервиса для метки на карточке; у прямой ссылки на файл метки нет. */
+export const PLANNER_VIDEO_PROVIDER_LABELS: Record<PlannerVideoProvider, string | null> = {
+  file: null,
+  loom: 'Loom',
+  rutube: 'Rutube',
+  vimeo: 'Vimeo',
+  vk: 'VK Video',
+  youtube: 'YouTube',
+};
+
 const VIDEO_FILE_PATH_RE = /\.(?:mp4|m4v|mov|ogv|webm)$/i;
 const YOUTUBE_ID_RE = /^[\w-]{11}$/;
 const YOUTUBE_PATH_ID_RE = /^\/(?:embed|live|shorts|v)\/([\w-]{11})(?:\/|$)/;

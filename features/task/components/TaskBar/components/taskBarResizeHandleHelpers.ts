@@ -83,8 +83,12 @@ export function getResizeHandleRoundedClass(
   side: 'left' | 'right',
   cornerStyle: ResizeHandleCornerStyle = 'rounded'
 ): string {
-  if (cornerStyle === 'square' || cornerStyle === 'photo' || cornerStyle === 'flat') {
+  if (cornerStyle === 'square' || cornerStyle === 'flat') {
     return 'rounded-none';
+  }
+  // Фото, схема и виджет — плитки со скруглением 12 px, как их рамка.
+  if (cornerStyle === 'photo') {
+    return side === 'left' ? 'rounded-l-xl' : 'rounded-r-xl';
   }
   return side === 'left' ? 'rounded-l-lg' : 'rounded-r-lg';
 }
@@ -99,16 +103,16 @@ export function resolveResizeHandleCornerStyle(
 }
 
 export function getDragSourceGhostRadiusClass(cornerStyle: ResizeHandleCornerStyle): string {
-  if (cornerStyle === 'square' || cornerStyle === 'photo') return 'rounded-none';
+  if (cornerStyle === 'square') return 'rounded-none';
   return 'rounded-xl';
 }
 
-/** Радиус фона лоадера совпадает с карточкой: задача 8px, фото и заметка без скругления. */
+/** Радиус фона лоадера совпадает с карточкой: задача 8px, плитка фото — 12px, заметка без скругления. */
 export function getQuickAddSubmittingOverlayRadiusClass(
   cornerStyle: ResizeHandleCornerStyle = 'rounded'
 ): string {
-  if (cornerStyle === 'square' || cornerStyle === 'photo') return 'rounded-none';
-  return 'rounded-lg';
+  if (cornerStyle === 'square') return 'rounded-none';
+  return cornerStyle === 'photo' ? 'rounded-xl' : 'rounded-lg';
 }
 
 /** Раскладка рукоятки по стороне: чем горизонтальная отличается от вертикальной. */
@@ -155,8 +159,14 @@ export function resolveTaskBarResizeHandleLayout(
   const classes = RESIZE_HANDLE_SIDE_CLASSES[side];
   // У фото и заметки рукоятка компактнее, чем у задачи.
   const compact = cornerStyle === 'square' || cornerStyle === 'photo';
+  // У плитки (фото, схема, виджет) полоса сверху или снизу повторяет скругление рамки.
+  const tileRoundedClass = side === 'top' ? 'rounded-t-xl' : 'rounded-b-xl';
+  const roundedClass =
+    cornerStyle === 'photo'
+      ? tileRoundedClass
+      : getResizeHandleRoundedClass(side === 'top' ? 'left' : 'right', cornerStyle);
   return {
-    backgroundClass: `inset-0 ${getResizeHandleRoundedClass(side === 'top' ? 'left' : 'right', cornerStyle)}`,
+    backgroundClass: `inset-0 ${roundedClass}`,
     gripClass: `left-1/2 -translate-x-1/2 ${compact ? classes.gripCompact : classes.grip} flex flex-row gap-px`,
     gripLineClass: `task-bar-resize-grip-line--vertical h-0.5 ${compact ? 'w-2' : 'w-3'}`,
     hitClass: `left-0 right-0 ${classes.edge} ${compact ? 'h-4' : 'h-6'} cursor-ns-resize`,

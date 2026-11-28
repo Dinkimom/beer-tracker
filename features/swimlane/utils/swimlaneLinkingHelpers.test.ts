@@ -364,7 +364,7 @@ describe('swimlaneLinkingHelpers', () => {
 });
 
 describe('resolveSwimlaneLinkingOutlineRadiusClass', () => {
-  it('uses square corners for sticky notes, photos and diagrams', () => {
+  it('uses square corners for sticky notes and tile rounding for photos and diagrams', () => {
     expect(
       resolveSwimlaneLinkingOutlineRadiusClass({ id: 'comment:abc', localDraftKind: 'comment' })
     ).toBe('rounded-none');
@@ -373,16 +373,16 @@ describe('resolveSwimlaneLinkingOutlineRadiusClass', () => {
     ).toBe('rounded-none');
     expect(
       resolveSwimlaneLinkingOutlineRadiusClass({ id: 'local-image:abc', localDraftKind: 'image' })
-    ).toBe('rounded-none');
+    ).toBe('rounded-xl');
     expect(
       resolveSwimlaneLinkingOutlineRadiusClass({ id: 'comment:abc', localDraftKind: 'image' })
-    ).toBe('rounded-none');
+    ).toBe('rounded-xl');
     expect(
       resolveSwimlaneLinkingOutlineRadiusClass({ id: 'local-task-1', localDraftKind: 'diagram' })
-    ).toBe('rounded-none');
+    ).toBe('rounded-xl');
     expect(
       resolveSwimlaneLinkingOutlineRadiusClass({ id: 'comment:abc', localDraftKind: 'diagram' })
-    ).toBe('rounded-none');
+    ).toBe('rounded-xl');
   });
 
   it('keeps rounded corners for regular tasks', () => {

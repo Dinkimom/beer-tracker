@@ -37,7 +37,7 @@ export function getTaskCardCursorClass(
 
 export function getSwimlaneCardRadiusClass(isPhotoCard: boolean, isStickyNote: boolean): string {
   if (isPhotoCard) {
-    return 'rounded-none';
+    return 'rounded-xl';
   }
   if (isStickyNote) {
     return 'rounded-none';

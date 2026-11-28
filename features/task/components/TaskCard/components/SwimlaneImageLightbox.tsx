@@ -7,8 +7,6 @@ import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { ZIndex } from '@/constants';
 import { useI18n } from '@/contexts/LanguageContext';
-import { getPhotoCardCaptionColor } from '@/features/task/utils/photoCardSurface';
-import { useDocumentDarkClass } from '@/hooks/useDocumentDarkClass';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { parsePlannerVideoLink } from '@/lib/planner/plannerVideoLink';
 
@@ -32,9 +30,7 @@ export function SwimlaneImageLightbox({
   onClose,
 }: SwimlaneImageLightboxProps) {
   const { t } = useI18n();
-  const isDark = useDocumentDarkClass();
   const author = authorName?.trim();
-  const captionColor = getPhotoCardCaptionColor(isDark);
   const captionText = caption?.trim();
   const video = parsePlannerVideoLink(videoUrl);
 
@@ -84,15 +80,14 @@ export function SwimlaneImageLightbox({
           {captionText || author ? (
             <div className="mt-4 max-w-2xl px-2 text-center font-sans">
               {captionText ? (
-                <p className="text-sm leading-snug sm:text-base" style={{ color: captionColor }}>
+                <p className="text-sm leading-snug text-white sm:text-base">
                   {captionText}
                 </p>
               ) : null}
               {author ? (
                 <p
                   aria-label={t('comments.authorAria', { name: author })}
-                  className={`${captionText ? 'mt-1' : ''} text-xs leading-snug sm:text-sm`}
-                  style={{ color: captionColor, opacity: 0.75 }}
+                  className={`${captionText ? 'mt-1' : ''} text-xs leading-snug text-white/60 sm:text-sm`}
                 >
                   {author}
                 </p>

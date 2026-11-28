@@ -105,9 +105,9 @@ describe('getResizeHandleRoundedClass', () => {
     expect(getResizeHandleRoundedClass('right', 'square')).toBe('rounded-none');
   });
 
-  it('matches the square photo-card frame', () => {
-    expect(getResizeHandleRoundedClass('left', 'photo')).toBe('rounded-none');
-    expect(getResizeHandleRoundedClass('right', 'photo')).toBe('rounded-none');
+  it('matches the rounded tile frame of photo, diagram and widget cards', () => {
+    expect(getResizeHandleRoundedClass('left', 'photo')).toBe('rounded-l-xl');
+    expect(getResizeHandleRoundedClass('right', 'photo')).toBe('rounded-r-xl');
   });
 
   it('keeps full-width swimlane row handles square', () => {
@@ -125,15 +125,15 @@ describe('resolveResizeHandleCornerStyle', () => {
 
 describe('getDragSourceGhostRadiusClass', () => {
   it('matches the card radius for photo and sticky placeholders', () => {
-    expect(getDragSourceGhostRadiusClass('photo')).toBe('rounded-none');
+    expect(getDragSourceGhostRadiusClass('photo')).toBe('rounded-xl');
     expect(getDragSourceGhostRadiusClass('square')).toBe('rounded-none');
     expect(getDragSourceGhostRadiusClass('rounded')).toBe('rounded-xl');
   });
 });
 
 describe('getQuickAddSubmittingOverlayRadiusClass', () => {
-  it('matches the square photo-card and sticky-note frame', () => {
-    expect(getQuickAddSubmittingOverlayRadiusClass('photo')).toBe('rounded-none');
+  it('matches the rounded tile and the square sticky-note frame', () => {
+    expect(getQuickAddSubmittingOverlayRadiusClass('photo')).toBe('rounded-xl');
     expect(getQuickAddSubmittingOverlayRadiusClass('square')).toBe('rounded-none');
   });
 
@@ -155,7 +155,7 @@ describe('resolveStickyNoteResizeHandleInlinePaint', () => {
 describe('resolveTaskBarResizeHandleInlinePaint', () => {
   it('returns photo paint for photo cards', () => {
     const paint = resolveTaskBarResizeHandleInlinePaint('photo', false, false);
-    expect(paint?.background).toContain('rgba(20, 24, 28');
+    expect(paint?.background).toContain('rgba(17, 24, 39');
   });
 
   it('returns sticky paint for square cards', () => {
@@ -210,9 +210,10 @@ describe('resolveTaskBarResizeHandleLayout', () => {
   it('uses the compact vertical grip on sticky notes and photo cards', () => {
     expect(resolveTaskBarResizeHandleLayout('bottom', 'square').hitClass).toContain('h-4');
     expect(resolveTaskBarResizeHandleLayout('bottom', 'rounded').hitClass).toContain('h-6');
-    expect(resolveTaskBarResizeHandleLayout('bottom', 'photo')).toEqual(
-      resolveTaskBarResizeHandleLayout('bottom', 'square')
-    );
+    const photoBottom = resolveTaskBarResizeHandleLayout('bottom', 'photo');
+    expect(photoBottom.hitClass).toContain('h-4');
+    expect(photoBottom.backgroundClass).toContain('rounded-b-xl');
+    expect(resolveTaskBarResizeHandleLayout('top', 'photo').backgroundClass).toContain('rounded-t-xl');
   });
 });
 
