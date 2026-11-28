@@ -11,6 +11,7 @@ import { useI18n } from '@/contexts/LanguageContext';
 import { useDemoPlannerBoardsQueryScope } from '@/features/board/demoPlannerBoardsQueryScope';
 import { useThemeStorage } from '@/hooks/useLocalStorage';
 import { fetchBurndownData } from '@/lib/beerTrackerApi';
+import { intlLocaleFor } from '@/lib/i18n/model';
 
 import { useBurndownChartData } from '../hooks/useBurndownChartData';
 import {
@@ -47,7 +48,7 @@ export const BurndownChart = observer(function BurndownChart({
   onSprintChange,
 }: BurndownChartProps) {
   const { t, language } = useI18n();
-  const locale = language === 'ru' ? 'ru-RU' : 'en-US';
+  const locale = intlLocaleFor(language);
   const changelogTypeLabels = useMemo(
     () => ({
       closed: t('burndown.changelog.types.closed'),

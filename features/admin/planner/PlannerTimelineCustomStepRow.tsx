@@ -8,6 +8,7 @@ import {
   plannerDayLengthPlural,
   plannerSlotCenter,
 } from '@/features/admin/planner/plannerTimelineRangeGeometry';
+import { type AppLanguage, intlLocaleFor } from '@/lib/i18n/model';
 
 const THUMB_FACE =
   '[&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:mx-0 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:cursor-grab [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:shadow-sm [&::-moz-range-thumb]:transition-[box-shadow,background-color,border-color] [&::-moz-range-thumb]:duration-150 [&::-moz-range-thumb]:hover:bg-blue-500 [&::-moz-range-thumb]:hover:shadow-[0_0_0_5px_rgb(37_99_235/0.28)] [&::-moz-range-thumb]:active:cursor-grabbing [&::-moz-range-thumb]:active:shadow-[0_0_0_7px_rgb(37_99_235/0.4)] [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:mx-0 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:transition-[box-shadow,background-color,border-color] [&::-webkit-slider-thumb]:duration-150 [&::-webkit-slider-thumb]:hover:bg-blue-500 [&::-webkit-slider-thumb]:hover:shadow-[0_0_0_5px_rgb(37_99_235/0.28)] [&::-webkit-slider-thumb]:active:cursor-grabbing [&::-webkit-slider-thumb]:active:shadow-[0_0_0_7px_rgb(37_99_235/0.4)] dark:[&::-moz-range-thumb]:hover:shadow-[0_0_0_5px_rgb(96_165_250/0.35)] dark:[&::-moz-range-thumb]:active:shadow-[0_0_0_7px_rgb(96_165_250/0.45)] dark:[&::-webkit-slider-thumb]:hover:shadow-[0_0_0_5px_rgb(96_165_250/0.35)] dark:[&::-webkit-slider-thumb]:active:shadow-[0_0_0_7px_rgb(96_165_250/0.45)]';
@@ -30,11 +31,11 @@ const LENGTH_KEY = {
 function formatDayLength(
   slots: number,
   timeslotsPerDay: TimeslotsPerDay,
-  language: string,
+  language: AppLanguage,
   t: (key: string, params?: Record<string, number | string>) => string
 ): string {
   const days = slots / timeslotsPerDay;
-  const value = new Intl.NumberFormat(language === 'ru' ? 'ru-RU' : 'en-US', {
+  const value = new Intl.NumberFormat(intlLocaleFor(language), {
     maximumFractionDigits: 2,
   }).format(days);
   return t(LENGTH_KEY[plannerDayLengthPlural(slots, timeslotsPerDay, language)], { value });

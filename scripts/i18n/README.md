@@ -1,8 +1,12 @@
 # i18n maintainer scripts
 
+## Languages
+
+UI languages: Russian (`ru`, default and fallback), English (`en`), Kazakh (`kk`) — `SUPPORTED_LANGUAGES` in `lib/i18n/model.ts`. A new key goes into all three catalogs. Locale for `Intl` / `toLocale*String` — `intlLocaleFor(language)`, decimal separator — `decimalSeparatorFor(language)`; do not branch on `language === 'ru'`. Release notes (`CHANGELOG.md`) exist only in English and Russian; Kazakh shows the Russian ones.
+
 ## Parity check
 
-`pnpm check:i18n` — ensures `lib/i18n/messages/en.ts` and `ru.ts` expose the same dot-path leaf keys, then runs **English quality** checks on `en.ts` only:
+`pnpm check:i18n` — ensures `lib/i18n/messages/en.ts`, `kk.ts` (Kazakh) and `ru.ts` expose the same dot-path leaf keys, then runs **English quality** checks on `en.ts` only:
 
 - no empty or whitespace-only string leaves;
 - no obvious placeholders: whole-line `TODO` / `TBD` / `FIXME`, or the same token followed by `:`, `.`, `-`, or an en/em dash (e.g. `TODO:`, `TBD — …`).
@@ -20,7 +24,7 @@ The allowlist file is optional; if missing, both lists are treated as empty.
 pnpm i18n:export -- --out ./messages-i18n.export.json
 ```
 
-Writes JSON `version: 1` with `locales.en` and `locales.ru` as **flat** maps (`"common.loading"` → string). Keys are sorted in each locale map for a stable diff.
+Writes JSON `version: 1` with `locales.en`, `locales.ru` and `locales.kk` as **flat** maps (`"common.loading"` → string). Keys are sorted in each locale map for a stable diff.
 
 ## Import (merge back)
 
@@ -28,7 +32,7 @@ Writes JSON `version: 1` with `locales.en` and `locales.ru` as **flat** maps (`"
 pnpm i18n:import -- --file ./messages-i18n.export.json
 ```
 
-- Only keys present under `locales.en` / `locales.ru` are applied; missing locale or empty object skips that file.
+- Only keys present under `locales.en` / `locales.ru` / `locales.kk` are applied; missing locale or empty object skips that file.
 - Unknown keys (not in the current catalog) fail the import.
 - Leaf key sets must stay identical to the current tree (no structural edits via this tool).
 - If no string values actually change for a locale, that `*.ts` file is not rewritten.
@@ -42,7 +46,7 @@ pnpm i18n:import -- --file ./messages-i18n.export.json --dry-run
 ## Suggested round-trip
 
 1. `pnpm i18n:export -- --out ./messages-i18n.export.json`
-2. Edit strings under `locales.en` and/or `locales.ru` (keep the same keys).
+2. Edit strings under `locales.en`, `locales.ru` and/or `locales.kk` (keep the same keys).
 3. `pnpm i18n:import -- --file ./messages-i18n.export.json`
 4. `pnpm check:i18n && pnpm typecheck && pnpm test`
 

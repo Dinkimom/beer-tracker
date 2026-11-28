@@ -16,6 +16,7 @@ import {
   resolveOverdueKind,
 } from '@/features/swimlane/utils/overdueBaselineSummary';
 import { SWIMLANE_OVERDUE_BASELINE_CHIP_END_INSET_PX } from '@/features/task/components/TaskBar/taskBarHelpers';
+import { decimalSeparatorFor } from '@/lib/i18n/model';
 
 interface TaskLayerOverdueBaselineChipProps {
   baselineCenterOffsetPx?: number;
@@ -63,7 +64,7 @@ export function TaskLayerOverdueBaselineChip({
   const [pending, setPending] = useState(false);
   if (timelineTotalParts <= 0 || cells <= 0) return null;
 
-  const days = formatOverdueDayAmount(cells, partsPerDay, language === 'ru' ? ',' : '.');
+  const days = formatOverdueDayAmount(cells, partsPerDay, decimalSeparatorFor(language));
   const kind = resolveOverdueKind(status);
   const hint = t(
     kind === 'notStarted'

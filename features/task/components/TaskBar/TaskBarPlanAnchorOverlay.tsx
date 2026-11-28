@@ -7,6 +7,7 @@ import { useI18n } from '@/contexts/LanguageContext';
 import { useSwimlaneCardPlanAnchor } from '@/features/swimlane/SwimlaneCardContext';
 import { formatOverdueDayAmount } from '@/features/swimlane/utils/overdueBaselineSummary';
 import { planAnchorHatchStartFraction } from '@/features/swimlane/utils/planAnchorShift';
+import { decimalSeparatorFor } from '@/lib/i18n/model';
 
 interface TaskBarPlanAnchorOverlayProps {
   /** Сохранённая длина отрезка в ячейках. */
@@ -41,7 +42,7 @@ export const TaskBarPlanAnchorOverlay = observer(function TaskBarPlanAnchorOverl
   const days = formatOverdueDayAmount(
     liveDuration - Math.max(0, overlay.baseCells),
     getPartsPerDay(),
-    language === 'ru' ? ',' : '.'
+    decimalSeparatorFor(language)
   );
   return (
     <div

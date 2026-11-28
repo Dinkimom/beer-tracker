@@ -3,6 +3,8 @@
  * Строки про образы Docker Hub остаются в файле и в список не попадают.
  */
 
+import type { AppLanguage } from '@/lib/i18n/model';
+
 interface AppChangelogRelease {
   date: string;
   notes: {
@@ -19,7 +21,7 @@ const SEMVER_PARTS = /^(\d+)\.(\d+)\.(\d+)$/;
 const OPS_NOTE_PREFIXES = ['Docker Hub images', 'Образы Docker Hub'] as const;
 const DEFAULT_RELEASE_LIMIT = 5;
 const DEFAULT_NOTE_LIMIT = 7;
-const DATE_LOCALE: Record<AppChangelogLanguage, string> = { en: 'en-GB', ru: 'ru-RU' };
+const DATE_LOCALE: Record<AppLanguage, string> = { en: 'en-GB', kk: 'kk-KZ', ru: 'ru-RU' };
 
 interface ChangelogDraft {
   date: string;
@@ -174,16 +176,18 @@ export function selectAppChangelogReleases(
 
 export function appChangelogNotes(
   release: AppChangelogRelease,
-  language: AppChangelogLanguage
+  language: AppLanguage
 ): readonly string[] {
-  const notes = release.notes[language];
+  // CHANGELOG.md has only English and Russian sections; Kazakh reads the Russian ones.
+  const notesLanguage: AppChangelogLanguage = language === 'en' ? 'en' : 'ru';
+  const notes = release.notes[notesLanguage];
   if (notes.length > 0) {
     return notes;
   }
-  return language === 'en' ? release.notes.ru : release.notes.en;
+  return notesLanguage === 'en' ? release.notes.ru : release.notes.en;
 }
 
-export function formatAppChangelogDate(isoDate: string, language: AppChangelogLanguage): string {
+export function formatAppChangelogDate(isoDate: string, language: AppLanguage): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
   if (!match) {
     return isoDate;

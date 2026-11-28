@@ -7,6 +7,7 @@ import {
   buildTaskInfoTimestampsLine,
   formatTaskInfoDateTime,
 } from '@/features/task/components/TaskInfoSidebar/taskInfoSidebarFormatters';
+import { intlLocaleFor } from '@/lib/i18n/model';
 
 interface TaskInfoSidebarTimestampsProps {
   task: Task;
@@ -14,7 +15,7 @@ interface TaskInfoSidebarTimestampsProps {
 
 export function TaskInfoSidebarTimestamps({ task }: TaskInfoSidebarTimestampsProps) {
   const { language, t } = useI18n();
-  const locale = language === 'en' ? 'en-US' : 'ru-RU';
+  const locale = intlLocaleFor(language);
   const relativeLabels = {
     todayAt: (time: string) => t('sprintPlanner.taskInfo.dateTodayAt', { time }),
     yesterdayAt: (time: string) => t('sprintPlanner.taskInfo.dateYesterdayAt', { time }),

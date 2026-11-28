@@ -373,7 +373,7 @@ export default [
     },
   },
   {
-    files: ['lib/i18n/messages/en.ts', 'lib/i18n/messages/ru.ts'],
+    files: ['lib/i18n/messages/en.ts', 'lib/i18n/messages/kk.ts', 'lib/i18n/messages/ru.ts'],
     name: 'i18n-messages/max-lines-off',
     rules: {
       'max-lines': 'off',

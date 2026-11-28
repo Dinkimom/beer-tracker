@@ -3,6 +3,7 @@
 import type { RetroFacts, RetroQueueStage } from '@/lib/retro/retroFacts';
 
 import { useI18n } from '@/contexts/LanguageContext';
+import { type AppLanguage, intlLocaleFor } from '@/lib/i18n/model';
 
 import { RetroFactsMetricRow } from './RetroFactsMetricRow';
 import { RetroFactsPairRow } from './RetroFactsPairRow';
@@ -22,8 +23,8 @@ function formatSp(value: number): string {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
-function formatAsOf(language: string, ms: number): string {
-  return new Date(ms).toLocaleDateString(language === 'ru' ? 'ru-RU' : 'en-US', {
+function formatAsOf(language: AppLanguage, ms: number): string {
+  return new Date(ms).toLocaleDateString(intlLocaleFor(language), {
     day: 'numeric',
     month: 'long',
   });
@@ -94,7 +95,7 @@ function caveatLines(
   return lines.filter((line): line is string => line != null);
 }
 
-export function RetroFactsBody({ facts, language }: { facts: RetroFacts; language: string }) {
+export function RetroFactsBody({ facts, language }: { facts: RetroFacts; language: AppLanguage }) {
   const { t } = useI18n();
   const committedPercent = facts.committed > 0
     ? Math.round((100 * facts.committedDone) / facts.committed)

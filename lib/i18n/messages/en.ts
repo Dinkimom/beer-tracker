@@ -114,6 +114,7 @@ export const enMessages = {
     admin: 'Admin',
     languageNames: {
       en: 'English',
+      kk: 'Kazakh',
       ru: 'Russian',
     },
     pages: {

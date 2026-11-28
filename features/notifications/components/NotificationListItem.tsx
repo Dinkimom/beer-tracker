@@ -18,6 +18,7 @@ import {
 } from '@/features/notifications/components/notificationsPanelStyles';
 import { formatNotificationTime } from '@/features/notifications/utils/formatNotificationText';
 import { resolveNotificationPlannerHref } from '@/features/notifications/utils/notificationPlannerHref';
+import { intlLocaleFor } from '@/lib/i18n/model';
 import { getInitials } from '@/utils/displayUtils';
 
 interface NotificationListItemProps {
@@ -31,7 +32,7 @@ export function NotificationListItem({ item, onActivate, onDelete }: Notificatio
   const { language, t } = useI18n();
   const isUnread = item.readAt == null;
   const actorName = getNotificationActorDisplayName(item, t);
-  const localeTag = language === 'ru' ? 'ru-RU' : 'en-US';
+  const localeTag = intlLocaleFor(language);
   const timeLabel = formatNotificationTime(item.createdAt, localeTag);
   const plannerHref = resolveNotificationPlannerHref(item.payload, item.kind);
 

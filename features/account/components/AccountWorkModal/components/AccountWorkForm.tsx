@@ -10,6 +10,7 @@ import { Input } from '@/components/Input';
 import { TextArea } from '@/components/TextArea';
 import { useI18n } from '@/contexts/LanguageContext';
 import { SprintCustomSelect } from '@/features/sprint/components/SprintCustomSelect';
+import { intlLocaleFor } from '@/lib/i18n/model';
 
 interface AccountWorkFormProps {
   availableSprints: SprintListItem[];
@@ -50,7 +51,7 @@ export function AccountWorkForm({
   onSubmit,
 }: AccountWorkFormProps) {
   const { t, language } = useI18n();
-  const sprintDateLocale = language === 'en' ? 'en-US' : 'ru-RU';
+  const sprintDateLocale = intlLocaleFor(language);
   return (
     <form className="space-y-3" id={formId} onSubmit={onSubmit}>
       {/* Группа полей для сожженных points */}

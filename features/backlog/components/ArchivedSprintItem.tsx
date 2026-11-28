@@ -5,6 +5,7 @@ import type { SprintListItem } from '@/types/tracker';
 import { Icon } from '@/components/Icon';
 import { useI18n } from '@/contexts/LanguageContext';
 import { useTasks } from '@/features/task/hooks/useTasks';
+import { intlLocaleFor } from '@/lib/i18n/model';
 import { formatSprintListItemDisplayName } from '@/utils/sprintDisplayName';
 
 import { formatSprintRangeLabel } from '../utils/sprintUtils';
@@ -19,7 +20,7 @@ interface ArchivedSprintItemProps {
 
 export function ArchivedSprintItem({ expanded, onClick, sprint }: ArchivedSprintItemProps) {
   const { language } = useI18n();
-  const dateLocale = language === 'en' ? 'en-US' : 'ru-RU';
+  const dateLocale = intlLocaleFor(language);
   const dateLabel = formatSprintRangeLabel(sprint.startDate, sprint.endDate, dateLocale);
   const { data, isLoading } = useTasks(expanded ? sprint.id : null);
   const tasks = data?.tasks || [];

@@ -1,5 +1,5 @@
 /**
- * Export ru/en message leaf keys to a deterministic JSON file for offline translation / TMS.
+ * Export ru/en/kk message leaf keys to a deterministic JSON file for offline translation / TMS.
  *
  * Usage: `pnpm i18n:export -- --out ./messages-i18n.export.json`
  */
@@ -9,6 +9,7 @@ import path from 'node:path';
 import process from 'node:process';
 
 import { enMessages } from '@/lib/i18n/messages/en';
+import { kkMessages } from '@/lib/i18n/messages/kk';
 import { flattenMessagesToDotMap } from '@/lib/i18n/messages/messageTree';
 import { ruMessages } from '@/lib/i18n/messages/ru';
 
@@ -32,6 +33,7 @@ async function main(): Promise<void> {
   const outPath = parseOutPath(process.argv.slice(2));
   const enFlat = sortFlatRecord(flattenMessagesToDotMap(enMessages));
   const ruFlat = sortFlatRecord(flattenMessagesToDotMap(ruMessages));
+  const kkFlat = sortFlatRecord(flattenMessagesToDotMap(kkMessages));
 
   const payload = {
     version: 1 as const,
@@ -39,6 +41,7 @@ async function main(): Promise<void> {
     locales: {
       en: enFlat,
       ru: ruFlat,
+      kk: kkFlat,
     },
   };
 

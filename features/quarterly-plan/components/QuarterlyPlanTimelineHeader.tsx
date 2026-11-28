@@ -4,6 +4,7 @@ import { observer } from 'mobx-react-lite';
 
 import { ZIndex } from '@/constants';
 import { useI18n } from '@/contexts/LanguageContext';
+import { intlLocaleFor } from '@/lib/i18n/model';
 import { groupWeeksByMonth } from '@/lib/quarterlyPlans/quarterWeeks';
 
 import { useQuarterlyPlanBoard, useQuarterPlanView } from '../QuarterlyPlanBoardContext';
@@ -38,7 +39,7 @@ export const QuarterlyPlanTimelineHeader = observer(function QuarterlyPlanTimeli
   const { detail } = useQuarterlyPlanBoard();
   const { currentWeek, weeks } = useQuarterPlanView();
   const weekWidth = 100 / weeks.length;
-  const monthFormat = new Intl.DateTimeFormat(language === 'ru' ? 'ru-RU' : 'en-US', { month: 'long' });
+  const monthFormat = new Intl.DateTimeFormat(intlLocaleFor(language), { month: 'long' });
 
   return (
     <div

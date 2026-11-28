@@ -17,6 +17,7 @@ import { invalidateBoardsQuery } from '@/features/board/boardsQuery';
 import { useBoards } from '@/features/board/hooks/useBoards';
 import { useSelectedBoardStorage, useSelectedSprintStorage } from '@/hooks/useLocalStorage';
 import { fetchSprints } from '@/lib/beerTrackerApi';
+import { intlLocaleFor } from '@/lib/i18n/model';
 import { buildPlannerPath } from '@/lib/planner/plannerUrl';
 import { pickDefaultSprint } from '@/lib/planner/resolveValidatedSprintId';
 
@@ -29,7 +30,7 @@ function plannerUrlAfterBoardSelect(boardId: number, sprint: SprintListItem | nu
 
 export default function SelectBoardPage() {
   const { language, t } = useI18n();
-  const collatorLocale = language === 'en' ? 'en' : 'ru';
+  const collatorLocale = intlLocaleFor(language);
   const router = useRouter();
   const queryClient = useQueryClient();
   const { boards, isLoading: boardsLoading } = useBoards();

@@ -8,6 +8,7 @@ import { Icon } from '@/components/Icon';
 import { ResizableSidebar } from '@/components/ResizableSidebar';
 import { useI18n } from '@/contexts/LanguageContext';
 import { useQuarterHistorySidebarWidthStorage } from '@/hooks/useLocalStorage';
+import { intlLocaleFor } from '@/lib/i18n/model';
 
 interface QuarterlyPlanHistorySidebarProps {
   loading: boolean;
@@ -45,7 +46,7 @@ export function QuarterlyPlanHistorySidebar({
   onSelect,
 }: QuarterlyPlanHistorySidebarProps) {
   const { language, t } = useI18n();
-  const dateFormat = new Intl.DateTimeFormat(language === 'ru' ? 'ru-RU' : 'en-US', {
+  const dateFormat = new Intl.DateTimeFormat(intlLocaleFor(language), {
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',

@@ -1,5 +1,5 @@
 /**
- * Merge edited flat locale maps from export JSON back into `lib/i18n/messages/en.ts` / `ru.ts`.
+ * Merge edited flat locale maps from export JSON back into `lib/i18n/messages/{en,ru,kk}.ts`.
  *
  * Usage: `pnpm i18n:import -- --file ./messages-i18n.export.json`
  * Dry run: add `--dry-run`
@@ -13,6 +13,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { enMessages } from '@/lib/i18n/messages/en';
+import { kkMessages } from '@/lib/i18n/messages/kk';
 import {
   collectLeafKeys,
   flattenMessagesToDotMap,
@@ -22,8 +23,13 @@ import {
 import { ruMessages } from '@/lib/i18n/messages/ru';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const EN_PATH = path.join(ROOT, 'lib/i18n/messages/en.ts');
-const RU_PATH = path.join(ROOT, 'lib/i18n/messages/ru.ts');
+const LOCALES = [
+  { constName: 'enMessages', label: 'en', messages: enMessages },
+  { constName: 'ruMessages', label: 'ru', messages: ruMessages },
+  { constName: 'kkMessages', label: 'kk', messages: kkMessages },
+] as const;
+
+type LocaleLabel = (typeof LOCALES)[number]['label'];
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -61,7 +67,7 @@ function parseArgs(argv: string[]): { dryRun: boolean; file?: string } {
   return { dryRun, file };
 }
 
-function assertKnownKeys(map: Record<string, string>, allowed: Set<string>, label: 'en' | 'ru'): void {
+function assertKnownKeys(map: Record<string, string>, allowed: Set<string>, label: LocaleLabel): void {
   for (const key of Object.keys(map)) {
     if (!allowed.has(key)) {
       throw new Error(`Unknown message key in import (${label}): "${key}"`);
@@ -89,47 +95,33 @@ async function main(): Promise<void> {
 
   const allowed = new Set(collectLeafKeys(ruMessages));
 
-  const enPatchRaw = localesRaw.en;
-  const ruPatchRaw = localesRaw.ru;
-  const enPatch =
-    enPatchRaw !== undefined && isPlainRecord(enPatchRaw)
-      ? asStringRecord(enPatchRaw, 'locales.en')
-      : {};
-  const ruPatch =
-    ruPatchRaw !== undefined && isPlainRecord(ruPatchRaw)
-      ? asStringRecord(ruPatchRaw, 'locales.ru')
-      : {};
+  const tasks: Array<{ before: unknown; constName: string; next: unknown; outPath: string }> = [];
 
-  const tasks: Array<{ constName: 'enMessages' | 'ruMessages'; next: unknown; outPath: string }> = [];
-
-  if (Object.keys(enPatch).length > 0) {
-    assertKnownKeys(enPatch, allowed, 'en');
-    const merged = mergeDotStringMapIntoMessages(
-      enMessages as unknown as Record<string, unknown>,
-      enPatch
-    );
-    assertSameLeafKeys(enMessages, merged, 'en');
-    tasks.push({ constName: 'enMessages', next: merged, outPath: EN_PATH });
-  }
-  if (Object.keys(ruPatch).length > 0) {
-    assertKnownKeys(ruPatch, allowed, 'ru');
-    const merged = mergeDotStringMapIntoMessages(
-      ruMessages as unknown as Record<string, unknown>,
-      ruPatch
-    );
-    assertSameLeafKeys(ruMessages, merged, 'ru');
-    tasks.push({ constName: 'ruMessages', next: merged, outPath: RU_PATH });
+  for (const { constName, label, messages } of LOCALES) {
+    const patchRaw = localesRaw[label];
+    const patch =
+      patchRaw !== undefined && isPlainRecord(patchRaw)
+        ? asStringRecord(patchRaw, `locales.${label}`)
+        : {};
+    if (Object.keys(patch).length === 0) continue;
+    assertKnownKeys(patch, allowed, label);
+    const merged = mergeDotStringMapIntoMessages(messages as unknown as Record<string, unknown>, patch);
+    assertSameLeafKeys(messages, merged, label);
+    tasks.push({
+      before: messages,
+      constName,
+      next: merged,
+      outPath: path.join(ROOT, `lib/i18n/messages/${label}.ts`),
+    });
   }
 
   if (tasks.length === 0) {
-    console.warn('[i18n:import] nothing to do: locales.en and locales.ru are empty or missing');
+    console.warn('[i18n:import] nothing to do: all locales are empty or missing');
     return;
   }
 
-  for (const { constName, next, outPath } of tasks) {
-    const before = flattenMessagesToDotMap(
-      constName === 'enMessages' ? enMessages : ruMessages
-    );
+  for (const { before: beforeMessages, constName, next, outPath } of tasks) {
+    const before = flattenMessagesToDotMap(beforeMessages);
     const after = flattenMessagesToDotMap(next);
     let changed = 0;
     for (const k of Object.keys(after).sort()) {

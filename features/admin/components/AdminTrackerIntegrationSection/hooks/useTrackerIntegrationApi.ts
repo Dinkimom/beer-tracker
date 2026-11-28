@@ -14,6 +14,7 @@ import {
   saveAdminTrackerIntegration,
 } from "@/lib/api/admin/tracker";
 import { readApiErrorMessage } from "@/lib/api/readApiError";
+import { intlLocaleFor } from '@/lib/i18n/model';
 
 import { parseTrackerStatusRowsMeta } from "./useTrackerIntegrationApiHelpers";
 
@@ -98,7 +99,7 @@ export function useTrackerMetadataLoad(options: {
 }) {
   const { organizationId, setFieldRows, setTrackerStatusesList } = options;
   const { language, t } = useI18n();
-  const sortLocale = language === "ru" ? "ru" : "en";
+  const sortLocale = intlLocaleFor(language);
   const [metaLoading, setMetaLoading] = useState(false);
 
   const loadMetadata = useCallback(

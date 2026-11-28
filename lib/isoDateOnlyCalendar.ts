@@ -1,6 +1,6 @@
 /** Утилиты для строк даты YYYY-MM-DD в календарном UTC (как в событиях доступности). */
 
-import type { AppLanguage } from '@/lib/i18n/model';
+import { type AppLanguage, intlLocaleFor } from '@/lib/i18n/model';
 
 export function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -26,7 +26,7 @@ export function parseIsoDateOnly(iso: string): { d: number; m: number; y: number
 export function formatIsoDateLongUtc(iso: string, language: AppLanguage): string {
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat(language === 'ru' ? 'ru-RU' : 'en-US', {
+  return new Intl.DateTimeFormat(intlLocaleFor(language), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

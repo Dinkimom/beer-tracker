@@ -47,10 +47,10 @@ UI планера можно проверять на **`/demo/planner`**, без
 | `pnpm lint:fix` | ESLint с автоисправлением |
 | `pnpm lint:sonar-density` | Плотность SonarJS-срабатываний / 1000 LoC (цель ≤ 6) |
 | `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm test` | Vitest (`vitest run`), затем **`pnpm check:i18n`** (паритет ключей ru/en) и **`pnpm check:e2e-cases`** |
-| `pnpm check:i18n` | Паритет ключей ru/en + проверка английских листьев (пустые строки, TODO/TBD/FIXME); исключения — `scripts/i18n/english-quality-allowlist.json` |
-| `pnpm i18n:export` | Экспорт `en`/`ru` в плоский JSON для офлайн-перевода (см. `scripts/i18n/README.md`) |
-| `pnpm i18n:import` | Слияние правок из JSON обратно в `en.ts` / `ru.ts` |
+| `pnpm test` | Vitest (`vitest run`), затем **`pnpm check:i18n`** (паритет ключей ru/en/kk) и **`pnpm check:e2e-cases`** |
+| `pnpm check:i18n` | Паритет ключей ru/en/kk + проверка английских листьев (пустые строки, TODO/TBD/FIXME); исключения — `scripts/i18n/english-quality-allowlist.json` |
+| `pnpm i18n:export` | Экспорт `en`/`ru`/`kk` в плоский JSON для офлайн-перевода (см. `scripts/i18n/README.md`) |
+| `pnpm i18n:import` | Слияние правок из JSON обратно в `en.ts` / `ru.ts` / `kk.ts` |
 | `pnpm test:watch` | Vitest в режиме watch |
 | `pnpm e2e` | Функциональные e2e (Playwright) на `/demo/planner` против запущенного dev-сервера |
 | `pnpm e2e:visual` | Визуальный регресс в Linux-образе Playwright (Docker); `pnpm e2e:visual:update` — переснять эталоны |

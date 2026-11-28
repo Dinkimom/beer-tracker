@@ -4,6 +4,7 @@ import { formatLocalDateToIsoDateOnly, parseIsoDateOnly } from '@/lib/isoDateOnl
 
 const DUE_DATE_LOCALE: Record<AppLanguage, string> = {
   en: 'en-GB',
+  kk: 'kk-KZ',
   ru: 'ru-RU',
 };
 

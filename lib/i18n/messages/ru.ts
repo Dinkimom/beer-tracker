@@ -114,6 +114,7 @@ export const ruMessages = {
     admin: 'Админка',
     languageNames: {
       en: 'English',
+      kk: 'Қазақша',
       ru: 'Русский',
     },
     pages: {

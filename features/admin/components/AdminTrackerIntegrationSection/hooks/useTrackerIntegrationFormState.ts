@@ -8,6 +8,7 @@ import {
 } from "react";
 
 import { useI18n } from "@/contexts/LanguageContext";
+import { intlLocaleFor } from '@/lib/i18n/model';
 
 import {
   cloneConfigWithoutRevision,
@@ -65,7 +66,7 @@ export function useTrackerIntegrationFormState({
   trackerStatusesList,
 }: UseTrackerIntegrationFormStateParams) {
   const { language } = useI18n();
-  const sortLocale = language === "ru" ? "ru" : "en";
+  const sortLocale = intlLocaleFor(language);
 
   const [configBase, setConfigBase] = useState<TrackerConfigShape>({});
   const [revision, setRevision] = useState<number | null>(null);

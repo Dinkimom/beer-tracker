@@ -4,6 +4,7 @@ import process from 'node:process';
 
 import { enMessages } from '@/lib/i18n/messages/en';
 import { analyzeEnglishLeafQuality } from '@/lib/i18n/messages/englishMessageQuality';
+import { kkMessages } from '@/lib/i18n/messages/kk';
 import { collectLeafKeys } from '@/lib/i18n/messages/messageTree';
 import { ruMessages } from '@/lib/i18n/messages/ru';
 
@@ -33,29 +34,32 @@ async function loadAllowlist(): Promise<{ allowEmptyKeys: Set<string>; allowPlac
   }
 }
 
+function reportMissing(label: string, missing: string[]): void {
+  if (missing.length === 0) return;
+  console.error(`Missing in ${label} (${missing.length}):`);
+  for (const k of missing) console.error(`- ${k}`);
+}
+
 function checkParity(): boolean {
   const ruKeys = new Set(collectLeafKeys(ruMessages));
-  const enKeys = new Set(collectLeafKeys(enMessages));
+  let ok = true;
 
-  const missingInEn = [...ruKeys].filter((k) => !enKeys.has(k)).sort();
-  const missingInRu = [...enKeys].filter((k) => !ruKeys.has(k)).sort();
-
-  if (missingInEn.length === 0 && missingInRu.length === 0) {
-    console.warn('i18n parity OK: ru/en message catalogs have identical leaf keys.');
-    return true;
+  for (const [label, messages] of [
+    ['en', enMessages],
+    ['kk', kkMessages],
+  ] as const) {
+    const keys = new Set(collectLeafKeys(messages));
+    const missingInLocale = [...ruKeys].filter((k) => !keys.has(k)).sort();
+    const missingInRu = [...keys].filter((k) => !ruKeys.has(k)).sort();
+    if (missingInLocale.length === 0 && missingInRu.length === 0) continue;
+    ok = false;
+    console.error(`i18n parity FAILED: ru/${label} message catalogs diverged.`);
+    reportMissing(label, missingInLocale);
+    reportMissing('ru', missingInRu);
   }
 
-  console.error('i18n parity FAILED: ru/en message catalogs diverged.');
-  if (missingInEn.length > 0) {
-    console.error(`Missing in en (${missingInEn.length}):`);
-    for (const k of missingInEn) console.error(`- ${k}`);
-  }
-  if (missingInRu.length > 0) {
-    console.error(`Missing in ru (${missingInRu.length}):`);
-    for (const k of missingInRu) console.error(`- ${k}`);
-  }
-
-  return false;
+  if (ok) console.warn('i18n parity OK: ru/en/kk message catalogs have identical leaf keys.');
+  return ok;
 }
 
 async function main(): Promise<void> {

@@ -1,8 +1,8 @@
-import type { AppLanguage } from '@/lib/i18n/model';
 import type { Task } from '@/types';
 import type { ChangelogEntry, IssueComment } from '@/types/tracker';
 
 import { isClosingFactStatusKey } from '@/features/swimlane/utils/in-progress-fact/factClosingStatus';
+import { type AppLanguage, intlLocaleFor } from '@/lib/i18n/model';
 import { type StatusPhaseCell, formatDuration } from '@/lib/planner-timeline';
 import { formatSignedPointsDeltaForDisplay } from '@/lib/pointsUtils';
 import { getNextWorkingDay, isWeekend } from '@/utils/dateUtils';
@@ -15,7 +15,7 @@ const FACT_TIMELINE_COPY_PREFIX = 'sprintPlanner.swimlane.factTimeline';
 type FactTimelineTranslate = (key: string) => string;
 
 export function factTimelineDateLocale(language: AppLanguage): string {
-  return language === 'ru' ? 'ru-RU' : 'en-US';
+  return intlLocaleFor(language);
 }
 
 export function formatFactTimelineDuration(

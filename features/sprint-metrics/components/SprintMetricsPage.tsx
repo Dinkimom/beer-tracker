@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { useI18n } from '@/contexts/LanguageContext';
 import { burndownIslandClassName } from '@/features/burndown/components/burndownAreaChartHelpers';
 import { useThemeStorage } from '@/hooks/useLocalStorage';
+import { intlLocaleFor } from '@/lib/i18n/model';
 import { listFactTeams } from '@/lib/sprintMetrics/aggregateSprintMetrics';
 import {
   buildQuarterRows,
@@ -44,7 +45,7 @@ interface SprintMetricsPageProps {
 
 export function SprintMetricsPage({ boardId }: SprintMetricsPageProps) {
   const { t, language } = useI18n();
-  const locale = language === 'ru' ? 'ru-RU' : 'en-US';
+  const locale = intlLocaleFor(language);
   const [theme] = useThemeStorage();
   const [quarters, setQuarters] = useState(DEFAULT_QUARTERS);
   const [team, setTeam] = useState<string | null>(null);

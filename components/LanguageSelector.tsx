@@ -6,6 +6,7 @@ import { AppLanguage, SUPPORTED_LANGUAGES } from '@/lib/i18n/model';
 
 const labelByLanguage: Record<AppLanguage, string> = {
   en: 'header.languageNames.en',
+  kk: 'header.languageNames.kk',
   ru: 'header.languageNames.ru',
 };
 

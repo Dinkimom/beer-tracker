@@ -10,6 +10,7 @@ import { filterTasksByAssignees } from '@/features/backlog/utils/backlogFilterPe
 import { SprintStatusTag } from '@/features/sprint/components/SprintStatusTag';
 import { filterTasksByName, filterTasksByStatus } from '@/features/task/hooks/useTaskFilteringHelpers';
 import { useTasks } from '@/features/task/hooks/useTasks';
+import { intlLocaleFor } from '@/lib/i18n/model';
 import { formatSprintListItemDisplayName } from '@/utils/sprintDisplayName';
 
 import { useBacklogTaskPreview } from '../hooks/useBacklogTaskPreview';
@@ -31,7 +32,7 @@ interface SprintColumnProps {
 
 export function SprintColumn({ assigneeIds, sprint, boardId, nameFilter, statusFilter }: SprintColumnProps) {
   const { language, t } = useI18n();
-  const dateLocale = language === 'en' ? 'en-US' : 'ru-RU';
+  const dateLocale = intlLocaleFor(language);
   const [expanded, setExpanded] = useState(true);
   const { data, isLoading, error, refetch } = useTasks(sprint.id, boardId);
   const tasks = useMemo(() => data?.tasks ?? [], [data?.tasks]);

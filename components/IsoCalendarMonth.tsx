@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { useI18n } from '@/contexts/LanguageContext';
+import { intlLocaleFor } from '@/lib/i18n/model';
 import { pad2, parseIsoDateOnly } from '@/lib/isoDateOnlyCalendar';
 
 const WEEKDAYS_MON_FIRST = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -41,7 +42,7 @@ export function IsoCalendarMonth({
 
   const lastDay = new Date(Date.UTC(view.y, view.m, 0)).getUTCDate();
   const startPad = (new Date(Date.UTC(view.y, view.m - 1, 1)).getUTCDay() + 6) % 7;
-  const monthTitle = new Intl.DateTimeFormat(language === 'ru' ? 'ru-RU' : 'en-US', {
+  const monthTitle = new Intl.DateTimeFormat(intlLocaleFor(language), {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
