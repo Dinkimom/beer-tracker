@@ -1,8 +1,10 @@
 'use client';
 
+import { authTextLinkClassName } from '@/components/AuthScreenChrome';
 import { OtorvaCredentialsFields } from '@/components/OtorvaCredentialsFields';
 import { PasswordInput } from '@/components/PasswordInput';
 import { TrackerOAuthConnectButton } from '@/components/TrackerOAuthConnectButton';
+import { TrackerOAuthConnectedNote } from '@/components/TrackerOAuthConnectedNote';
 import {
   useIssueTrackerProviderKind,
   useIssueTrackerTokenHelpUrl,
@@ -41,23 +43,20 @@ export function RegisterTrackerCredentials({
   return (
     <>
       {isJiraCloud ? (
-        <div className="space-y-2">
-          {atlassianConnected ? (
-            <p className="text-sm text-emerald-700 dark:text-emerald-300">
-              {t('productAuth.register.atlassianConnectedSite', {
-                site: jiraCloudSiteHost(atlassianSiteUrl),
-              })}
-            </p>
-          ) : (
-            <TrackerOAuthConnectButton provider="jira-cloud" returnPath={oauthReturnPath} />
-          )}
-        </div>
+        atlassianConnected ? (
+          <TrackerOAuthConnectedNote
+            label={t('productAuth.register.atlassianConnectedSite', {
+              site: jiraCloudSiteHost(atlassianSiteUrl),
+            })}
+            provider="jira-cloud"
+          />
+        ) : (
+          <TrackerOAuthConnectButton provider="jira-cloud" returnPath={oauthReturnPath} />
+        )
       ) : null}
       {isYandex ? (
         token.trim() ? (
-          <p className="text-sm text-emerald-700 dark:text-emerald-300">
-            {t('productAuth.register.yandexConnected')}
-          </p>
+          <TrackerOAuthConnectedNote label={t('productAuth.register.yandexConnected')} provider="tracker" />
         ) : (
           <TrackerOAuthConnectButton provider="tracker" returnPath={oauthReturnPath} />
         )
@@ -89,10 +88,10 @@ export function RegisterTrackerCredentials({
               onChange={(e) => onTokenChange(e.target.value)}
             />
           </div>
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+          <p className="mt-2 text-xs text-ds-text-muted">
             {t('auth.setup.getTokenPrefix')}{' '}
             <a
-              className="font-semibold text-amber-600 hover:underline dark:text-amber-400"
+              className={authTextLinkClassName}
               href={tokenHelpUrl}
               rel="noopener noreferrer"
               target="_blank"

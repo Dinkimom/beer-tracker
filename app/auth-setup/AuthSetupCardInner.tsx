@@ -6,16 +6,16 @@ import type { FormEvent, ReactNode } from 'react';
 
 import Link from 'next/link';
 
-import { authTextLinkClassName } from '@/components/AuthScreenChrome';
+import { AuthCard, authTextLinkClassName } from '@/components/AuthScreenChrome';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import {
   useIssueTrackerProviderKind,
   useIssueTrackerTokenHelpUrl,
 } from '@/contexts/IssueTrackerProviderKindContext';
+import { AdminInlineAlert } from '@/features/admin/components/AdminInlineAlert';
 import { translateIssueTrackerProviderMessage } from '@/lib/issueTrackerProvider/issueTrackerUi';
 
-import { AuthSetupBrandHeader } from './AuthSetupBrandHeader';
 import { AuthSetupOAuthSection } from './AuthSetupOAuthSection';
 import { AuthSetupOtorvaSection } from './AuthSetupOtorvaSection';
 import { type OnPremGateState } from './authSetupPageHelpers';
@@ -62,39 +62,46 @@ export function AuthSetupCardInner({
       : null;
 
   if (showAuthSetupSpinner) {
-    return (
-      <div className="flex min-h-[280px] flex-col items-center justify-center gap-4 text-ds-text-muted">
-        <Icon className="h-9 w-9 animate-spin text-blue-600 dark:text-blue-400" name="loader" />
-        <p className="text-sm">{t('auth.setup.sessionLoading')}</p>
-      </div>
-    );
+    return <AuthCard loading={t('auth.setup.sessionLoading')} />;
   }
 
   if (productTenant.signedIn && productTenant.organizations.length === 0) {
     return (
-      <>
-        <AuthSetupBrandHeader t={t} />
-        <p className="mt-6 text-center text-sm text-gray-700 dark:text-gray-200">
-          {t('auth.setup.noOrganizationsDescription')}
-        </p>
-        <p className="mt-4 text-center text-sm">
+      <AuthCard
+        description={t('auth.setup.noOrganizationsDescription')}
+        footer={
           <Link className={authTextLinkClassName} href="/register">
             {t('auth.setup.registerOrganizationAction')}
           </Link>
-        </p>
-      </>
+        }
+        title={t('auth.setup.welcome')}
+      />
     );
   }
 
   return (
-    <>
-      <AuthSetupBrandHeader t={t} />
+    <AuthCard
+      description={translateIssueTrackerProviderMessage(
+        t,
+        oauthProvider ?? issueTrackerProviderKind,
+        'auth.setup.infoMessage'
+      )}
+      // Jira Cloud: Connect / auto-login only — admin entry elsewhere. Hide while validating.
+      footer={
+        productTenant.signedIn && issueTrackerProviderKind !== 'jira-cloud' && !isLoading ? (
+          <>
+            {t('auth.setup.adminLoginHint')}{' '}
+            <Link className={authTextLinkClassName} href="/admin">
+              {t('auth.setup.adminLoginLink')}
+            </Link>
+          </>
+        ) : null
+      }
+      title={t('auth.setup.welcome')}
+    >
       {premGate.loadError ? (
-        <div
-          className="mt-6 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/45 dark:text-red-200"
-          role="alert"
-        >
-          {t('auth.setup.setupLoadError')}
+        <div className="mb-4">
+          <AdminInlineAlert variant="error">{t('auth.setup.setupLoadError')}</AdminInlineAlert>
         </div>
       ) : null}
       {oauthProvider ? (
@@ -106,7 +113,7 @@ export function AuthSetupCardInner({
           t={t}
         />
       ) : (
-        <form className="mt-6 space-y-4" onSubmit={onSubmit}>
+        <form className="space-y-4" onSubmit={onSubmit}>
           {isOtorva ? (
             <AuthSetupOtorvaSection error={error} isLoading={isLoading} />
           ) : (
@@ -121,7 +128,7 @@ export function AuthSetupCardInner({
             />
           )}
           <Button
-            className="w-full"
+            className="h-10 w-full"
             disabled={
               (!isOtorva && !localToken.trim()) ||
               isLoading ||
@@ -139,24 +146,8 @@ export function AuthSetupCardInner({
               t('auth.setup.continueAction')
             )}
           </Button>
-          <p className="text-center text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-            {translateIssueTrackerProviderMessage(
-              t,
-              issueTrackerProviderKind,
-              'auth.setup.infoMessage'
-            )}
-          </p>
         </form>
       )}
-      {/* Jira Cloud: Connect / auto-login only — admin entry elsewhere. Hide while validating. */}
-      {productTenant.signedIn && issueTrackerProviderKind !== 'jira-cloud' && !isLoading ? (
-        <p className="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">
-          {t('auth.setup.adminLoginHint')}{' '}
-          <Link className={authTextLinkClassName} href="/admin">
-            {t('auth.setup.adminLoginLink')}
-          </Link>
-        </p>
-      ) : null}
-    </>
+    </AuthCard>
   );
 }

@@ -4,17 +4,17 @@ export function McpOAuthBeerTrackerMark({ label }: { label: string }) {
   return (
     <span
       aria-label={label}
-      className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 shadow-lg ring-1 ring-amber-200/80 dark:bg-amber-950/40 dark:ring-amber-700/40"
+      className="flex h-14 w-14 items-center justify-center rounded-xl bg-amber-50 ring-1 ring-amber-200/80 dark:bg-amber-950/40 dark:ring-amber-700/40"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- static SVG; img isolates gradient IDs */}
       <img
         alt=""
         aria-hidden
-        className="h-10 w-10 select-none object-contain"
+        className="h-9 w-9 select-none object-contain"
         draggable={false}
-        height={40}
+        height={36}
         src={BEER_MUG_SRC}
-        width={40}
+        width={36}
       />
     </span>
   );

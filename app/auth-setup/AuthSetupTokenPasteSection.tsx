@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { authTextLinkClassName } from '@/components/AuthScreenChrome';
 import { PasswordInput } from '@/components/PasswordInput';
+import { AdminInlineAlert } from '@/features/admin/components/AdminInlineAlert';
 import { translateIssueTrackerProviderMessage } from '@/lib/issueTrackerProvider/issueTrackerUi';
 
 type TranslateFn = ReturnType<typeof useI18n>['t'];
@@ -46,6 +47,7 @@ export function AuthSetupTokenPasteSection({
           autoComplete="off"
           autoFocus
           id="token"
+          invalid={Boolean(error)}
           placeholder={translateIssueTrackerProviderMessage(
             t,
             issueTrackerProviderKind,
@@ -59,15 +61,7 @@ export function AuthSetupTokenPasteSection({
           }}
         />
       </div>
-      {error ? (
-        <div
-          className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/45 dark:text-red-200"
-          role="alert"
-        >
-          {error}
-        </div>
-      ) : null}
-      <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+      <p className="mt-2 text-xs text-ds-text-muted">
         {t('auth.setup.getTokenPrefix')}{' '}
         <a
           className={authTextLinkClassName}
@@ -82,6 +76,11 @@ export function AuthSetupTokenPasteSection({
           )}
         </a>
       </p>
+      {error ? (
+        <div className="mt-4">
+          <AdminInlineAlert variant="error">{error}</AdminInlineAlert>
+        </div>
+      ) : null}
     </div>
   );
 }

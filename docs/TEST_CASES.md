@@ -168,10 +168,24 @@
 
 ### TC-134: Встроенный трекер — онбординг и вход по email и паролю
 - Контур: боевой
-- Код: app/register/RegisterForm.tsx, app/register/RegisterFormFields.tsx, app/register/RegisterTrackerCredentials.tsx, app/auth-setup/page.tsx, app/auth-setup/AuthSetupCardInner.tsx, app/auth-setup/AuthSetupOtorvaSection.tsx, components/OtorvaCredentialsFields.tsx, components/IssueTrackerConnectionFields.tsx, hooks/useBuiltInTrackerEnabled.ts, app/api/onprem/setup-state/route.ts, app/api/auth/otorva/session/route.ts, lib/auth/otorvaCredentials.ts, lib/api/auth.ts
+- Код: app/register/RegisterForm.tsx, app/register/RegisterFormFields.tsx, app/register/RegisterTrackerCredentials.tsx, app/auth-setup/page.tsx, app/auth-setup/AuthSetupCardInner.tsx, app/auth-setup/AuthSetupOtorvaSection.tsx, components/AuthBackground.tsx, components/AuthCard.tsx, components/AuthPageLoadingFallback.tsx, components/OtorvaCredentialsFields.tsx, components/IssueTrackerConnectionFields.tsx, hooks/useBuiltInTrackerEnabled.ts, app/api/onprem/setup-state/route.ts, app/api/auth/otorva/session/route.ts, lib/auth/otorvaCredentials.ts, lib/api/auth.ts
 - Шаги: на пустой установке с `OTORVA_ENABLED=1` открыть `/register`, выбрать «Встроенный трекер», указать организацию, имя, email и пароль; в новом браузере войти на `/auth-setup` по тем же email и паролю, сначала с неверным паролем.
 - Ожидаемо: при регистрации поля адреса API и токена нет — только имя, email и пароль; создаётся организация, её администратор и первый администратор встроенного трекера, открывается админка; неверный пароль — «Неверный email или пароль» на языке интерфейса (в английском — «Wrong email or password»), без входа; верный — выбор команды. Без `OTORVA_ENABLED=1` варианта «Встроенный трекер» в списке нет, а вход в него отклоняется («Встроенный трекер выключен на этом сервере»; проверяет unit-тест lib/auth/otorvaCredentials.test.ts).
 - Автотест: e2e/stand/onboarding.spec.ts
+
+### TC-144: Вход через Яндекс ID или Atlassian — подключение и повтор
+- Контур: боевой
+- Код: app/auth-setup/AuthSetupOAuthSection.tsx, app/auth-setup/AuthSetupTokenPasteSection.tsx, app/register/RegisterFormClosedView.tsx, components/TrackerOAuthConnectButton.tsx, components/TrackerOAuthConnectedNote.tsx
+- Шаги: на установке с Яндекс Трекером или Jira Cloud открыть `/auth-setup`, нажать кнопку входа и вернуться с OAuth; повторить под аккаунтом без доступа к организации. На первичной настройке (`/register`) подключить тот же аккаунт.
+- Ожидаемо: экран — на холсте приложения, логотип в левом верхнем углу, язык — в правом; в карточке заголовок, пояснение и одна кнопка входа. После возврата с OAuth на месте кнопки строка «…подключён — выполняем вход…» с индикатором, затем открывается планер. Если вход не удался — ошибка под кнопкой, кнопка снова активна и по ней можно подключиться заново. На первичной настройке подключённый аккаунт — строка с галочкой (у Jira Cloud — с адресом сайта), кнопка создания организации становится активной.
+- Автотест: нет — боевой контур
+
+### TC-145: Согласие на подключение MCP-клиента
+- Контур: боевой
+- Код: app/mcp/oauth/consent/, components/McpOAuthClientMark.tsx
+- Шаги: из MCP-клиента (Claude, Cursor) начать подключение к Beer Tracker; на экране согласия нажать «Отклонить», повторить и нажать «Разрешить». Открыть `/mcp/oauth/consent` без параметров.
+- Ожидаемо: знаки клиента и Beer Tracker со стрелкой между ними, название клиента в тексте, что именно получает клиент — отдельным блоком; «Отклонить» и «Разрешить» в один ряд, обе возвращают в клиент (отказ — без доступа). Длинное название клиента под знаком обрезается, в тексте — целиком. Без параметров — «Некорректный запрос авторизации» без кнопок.
+- Автотест: нет — боевой контур
 
 ### TC-131: Упоминания в заметке
 - Контур: демо

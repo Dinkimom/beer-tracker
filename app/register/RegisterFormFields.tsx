@@ -2,11 +2,13 @@
 
 import type { IssueTrackerProviderKind } from '@/lib/issueTrackerProvider/types';
 
+import Link from 'next/link';
+
 import {
   AuthBackground,
   AuthCard,
+  authTextLinkClassName,
 } from '@/components/AuthScreenChrome';
-import { BeerLottie } from '@/components/BeerLottie';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { IssueTrackerConnectionFields } from '@/components/IssueTrackerConnectionFields';
@@ -14,13 +16,13 @@ import {
   useIssueTrackerProviderKind,
 } from '@/contexts/IssueTrackerProviderKindContext';
 import { useI18n } from '@/contexts/LanguageContext';
+import { AdminInlineAlert } from '@/features/admin/components/AdminInlineAlert';
 import {
   issueTrackerRequiresExternalOrgId,
   translateIssueTrackerProviderMessage,
 } from '@/lib/issueTrackerProvider/issueTrackerUi';
 
 import { RegisterFormOrgNameField } from './RegisterFormOrgNameField';
-import { RegisterFormSignInFooter } from './RegisterFormSignInFooter';
 import { RegisterTrackerCredentials } from './RegisterTrackerCredentials';
 
 interface RegisterFormFieldsProps {
@@ -85,15 +87,21 @@ export function RegisterFormFields({
 
   return (
     <AuthBackground>
-      <AuthCard>
-        <div className="mb-6 flex justify-center">
-          <BeerLottie size={88} />
-        </div>
-        <h1 className="text-center text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl dark:text-gray-100">
-          {title}
-        </h1>
-        <p className="mt-2 text-center text-sm text-gray-700 dark:text-gray-300">{tagline}</p>
-        <form className="mt-6 space-y-4" onSubmit={(e) => void onSubmit(e)}>
+      <AuthCard
+        description={tagline}
+        footer={
+          onboardingMode ? null : (
+            <>
+              {t('productAuth.register.footerPrompt')}{' '}
+              <Link className={authTextLinkClassName} href={signInHref}>
+                {t('productAuth.register.signInLink')}
+              </Link>
+            </>
+          )
+        }
+        title={title}
+      >
+        <form className="space-y-4" onSubmit={(e) => void onSubmit(e)}>
           <RegisterFormOrgNameField
             onboardingMode={onboardingMode}
             organizationName={organizationName}
@@ -145,16 +153,9 @@ export function RegisterFormFields({
             token={token}
             onTokenChange={onTokenChange}
           />
-          {error ? (
-            <div
-              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/45 dark:text-red-200"
-              role="alert"
-            >
-              {error}
-            </div>
-          ) : null}
+          {error ? <AdminInlineAlert variant="error">{error}</AdminInlineAlert> : null}
           <Button
-            className="w-full"
+            className="h-10 w-full"
             disabled={loading || ((isJiraCloud || isYandex) && !token.trim())}
             type="submit"
             variant="primary"
@@ -162,7 +163,6 @@ export function RegisterFormFields({
             {loading ? t('productAuth.register.submitLoading') : submitLabel}
           </Button>
         </form>
-        <RegisterFormSignInFooter onboardingMode={onboardingMode} signInHref={signInHref} t={t} />
       </AuthCard>
     </AuthBackground>
   );

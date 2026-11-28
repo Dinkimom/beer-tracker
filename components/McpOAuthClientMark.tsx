@@ -2,7 +2,7 @@ import type { McpOAuthClientBrand } from '@/lib/mcp/oauth/resolveMcpOAuthClientB
 import type { ReactNode } from 'react';
 
 const MARK_CLASS =
-  'flex h-16 w-16 items-center justify-center rounded-2xl shadow-lg ring-1 ring-black/5 dark:ring-white/10';
+  'flex h-14 w-14 items-center justify-center rounded-xl ring-1 ring-black/5 dark:ring-white/10';
 
 /** Official Simple Icons glyphs (CC0), viewBox 0 0 24 24. */
 const CURSOR_PATH =
@@ -32,7 +32,7 @@ const SIZE: Record<McpOAuthClientMarkSize, { box: string; claudeIcon: string; ic
     icon: 'h-3 w-3',
     initial: 'text-[9px]',
   },
-  full: { box: MARK_CLASS, claudeIcon: 'h-9 w-9', icon: 'h-8 w-8', initial: 'text-xl' },
+  full: { box: MARK_CLASS, claudeIcon: 'h-8 w-8', icon: 'h-7 w-7', initial: 'text-xl' },
   toolbar: {
     box: 'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md',
     claudeIcon: 'h-4 w-4',

@@ -8,16 +8,10 @@ export function McpOAuthConsentInvalidView() {
 
   return (
     <AuthBackground>
-      <AuthCard>
-        <div className="space-y-2 text-center">
-          <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
-            {t('mcpOAuth.consent.invalidTitle')}
-          </h1>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            {t('mcpOAuth.consent.invalidBody')}
-          </p>
-        </div>
-      </AuthCard>
+      <AuthCard
+        description={t('mcpOAuth.consent.invalidBody')}
+        title={t('mcpOAuth.consent.invalidTitle')}
+      />
     </AuthBackground>
   );
 }

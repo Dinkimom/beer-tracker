@@ -3,6 +3,7 @@
 import type { McpOAuthClientBrand } from '@/lib/mcp/oauth/resolveMcpOAuthClientBrand';
 
 import { AuthBackground, AuthCard } from '@/components/AuthScreenChrome';
+import { Button } from '@/components/Button';
 import { useI18n } from '@/contexts/LanguageContext';
 import { MCP_OAUTH_SCOPE } from '@/lib/mcp/oauth/constants';
 
@@ -33,53 +34,38 @@ export function McpOAuthConsentView({
 
   return (
     <AuthBackground>
-      <AuthCard>
-        <div className="flex flex-col gap-6">
+      <AuthCard
+        centered
+        description={t('mcpOAuth.consent.body', { client: clientLabel, scope: MCP_OAUTH_SCOPE })}
+        media={
           <McpOAuthConsentBrandPair
             beerLabel={t('mcpOAuth.consent.beerTrackerLabel')}
             brand={brand}
             clientLabel={clientLabel}
           />
+        }
+        title={t('mcpOAuth.consent.title')}
+      >
+        <p className="rounded-lg border border-ds-border-subtle bg-gray-50 px-3 py-2.5 text-sm text-ds-text-muted dark:bg-gray-900/40">
+          {t('mcpOAuth.consent.connectHint')}
+        </p>
 
-          <div className="space-y-2 text-center">
-            <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
-              {t('mcpOAuth.consent.title')}
-            </h1>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              {t('mcpOAuth.consent.body', { client: clientLabel, scope: MCP_OAUTH_SCOPE })}
-            </p>
-            <p className="text-xs text-gray-500 dark:text-gray-500">
-              {t('mcpOAuth.consent.connectHint')}
-            </p>
-          </div>
+        <form action="/api/oauth/authorize" className="mt-6 flex gap-3" method="post">
+          <input name="client_id" type="hidden" value={clientId} />
+          <input name="redirect_uri" type="hidden" value={redirectUri} />
+          <input name="code_challenge" type="hidden" value={codeChallenge} />
+          <input name="code_challenge_method" type="hidden" value={codeChallengeMethod} />
+          <input name="scope" type="hidden" value={scope} />
+          {state ? <input name="state" type="hidden" value={state} /> : null}
+          {resource ? <input name="resource" type="hidden" value={resource} /> : null}
 
-          <form action="/api/oauth/authorize" className="flex flex-col gap-3" method="post">
-            <input name="client_id" type="hidden" value={clientId} />
-            <input name="redirect_uri" type="hidden" value={redirectUri} />
-            <input name="code_challenge" type="hidden" value={codeChallenge} />
-            <input name="code_challenge_method" type="hidden" value={codeChallengeMethod} />
-            <input name="scope" type="hidden" value={scope} />
-            {state ? <input name="state" type="hidden" value={state} /> : null}
-            {resource ? <input name="resource" type="hidden" value={resource} /> : null}
-
-            <button
-              className="cursor-pointer rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-all duration-200 hover:bg-blue-500 active:scale-[0.98] dark:bg-blue-500 dark:hover:bg-blue-400"
-              name="decision"
-              type="submit"
-              value="approve"
-            >
-              {t('mcpOAuth.consent.allow')}
-            </button>
-            <button
-              className="cursor-pointer rounded-xl border border-gray-200 bg-transparent px-4 py-2.5 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-50 active:scale-[0.98] dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-800"
-              name="decision"
-              type="submit"
-              value="deny"
-            >
-              {t('mcpOAuth.consent.deny')}
-            </button>
-          </form>
-        </div>
+          <Button className="h-10" fullWidth name="decision" type="submit" value="deny" variant="outline">
+            {t('mcpOAuth.consent.deny')}
+          </Button>
+          <Button className="h-10" fullWidth name="decision" type="submit" value="approve" variant="primary">
+            {t('mcpOAuth.consent.allow')}
+          </Button>
+        </form>
       </AuthCard>
     </AuthBackground>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { AtlassianLogoIcon } from '@/components/AtlassianLogoIcon';
+import { buttonClassName } from '@/components/Button';
 import { YandexLogoIcon } from '@/components/YandexLogoIcon';
 import { useI18n } from '@/contexts/LanguageContext';
 import { JIRA_CLOUD_OAUTH_START_PATH } from '@/lib/issueTrackerProvider/issueTrackerUi';
@@ -16,10 +17,6 @@ interface TrackerOAuthConnectButtonProps {
   /** Path to return to after OAuth (must start with `/`). */
   returnPath: string;
 }
-
-/** Как `Button` secondary — единый вид на auth/register/settings. */
-const buttonClassName =
-  'inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gray-100 px-4 py-2.5 text-sm font-medium text-gray-900 dark:bg-gray-700 dark:text-white';
 
 export function TrackerOAuthConnectButton({
   className = '',
@@ -43,16 +40,13 @@ export function TrackerOAuthConnectButton({
       </span>
     </>
   );
+  // Как `Button` outline — единый вид на auth/register/settings; высота как у поля ввода.
+  const look = buttonClassName({ className: `h-10 w-full ${className}`, variant: 'outline' });
   if (disabled) {
-    return (
-      <span className={`${buttonClassName} cursor-not-allowed opacity-50 ${className}`}>{label}</span>
-    );
+    return <span className={`${look} pointer-events-none opacity-50`}>{label}</span>;
   }
   return (
-    <a
-      className={`${buttonClassName} cursor-pointer transition-all duration-200 hover:bg-gray-300 active:scale-[0.98] active:bg-gray-400 dark:hover:bg-gray-600 dark:active:bg-gray-500 ${className}`}
-      href={href}
-    >
+    <a className={look} href={href}>
       {label}
     </a>
   );

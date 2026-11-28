@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
-import { AuthBackground, AuthCard } from '@/components/AuthScreenChrome';
+import { AuthBackground } from '@/components/AuthScreenChrome';
 import { readOtorvaCredentials } from '@/components/OtorvaCredentialsFields';
 import { useIssueTrackerProviderKind } from '@/contexts/IssueTrackerProviderKindContext';
 import { useI18n } from '@/contexts/LanguageContext';
@@ -250,21 +250,19 @@ export default function AuthSetupPage() {
 
   return (
     <AuthBackground>
-      <AuthCard>
-        <AuthSetupCardInner
-          error={displayError}
-          isLoading={isLoading}
-          localToken={localToken || oauthState.token}
-          oauthConnected={oauthConnected}
-          premGate={onPremGate}
-          productTenant={productTenant}
-          setError={setError}
-          showAuthSetupSpinner={showAuthSetupSpinner || !oauthHydrated}
-          t={t}
-          onSubmit={handleSubmit}
-          onTokenChange={setLocalToken}
-        />
-      </AuthCard>
+      <AuthSetupCardInner
+        error={displayError}
+        isLoading={isLoading}
+        localToken={localToken || oauthState.token}
+        oauthConnected={oauthConnected}
+        premGate={onPremGate}
+        productTenant={productTenant}
+        setError={setError}
+        showAuthSetupSpinner={showAuthSetupSpinner || !oauthHydrated}
+        t={t}
+        onSubmit={handleSubmit}
+        onTokenChange={setLocalToken}
+      />
     </AuthBackground>
   );
 }
