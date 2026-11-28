@@ -11,10 +11,15 @@ export function useTaskBarPhotoCardInteractions(task: Task, effectiveIsDragging:
   const { sprintPlannerUi } = useRootStore();
   const isPhotoCard = isSwimlaneImageTask(task);
   const photoClickGuard = usePhotoCardDragClickGuard(isPhotoCard, effectiveIsDragging);
-  const openPhotoLightbox = useCallback(
-    () => sprintPlannerUi.tools.openPhotoLightbox(task.id),
-    [sprintPlannerUi, task.id]
-  );
+  // Клик по фото открывает просмотр, по видео — запускает его прямо в карточке.
+  const isVideoCard = Boolean(task.videoUrl);
+  const openPhotoLightbox = useCallback(() => {
+    if (isVideoCard) {
+      sprintPlannerUi.tools.playVideo(task.id);
+      return;
+    }
+    sprintPlannerUi.tools.openPhotoLightbox(task.id);
+  }, [isVideoCard, sprintPlannerUi, task.id]);
   const getPhotoClickSuppress = isPhotoCard
     ? () => photoClickGuard.suppressOpenRef.current
     : undefined;

@@ -107,6 +107,7 @@ export async function POST(
       kind,
       parent,
       skipMentionNotifications,
+      videoUrl,
     } = validation.data;
 
     const gridError = await plannerGridPartError(organizationId, [part]);
@@ -128,6 +129,7 @@ export async function POST(
       part,
       sprintId,
       text,
+      videoUrl,
       width,
       x,
       y,

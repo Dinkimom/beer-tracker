@@ -7,8 +7,10 @@ import toast from 'react-hot-toast';
 import { useI18n } from '@/contexts/LanguageContext';
 import { createSprintImageComment } from '@/lib/api/sprints';
 import { useRootStore } from '@/lib/layers';
+import { parsePlannerVideoLink } from '@/lib/planner/plannerVideoLink';
 
 import { applyQuickAddDraftImageUrl } from './applyQuickAddDraftFields';
+import { pasteQuickAddVideoDraft } from './pasteQuickAddNoteDraft';
 import { submitQuickAddImageDraft } from './submitQuickAddImageDraft';
 
 interface UseSprintPlannerQuickAddImageActionsParams {
@@ -40,6 +42,20 @@ export function useSprintPlannerQuickAddImageActions({
 
   const handleSubmitQuickAddImageDraft = useCallback(
     async (taskId: string, caption: string, imageUrl: string) => {
+      const videoLink = parsePlannerVideoLink(imageUrl);
+      if (videoLink) {
+        pasteQuickAddVideoDraft({
+          caption,
+          link: videoLink,
+          onCommentCreate,
+          setTaskPositions,
+          setTasks,
+          taskId,
+          taskPositions,
+          tasks,
+        });
+        return;
+      }
       setQuickAddSubmittingTaskId(taskId);
       try {
         const persistSprintId = forDemoPlanner ? null : selectedSprintId;

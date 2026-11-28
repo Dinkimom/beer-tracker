@@ -15,21 +15,21 @@ export function resolveSwimlanePhotoLightboxTask(
   }
 ): Task | null {
   const fromMap = input.tasksMap?.get(taskId);
-  if (fromMap && isSwimlaneImageTask(fromMap) && fromMap.imageUrl) {
+  if (fromMap && isSwimlaneImageTask(fromMap) && (fromMap.imageUrl || fromMap.videoUrl)) {
     return fromMap;
   }
 
   const commentId = parseSwimlaneCommentTaskId(taskId);
   if (commentId) {
     const comment = input.comments.find((item) => item.id === commentId);
-    if (comment?.kind === 'image' && comment.imageUrl) {
+    if (comment?.kind === 'image' && (comment.imageUrl || comment.videoUrl)) {
       return commentToSwimlaneTask(comment);
     }
     return null;
   }
 
   const fromList = input.sprintTasks.find((item) => item.id === taskId);
-  if (fromList && isSwimlaneImageTask(fromList) && fromList.imageUrl) {
+  if (fromList && isSwimlaneImageTask(fromList) && (fromList.imageUrl || fromList.videoUrl)) {
     return fromList;
   }
 

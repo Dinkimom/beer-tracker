@@ -228,6 +228,22 @@ describe('SprintPlannerUiStore', () => {
     expect(store.overlays.contextMenuTaskId).toBeNull();
   });
 
+  it('видео играет в одной карточке; полноэкранный просмотр останавливает игру в карточке', () => {
+    const store = new SprintPlannerUiStore();
+
+    store.tools.playVideo('comment:video-1');
+    store.tools.playVideo('comment:video-2');
+    expect(store.tools.playingVideoTaskId).toBe('comment:video-2');
+
+    store.tools.openPhotoLightbox('comment:video-2');
+    expect(store.tools.playingVideoTaskId).toBeNull();
+    expect(store.tools.photoLightboxTaskId).toBe('comment:video-2');
+
+    store.tools.playVideo('comment:video-1');
+    store.tools.stopVideo();
+    expect(store.tools.playingVideoTaskId).toBeNull();
+  });
+
   it('setHiddenLinkCounts заменяет счётчики скрытых связей и убирает пропавшие задачи', () => {
     const store = new SprintPlannerUiStore();
     store.cards.setHiddenLinkCounts(new Map([['a', 2], ['b', 1]]));

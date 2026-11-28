@@ -16,6 +16,7 @@ function commentSaveInput(comment: Comment) {
     // Повторное сохранение того же текста не должно заново звать упомянутых.
     skipMentionNotifications: true,
     text: comment.text,
+    videoUrl: comment.videoUrl,
     width: comment.width,
     x: comment.x,
     y: comment.y,

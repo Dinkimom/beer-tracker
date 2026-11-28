@@ -32,9 +32,9 @@ import {
 import { TaskLayer } from '@/features/swimlane/components/TaskLayer';
 import { TimelineGrid } from '@/features/swimlane/components/TimelineGrid';
 import { useSwimlaneAvailabilityUi } from '@/features/swimlane/hooks/useSwimlaneAvailabilityUi';
+import { useSwimlaneHoverCellPaste } from '@/features/swimlane/hooks/useSwimlaneHoverCellPaste';
 import { useSwimlaneLaneLayerRegistration } from '@/features/swimlane/hooks/useSwimlaneLaneLayerRegistration';
 import { useSwimlaneLayout } from '@/features/swimlane/hooks/useSwimlaneLayout';
-import { useSwimlaneQuickAddHoverImagePaste } from '@/features/swimlane/hooks/useSwimlaneQuickAddHoverImagePaste';
 import { resolveSwimlaneQuickAddBandLayout } from '@/features/swimlane/utils/swimlaneCellOccupancy';
 import { resolveSwimlaneOneCardHeightPx } from '@/features/swimlane/utils/swimlaneRowReservedLayers';
 import { useSwimlaneCardReservesEyebrow } from '@/hooks/useLocalStorage';
@@ -220,13 +220,13 @@ function SwimlaneComponent({
     setQuickAddHoverPreview(null);
   }
 
-  useSwimlaneQuickAddHoverImagePaste({
+  const hoverCellPaste = useSwimlaneHoverCellPaste({
     assigneeId: developer.id,
-    cellIndex: quickAddHoverPreview?.cellIndex ?? null,
-    enabled: Boolean(quickAddHoverPreview && !hideQuickAddPreview),
-    noteClipboard: sprintPlannerUi.tools.noteClipboard,
+    enabled:
+      !isOnboardingDemoLane && !isDraggingTask && linkingFromTaskId == null && !hasQuickAddDraftMode,
     onCommentCreate: commentActions?.onCommentCreate,
     onCreateTaskInCell: objectStorageConfigured ? onCreateTaskInCell : undefined,
+    timelineTotalParts,
   });
 
   return (
@@ -259,6 +259,7 @@ function SwimlaneComponent({
           data-swimlane={developer.id}
           data-team-swimlane={isTeamLane ? 'true' : undefined}
           {...laneLayerAttributes}
+          {...hoverCellPaste}
           style={{
             width: timelineWidth,
             minWidth: viewMode === 'full' ? timelineWidth : undefined,

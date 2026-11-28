@@ -45,6 +45,7 @@ export function TaskCardSwimlaneImageDraftEditor({
     isSubmitting: draft.isSubmitting,
     listenToWindowPaste: true,
     onImageUrlChange: draft.onImageUrlChange,
+    onVideoLinkPaste: draft.isSubmitting ? undefined : draft.onVideoLinkPaste,
   });
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {

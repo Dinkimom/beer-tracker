@@ -15,6 +15,7 @@ import { resolveDeferredPlannerMediaUrl } from '@/features/task/utils/plannerRem
 import { PhotoCardImage } from './PhotoCardImage';
 import { useTaskCardSwimlaneImageDraft } from './TaskCardSwimlaneImageDraftContext';
 import { TaskCardSwimlaneImageDraftEditor } from './TaskCardSwimlaneImageDraftEditor';
+import { TaskCardSwimlaneVideoWell } from './TaskCardSwimlaneVideoWell';
 
 interface TaskCardSwimlaneImageContentProps {
   caption?: string;
@@ -22,6 +23,10 @@ interface TaskCardSwimlaneImageContentProps {
   imageUrl?: string;
   isDragging?: boolean;
   isResizing?: boolean;
+  /** Id карточки: по нему видео-карточка знает, что играет именно она. */
+  taskId: string;
+  /** Ссылка на видео: поверх превью — кнопка воспроизведения, без превью — тёмный экран. */
+  videoUrl?: string;
   /** Lightbox доступен — только для cursor-zoom-in; открытие по клику на карточке. */
   onPhotoClick?: () => void;
 }
@@ -51,6 +56,8 @@ export function TaskCardSwimlaneImageContent({
   imageUrl,
   isDragging = false,
   isResizing = false,
+  taskId,
+  videoUrl,
   onPhotoClick,
 }: TaskCardSwimlaneImageContentProps) {
   const imageDraft = useTaskCardSwimlaneImageDraft();
@@ -59,18 +66,26 @@ export function TaskCardSwimlaneImageContent({
     return <TaskCardSwimlaneImageDraftEditor draft={imageDraft} />;
   }
   const displayUrl = resolveDeferredPlannerMediaUrl(imageUrl, loadRemoteMedia);
-  const showZoomCursor = Boolean(displayUrl && onPhotoClick);
+  const showZoomCursor = !videoUrl && Boolean(displayUrl && onPhotoClick);
+  const wellCursorClass = resolveAnnotationWellCursorClass({ isDragging, isResizing, showZoomCursor });
+  const videoCursorClass = videoUrl && onPhotoClick && wellCursorClass === '' ? ' cursor-pointer' : '';
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
       <div
-        className={`${getPhotoCardWellClass()}${resolveAnnotationWellCursorClass({
-          isDragging,
-          isResizing,
-          showZoomCursor,
-        })}`}
+        className={`${getPhotoCardWellClass()}${videoUrl ? ' !bg-[#16181b]' : ''}${wellCursorClass}${videoCursorClass}`}
+        data-swimlane-video-card={videoUrl ? '' : undefined}
       >
-        {renderPhotoCardWellBody({ displayUrl, emptyLabel, imageUrl })}
+        {videoUrl ? (
+          <TaskCardSwimlaneVideoWell
+            caption={caption}
+            taskId={taskId}
+            thumbnailUrl={displayUrl}
+            videoUrl={videoUrl}
+          />
+        ) : (
+          renderPhotoCardWellBody({ displayUrl, emptyLabel, imageUrl })
+        )}
       </div>
       {caption ? <span className={getPhotoCardCaptionClass()}>{caption}</span> : null}
     </div>

@@ -166,6 +166,8 @@ export interface Task {
   type?: string;
   /** Дата последнего обновления в трекере. */
   updatedAt?: string;
+  /** Ссылка на видео у фотокарточки: карточка с кнопкой воспроизведения, плеер — в лайтбоксе. */
+  videoUrl?: string;
   // Приоритет задачи (blocker, critical, major, normal, minor, trivial, urgent, high, medium, low, etc.)
   // Спринты, в которых находится задача
 }
@@ -279,6 +281,8 @@ export interface Comment {
   text: string;
   /** Версия заметки на сервере — `ifVersion` при сохранении: параллельная правка даёт 409. */
   version?: number;
+  /** Фотокарточка со ссылкой на видео (`kind = 'image'` без файла). */
+  videoUrl?: string;
   /** Длительность на таймлайне в частях дня (legacy: большие значения — px). */
   width: number;
   // Смещение в пикселях внутри ячейки
@@ -389,6 +393,7 @@ export interface SprintCommentsResponse {
     reactions?: StickyNoteReaction[];
     text: string;
     updated_at?: string;
+    video_url?: string | null;
     width: number;
     x: number | null;
     y: number | null;

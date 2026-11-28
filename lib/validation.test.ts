@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { MAX_PLANNER_DAY_INDEX, MAX_PLANNER_DURATION_PARTS } from '@/constants';
-import { TaskPositionSchema, validateRequest } from '@/lib/validation';
+import { CommentSchema, TaskPositionSchema, validateRequest } from '@/lib/validation';
 
 describe('TaskPositionSchema', () => {
   const base = {
@@ -46,4 +46,23 @@ describe('TaskPositionSchema', () => {
       expect(validateRequest(TaskPositionSchema, { ...base, taskId }).success).toBe(false);
     }
   );
+});
+
+describe('CommentSchema video cards', () => {
+  const base = { assigneeId: 'dev-1', height: 2, kind: 'image' as const, text: '', width: 2 };
+
+  it('accepts a photo card with a supported video link instead of a file', () => {
+    expect(CommentSchema.safeParse({ ...base, videoUrl: 'https://youtu.be/dQw4w9WgXcQ' }).success).toBe(true);
+  });
+
+  it('rejects an image card without a file or a video link', () => {
+    expect(CommentSchema.safeParse(base).success).toBe(false);
+  });
+
+  it('rejects an unsupported link and a video link on a text note', () => {
+    expect(CommentSchema.safeParse({ ...base, videoUrl: 'https://example.com/page' }).success).toBe(false);
+    expect(
+      CommentSchema.safeParse({ ...base, kind: 'text', text: 'note', videoUrl: 'https://youtu.be/dQw4w9WgXcQ' }).success
+    ).toBe(false);
+  });
 });

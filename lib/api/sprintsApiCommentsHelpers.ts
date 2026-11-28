@@ -27,6 +27,7 @@ export interface SaveCommentInput {
   part?: number | null;
   skipMentionNotifications?: boolean;
   text: string;
+  videoUrl?: string | null;
   width: number;
   x?: number | null;
   y?: number | null;
@@ -46,6 +47,7 @@ export function commentToSaveApiFields(comment: SaveCommentInput): {
   part: number | null;
   skipMentionNotifications?: boolean;
   text: string;
+  videoUrl?: string;
   width: number;
   x: number | null;
   y: number | null;
@@ -60,6 +62,7 @@ export function commentToSaveApiFields(comment: SaveCommentInput): {
     parent: comment.parent ?? null,
     skipMentionNotifications: comment.skipMentionNotifications,
     text: comment.text,
+    ...(comment.videoUrl ? { videoUrl: comment.videoUrl } : {}),
     x: comment.x ?? null,
     y: comment.y ?? null,
     day: comment.day ?? null,
@@ -89,6 +92,7 @@ interface CommentFromApi {
   replaces_comment_id?: string | null;
   text: string;
   version?: number | null;
+  video_url?: string | null;
   width: number;
   x: number | null;
   y: number | null;
@@ -97,8 +101,13 @@ interface CommentFromApi {
 function commentMediaUrls(
   kind: ReturnType<typeof parsePlannerCommentKind>,
   commentId: string,
-  sprintId: number | undefined
-): Pick<Comment, 'diagramUrl' | 'imageUrl'> {
+  sprintId: number | undefined,
+  videoUrl: string | null | undefined
+): Pick<Comment, 'diagramUrl' | 'imageUrl' | 'videoUrl'> {
+  // Видео-карточка без файла: превью строится из ссылки, `/image` у неё нет.
+  if (kind === 'image' && videoUrl) {
+    return { videoUrl };
+  }
   if (sprintId == null) {
     return {};
   }
@@ -138,7 +147,7 @@ export function mapCommentFromApi(comment: CommentFromApi, sprintId?: number): C
     imageFileId,
     ...(kind === 'text' ? {} : { kind }),
     ...(parent ? { parent } : {}),
-    ...commentMediaUrls(kind, comment.id, sprintId),
+    ...commentMediaUrls(kind, comment.id, sprintId, comment.video_url),
     text: comment.text,
     ...(typeof comment.version === 'number' ? { version: comment.version } : {}),
     x: comment.x ?? 0,

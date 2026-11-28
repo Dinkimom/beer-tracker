@@ -223,6 +223,7 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
     isPhotoCard,
     openPhotoLightbox,
   } = useTaskBarPhotoCardInteractions(task, effectiveIsDragging);
+  const photoMediaUrl = task.imageUrl ?? task.videoUrl;
   const isDiagramCard = isSwimlaneDiagramTask(task);
   const isWidgetCard = isSwimlaneWidgetTask(task);
   const isSwimlanePhotoCard = isSwimlaneImageTask(task);
@@ -327,7 +328,7 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
               linkMode,
               taskPosition: taskPositions?.get(task.id),
               onCommentUpdate: presenceBlocksMutations ? undefined : onCommentUpdate,
-              onPhotoClick: isPhotoCard && task.imageUrl && task.isLocalTask !== true ? openPhotoLightbox : undefined,
+              onPhotoClick: isPhotoCard && photoMediaUrl && task.isLocalTask !== true ? openPhotoLightbox : undefined,
             },
           },
           clickStartPos,
@@ -337,7 +338,7 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
             isWidgetCard || (presenceBlocksMutations && !isPhotoCard && !isDiagramCard)
               ? undefined
               : resolveTaskBarCardClick({
-                  imageUrl: task.imageUrl,
+                  imageUrl: photoMediaUrl,
                   isDiagramCard,
                   isLinkingSession: disableDragAndResize,
                   isLocalTask: task.isLocalTask,

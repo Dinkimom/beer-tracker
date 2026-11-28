@@ -44,7 +44,7 @@ function replacementParams(op: NoteChangeOp): QueryParams {
 const INSERT_REPLACEMENT_SQL = `INSERT INTO comments (
      id, organization_id, sprint_id, assignee_id, text, position_x, position_y, day, part, width, height,
      color, created_by, kind, image_file_id, parent, pending_approval, pending_approval_expires_at,
-     plan_patch_proposal_id, client_brand, replaces_comment_id, replace_action
+     plan_patch_proposal_id, client_brand, replaces_comment_id, replace_action, video_url
    )
    SELECT $1::uuid, o.organization_id, o.sprint_id, COALESCE($7::varchar, o.assignee_id), COALESCE($8::text, o.text),
           o.position_x, o.position_y,
@@ -53,7 +53,7 @@ const INSERT_REPLACEMENT_SQL = `INSERT INTO comments (
           COALESCE($13::int, o.width), COALESCE($14::int, o.height), COALESCE($15::varchar, o.color),
           $4::uuid, o.kind, o.image_file_id,
           CASE WHEN $16::boolean THEN $17::jsonb ELSE o.parent END,
-          TRUE, $5::timestamptz, $6::varchar, $3::varchar, o.id, $18::varchar
+          TRUE, $5::timestamptz, $6::varchar, $3::varchar, o.id, $18::varchar, o.video_url
      FROM comments o
     WHERE o.sprint_id = $2 AND o.id = $19::uuid AND o.deleted_at IS NULL AND o.pending_approval = FALSE`;
 

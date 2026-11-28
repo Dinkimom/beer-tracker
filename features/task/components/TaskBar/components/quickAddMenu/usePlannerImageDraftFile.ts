@@ -20,6 +20,7 @@ import {
   revokeLocalPlannerImageObjectUrl,
   validateLocalPlannerImageFile,
 } from '@/features/task/utils/localPlannerImageFile';
+import { parsePlannerVideoLink } from '@/lib/planner/plannerVideoLink';
 
 interface CropSource {
   file: File;
@@ -41,6 +42,8 @@ export function usePlannerImageDraftFile(input: {
   isSubmitting: boolean;
   listenToWindowPaste: boolean;
   onImageUrlChange: (url: string | undefined) => void;
+  /** Вставили ссылку на видео вместо картинки. */
+  onVideoLinkPaste?: (url: string) => void;
 }): {
   canCropImage: boolean;
   cropSource: CropSource | null;
@@ -52,7 +55,7 @@ export function usePlannerImageDraftFile(input: {
   handleRemove: () => void;
 } {
   const { t } = useI18n();
-  const { imageUrl, isSubmitting, listenToWindowPaste, onImageUrlChange } = input;
+  const { imageUrl, isSubmitting, listenToWindowPaste, onImageUrlChange, onVideoLinkPaste } = input;
   const [cropSource, setCropSource] = useState<CropSource | null>(null);
   const [isCropping, setIsCropping] = useState(false);
   const [canCropImage, setCanCropImage] = useState(false);
@@ -189,6 +192,12 @@ export function usePlannerImageDraftFile(input: {
       if (cropSourceRef.current) {
         return;
       }
+      const videoLink = parsePlannerVideoLink(event.clipboardData?.getData('text/plain'));
+      if (videoLink && onVideoLinkPaste) {
+        event.preventDefault();
+        onVideoLinkPaste(videoLink.url);
+        return;
+      }
       const file = fileFromClipboardData(event.clipboardData);
       if (!file) {
         return;
@@ -196,7 +205,7 @@ export function usePlannerImageDraftFile(input: {
       event.preventDefault();
       applyFile(file);
     },
-    [applyFile]
+    [applyFile, onVideoLinkPaste]
   );
 
   useEffect(() => {

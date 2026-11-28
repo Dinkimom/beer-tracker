@@ -184,7 +184,9 @@ async function placeSwimlaneCellFromPlacementTool(
     onCommentCreate?: (comment: Comment) => void;
   }
 ): Promise<boolean> {
+  // Картинка из буфера ставится при любом инструменте, в том числе курсоре.
   if (
+    !input.imageFile &&
     !canQuickAddOnSwimlaneLane({
       isTeamLane: isTeamSwimlaneAssigneeId(input.assigneeId),
       placementTool: input.placementTool,
@@ -192,7 +194,7 @@ async function placeSwimlaneCellFromPlacementTool(
   ) {
     return false;
   }
-  if (input.placementTool === 'tictactoe') {
+  if (!input.imageFile && input.placementTool === 'tictactoe') {
     input.onCommentCreate?.(
       buildTicTacToeComment({
         assigneeId: input.assigneeId,

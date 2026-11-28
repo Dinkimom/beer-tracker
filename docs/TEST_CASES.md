@@ -138,6 +138,27 @@
 - Ожидаемо: окно закрывается, картинка остаётся в черновике без обрезки, её можно обрезать позже кнопкой на фото.
 - Автотест: e2e/functional/swimlanePhoto.spec.ts
 
+### TC-146: Вставка из буфера в ячейку под курсором
+- Контур: демо
+- Код: features/swimlane/hooks/useSwimlaneHoverCellPaste.ts, lib/planner/plannerCellPaste.ts, features/sprint/components/SprintPlanner/hooks/pasteQuickAddNoteDraft.ts, features/sprint/components/SprintPlanner/hooks/createQuickAddDraftInSwimlaneCell.ts
+- Шаги: не выбирая инструмент (курсор), навести указатель на ячейку свимлейна и нажать Ctrl+V: с текстом в буфере; после «Копировать» на заметке; с картинкой в буфере. Повторить с фокусом в поле ввода.
+- Ожидаемо: в ячейке под указателем появляется заметка с текстом из буфера (цвет — текущий цвет стикера), копия заметки с её цветом и размером или черновик фото. У конца спринта карточка сдвигается влево, чтобы поместиться. При фокусе в поле ввода, открытом черновике, перетаскивании и выключенном слое («Заметки» / «Фото») на доску ничего не ставится.
+- Автотест: e2e/functional/swimlanePaste.spec.ts
+
+### TC-147: Видео-карточка по ссылке
+- Контур: демо
+- Код: lib/planner/plannerVideoLink.ts, features/task/components/TaskCard/components/TaskCardSwimlaneImageContent.tsx, features/task/components/TaskCard/components/TaskCardSwimlaneVideoWell.tsx, features/task/components/TaskCard/components/PlannerVideoPlayer.tsx, features/task/components/TaskCard/components/SwimlaneImageLightbox.tsx, features/task/components/TaskCard/components/SwimlaneVideoLightboxBody.tsx, features/task/components/TaskBar/useTaskBarPhotoCardInteractions.ts, features/sprint/components/SprintPlanner/components/SwimlanePhotoLightboxHost.tsx, features/comments/utils/swimlaneCommentTaskBridge.ts
+- Шаги: скопировать ссылку на видео (YouTube, Rutube, VK Видео, Vimeo, Loom или прямую ссылку на mp4/webm), навести указатель на ячейку и нажать Ctrl+V; кликнуть по карточке.
+- Ожидаемо: в ячейке — фотокарточка шириной в день с кнопкой воспроизведения; у YouTube и Rutube — кадр видео, у остальных — тёмный экран. Клик запускает видео прямо в карточке (играет одна карточка на доске); в углу плеера — «Развернуть» (плеер поверх доски с подписью, автором и ссылкой «Открыть оригинал», Escape закрывает) и «Закрыть видео». Карточку можно двигать, растягивать и удалять как фото; после перезагрузки она на месте.
+- Автотест: e2e/functional/swimlanePaste.spec.ts
+
+### TC-148: Ссылка на видео в черновике фото
+- Контур: демо
+- Код: features/task/components/TaskBar/components/quickAddMenu/usePlannerImageDraftFile.ts, features/task/components/TaskCard/components/TaskCardSwimlaneImageDraftEditor.tsx, features/sprint/components/SprintPlanner/hooks/useSprintPlannerQuickAddImageActions.ts
+- Шаги: выбрать «Карточки», кликнуть по свободной ячейке, ввести подпись и нажать Ctrl+V со ссылкой на видео в буфере.
+- Ожидаемо: черновик фото сразу становится видео-карточкой с введённой подписью, файл выбирать не нужно.
+- Автотест: e2e/functional/swimlanePaste.spec.ts
+
 ### TC-028: Бросок мимо доски
 - Контур: демо
 - Код: features/sprint/components/SprintPlanner/sprintPlannerCollisionDetection.ts
@@ -238,6 +259,13 @@
 - Код: features/swimlane/, features/sprint/model/, app/api/sprints/[sprintId]/positions/, lib/sprints/taskPositionsRepository.ts
 - Шаги: перетащить задачу из сайдбара в строку исполнителя; перезагрузить страницу.
 - Ожидаемо: позиция сохраняется в базе планера и после перезагрузки карточка стоит в той же строке и ячейке.
+- Автотест: e2e/stand/planner.spec.ts
+
+### TC-149: Видео-карточка сохраняется на настоящем бэкенде
+- Контур: боевой
+- Код: app/api/sprints/[sprintId]/comments/, lib/sprints/sprintCommentsRepository.ts, lib/api/sprintsApiCommentsHelpers.ts, lib/validation.ts, database/migrations/0014_comment_video_url.sql
+- Шаги: навести указатель на ячейку строки исполнителя, вставить ссылку на видео (Ctrl+V); перезагрузить страницу; кликнуть по карточке.
+- Ожидаемо: видео-карточка записана в базу планера (`comments.video_url`), после перезагрузки стоит на месте и по клику играет в карточке.
 - Автотест: e2e/stand/planner.spec.ts
 
 ### TC-138: Новая задача из быстрого добавления создаётся в трекере

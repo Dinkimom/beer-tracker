@@ -88,6 +88,7 @@ export function createSprintComments(
       kind: saved.kind ?? previous.kind,
       parent: saved.parent ?? previous.parent,
       reactions: saved.reactions ?? previous.reactions,
+      videoUrl: saved.videoUrl ?? previous.videoUrl,
     }),
     saveFn: (id, data, isUpdate = false) =>
       saveCommentSerialized({
@@ -115,6 +116,7 @@ export function createSprintComments(
         part: comment.part,
         skipMentionNotifications: comment.skipMentionNotifications,
         text: comment.text,
+        videoUrl: comment.videoUrl,
         width: comment.width,
         x: comment.x,
         y: comment.y,

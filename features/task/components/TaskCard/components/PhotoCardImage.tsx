@@ -3,12 +3,14 @@ interface PhotoCardImageProps {
   className?: string;
   lazy?: boolean;
   src: string;
+  /** Картинка не загрузилась (чужой сервис превью). */
+  onError?: () => void;
 }
 
 /**
  * Фото целиком (contain) поверх размытой копии во весь колодец: без чёрных полос и без обрезки.
  */
-export function PhotoCardImage({ alt = '', className = '', lazy = false, src }: PhotoCardImageProps) {
+export function PhotoCardImage({ alt = '', className = '', lazy = false, src, onError }: PhotoCardImageProps) {
   const loading = lazy ? 'lazy' : undefined;
   return (
     <>
@@ -29,6 +31,7 @@ export function PhotoCardImage({ alt = '', className = '', lazy = false, src }: 
         fetchPriority={lazy ? 'low' : undefined}
         loading={loading}
         src={src}
+        onError={onError}
       />
     </>
   );

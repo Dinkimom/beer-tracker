@@ -336,4 +336,18 @@ describe('swimlaneCommentTaskBridge', () => {
     );
     expect(isPlannerAnnotationVisibleOnLayers({ id: 'TASK-1', localDraftKind: 'task' }, layers)).toBe(true);
   });
+
+  it('projects a video comment as a photo card with the link and the service thumbnail', () => {
+    const videoUrl = 'https://youtu.be/dQw4w9WgXcQ';
+    const task = commentToSwimlaneTask(comment({ id: 'c1', kind: 'image', text: 'Demo', videoUrl }));
+    expect(task.localDraftKind).toBe('image');
+    expect(task.videoUrl).toBe(videoUrl);
+    expect(task.imageUrl).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+
+    const withoutThumbnail = commentToSwimlaneTask(
+      comment({ id: 'c2', kind: 'image', videoUrl: 'https://vimeo.com/76979871' })
+    );
+    expect(withoutThumbnail.videoUrl).toBe('https://vimeo.com/76979871');
+    expect(withoutThumbnail.imageUrl).toBeUndefined();
+  });
 });

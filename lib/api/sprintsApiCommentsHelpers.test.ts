@@ -99,6 +99,36 @@ describe('mapCommentFromApi', () => {
   });
 });
 
+describe('video comments', () => {
+  const row = {
+    assignee_id: 'dev-1',
+    day: 1,
+    height: 2,
+    id: 'c1',
+    kind: 'image',
+    part: 0,
+    text: '',
+    width: 2,
+    x: 0,
+    y: 0,
+  };
+
+  it('maps a video card without the file image URL', () => {
+    const mapped = mapCommentFromApi({ ...row, video_url: 'https://youtu.be/dQw4w9WgXcQ' }, 7);
+    expect(mapped.videoUrl).toBe('https://youtu.be/dQw4w9WgXcQ');
+    expect(mapped.imageUrl).toBeUndefined();
+    expect(mapCommentFromApi(row, 7).imageUrl).toBe('/api/sprints/7/comments/c1/image');
+  });
+
+  it('sends the video link only when the comment has one', () => {
+    const base = { assigneeId: 'dev-1', height: 2, id: 'c1', text: '', width: 2 };
+    expect(commentToSaveApiFields({ ...base, kind: 'image', videoUrl: 'https://vimeo.com/1' }).videoUrl).toBe(
+      'https://vimeo.com/1'
+    );
+    expect('videoUrl' in commentToSaveApiFields(base)).toBe(false);
+  });
+});
+
 describe('commentToSaveApiFields', () => {
   it('keeps day/part/x/y equal to 0 so left-edge resize can persist a new start', () => {
     expect(

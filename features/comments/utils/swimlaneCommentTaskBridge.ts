@@ -21,6 +21,7 @@ import {
   resolvePlannerCardKind,
   toPlannerCommentTaskId,
 } from '@/lib/planner/plannerCardKind';
+import { parsePlannerVideoLink } from '@/lib/planner/plannerVideoLink';
 
 /** Дефолтный вертикальный span при создании (совпадает с дефолтной длительностью 2 части). */
 export const DEFAULT_COMMENT_CARD_ROW_HEIGHT = DEFAULT_PLANNER_COMMENT_CARD_ROW_HEIGHT;
@@ -215,6 +216,15 @@ export function selectPendingAgentProposalNotes(
   return clientBrand ? { clientBrand, ids } : { ids };
 }
 
+/** Фото: файл с сервера. Видео: ссылка и кадр-превью сервиса, если он есть. */
+function commentImageTaskMedia(comment: Comment): Pick<Task, 'imageUrl' | 'videoUrl'> {
+  if (comment.videoUrl) {
+    const thumbnailUrl = parsePlannerVideoLink(comment.videoUrl)?.thumbnailUrl;
+    return { videoUrl: comment.videoUrl, ...(thumbnailUrl ? { imageUrl: thumbnailUrl } : {}) };
+  }
+  return comment.imageUrl ? { imageUrl: comment.imageUrl } : {};
+}
+
 export function commentToSwimlaneTask(comment: Comment): Task {
   const authorName = comment.authorName?.trim();
   const isImage = comment.kind === 'image';
@@ -228,7 +238,7 @@ export function commentToSwimlaneTask(comment: Comment): Task {
     // открывает попап, который «не закрывается» (в т.ч. после reload).
     localDraftKind: commentLocalDraftKind(isImage, isDiagram, isWidget),
     ...(isDiagram && comment.diagramUrl ? { diagramSceneUrl: comment.diagramUrl } : {}),
-    ...(isImage && comment.imageUrl ? { imageUrl: comment.imageUrl } : {}),
+    ...(isImage ? commentImageTaskMedia(comment) : {}),
     ...(authorName ? { stickyNoteAuthorName: authorName } : {}),
     stickyNoteColor: parseStickyNoteColor(comment.color),
     ...(comment.parent ? { parent: comment.parent } : {}),

@@ -9,6 +9,7 @@ import { PLANNER_COMMENT_TEXT_MAX_LENGTH } from '@/lib/comments/excalidrawCommen
 import { STICKY_NOTE_COLORS } from '@/lib/comments/stickyNoteColor';
 import { MAX_STICKY_NOTE_REACTION_EMOJI_LENGTH } from '@/lib/comments/stickyNoteReaction';
 import { isEphemeralPlannerPositionId } from '@/lib/planner/ephemeralPlannerPositionId';
+import { parsePlannerVideoLink, PLANNER_VIDEO_URL_MAX_LENGTH } from '@/lib/planner/plannerVideoLink';
 import { MAX_SWIMLANE_CARD_LAYER } from '@/lib/swimlane/swimlaneCardLayers';
 const PhaseSegmentSchema = z.object({
   startDay: z.number().int().min(0).max(MAX_PLANNER_DAY_INDEX),
@@ -96,11 +97,17 @@ export const CommentSchema = z
     kind: CommentKindSchema.optional(),
     parent: CommentParentSchema.nullable().optional(),
     skipMentionNotifications: z.boolean().optional(),
+    /** Фотокарточка со ссылкой на видео: вместо файла. */
+    videoUrl: z.string().max(PLANNER_VIDEO_URL_MAX_LENGTH).optional().nullable(),
   })
   .superRefine((data, ctx) => {
     const kind = data.kind ?? 'text';
+    if (data.videoUrl && (kind !== 'image' || !parsePlannerVideoLink(data.videoUrl))) {
+      ctx.addIssue({ code: 'custom', message: 'videoUrl is not a supported video link', path: ['videoUrl'] });
+      return;
+    }
     if (kind === 'image' || kind === 'diagram') {
-      if (!data.imageFileId) {
+      if (!data.imageFileId && !data.videoUrl) {
         ctx.addIssue({
           code: 'custom',
           message: 'imageFileId is required',

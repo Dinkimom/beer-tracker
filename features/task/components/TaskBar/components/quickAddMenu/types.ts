@@ -112,6 +112,7 @@ export interface QuickAddController {
     draftTitle?: string,
     fields?: QuickAddCreateFields
   ) => Promise<void> | void;
+  /** `imageUrl` — blob выбранной картинки или ссылка на видео (тогда карточка ставится без файла). */
   onSubmitQuickAddImageDraft?: (taskId: string, caption: string, imageUrl: string) => void;
 }
 

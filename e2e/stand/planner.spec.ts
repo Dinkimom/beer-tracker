@@ -95,6 +95,39 @@ test('TC-137: раскладка на настоящем бэкенде пере
   await expect.poll(() => cardPlacement(page, key)).toMatchObject({ lane, start });
 });
 
+test('TC-149: видео-карточка сохраняется в базе планера и переживает перезагрузку', async ({ page }) => {
+  // Сеть видеосервиса стенду не нужна: кадр-превью подменяется пустым ответом.
+  await page.route('https://i.ytimg.com/**', (route) => route.fulfill({ body: '', contentType: 'image/jpeg' }));
+  await openStandPlanner(page);
+  const lane = page.locator(`[data-swimlane="${laneOf('ken@demo.local')}"]`);
+  const dayIndex = (await visibleDayStart(page)) / 3;
+  const videoCard = lane.locator('[data-swimlane-video-card]');
+
+  const saved = page.waitForResponse((r) => /\/comments$/.test(new URL(r.url()).pathname) && r.request().method() === 'POST');
+  await expect(async () => {
+    const laneBox = await lane.boundingBox();
+    const day = await page.locator(`[data-onboarding-day="${dayIndex}"]`).boundingBox();
+    if (!laneBox || !day) throw new Error('нет строки или колонки дня');
+    await page.mouse.move(day.x + 20, laneBox.y + laneBox.height - 12, { steps: 5 });
+    await page.evaluate(() => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', 'https://youtu.be/dQw4w9WgXcQ');
+      document.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }));
+    });
+    await expect(videoCard).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  expect((await saved).ok()).toBe(true);
+
+  await page.reload();
+  await expect(videoCard).toBeVisible({ timeout: 60_000 });
+  await expect(videoCard).toHaveCount(1);
+  await videoCard.click();
+  await expect(videoCard.locator('iframe')).toHaveAttribute(
+    'src',
+    'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1'
+  );
+});
+
 test('TC-138: новая задача из быстрого добавления создаётся во встроенном трекере', async ({ page }) => {
   const { people, sprints } = seed();
   const quickAdd = ui.sprintPlanner.swimlane.quickAddMenu;

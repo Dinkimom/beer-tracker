@@ -29,6 +29,7 @@ export const SPRINT_COMMENT_RETURNING = `
         kind,
         parent,
         image_file_id,
+        video_url,
         created_by,
         created_at,
         updated_at,
@@ -158,6 +159,7 @@ export async function insertSprintComment(
     pendingApproval?: boolean;
     pendingApprovalExpiresAt?: Date | string | null;
     planPatchProposalId?: string | null;
+    videoUrl?: string | null;
   },
   run: BeerTrackerTransactionQuery = query
 ): Promise<unknown> {
@@ -192,10 +194,10 @@ export function insertSprintCommentSql(): string {
   return `INSERT INTO comments (
              id, organization_id, sprint_id, assignee_id, text,
              position_x, position_y, day, part, width, height, color, created_by, kind, image_file_id, parent,
-             pending_approval, pending_approval_expires_at, plan_patch_proposal_id, client_brand
+             pending_approval, pending_approval_expires_at, plan_patch_proposal_id, client_brand, video_url
            ) VALUES (
              COALESCE($1, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb,
-             $17, $18, $19, $20
+             $17, $18, $19, $20, $21
            )
            ON CONFLICT (id) DO NOTHING
            RETURNING ${COMMENT_RETURNING}`;
@@ -220,6 +222,7 @@ function insertSprintCommentParams(
     pendingApproval?: boolean;
     pendingApprovalExpiresAt?: Date | string | null;
     planPatchProposalId?: string | null;
+    videoUrl?: string | null;
   },
   color: string,
   kind: 'diagram' | 'image' | 'text' | 'widget',
@@ -246,6 +249,7 @@ function insertSprintCommentParams(
     input.pendingApprovalExpiresAt ?? null,
     input.planPatchProposalId ?? null,
     input.clientBrand ?? '',
+    input.videoUrl ?? null,
   ];
 }
 

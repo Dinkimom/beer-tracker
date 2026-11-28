@@ -2,7 +2,11 @@ import type { Task, TaskPosition } from '@/types';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { pasteNoteAtSwimlaneCell, pasteQuickAddNoteDraft } from './pasteQuickAddNoteDraft';
+import {
+  pasteNoteAtSwimlaneCell,
+  pasteQuickAddNoteDraft,
+  pasteQuickAddVideoDraft,
+} from './pasteQuickAddNoteDraft';
 
 describe('pasteQuickAddNoteDraft', () => {
   it('creates a note from the clipboard at the draft cell and drops the draft', () => {
@@ -85,5 +89,43 @@ describe('pasteQuickAddNoteDraft', () => {
         tasks: [],
       })
     ).toBe('noop');
+  });
+
+  it('turns a photo draft into a video card at the draft cell', () => {
+    const onCommentCreate = vi.fn();
+    const setTasks = vi.fn();
+    const setTaskPositions = vi.fn();
+    const url = 'https://youtu.be/dQw4w9WgXcQ';
+
+    const result = pasteQuickAddVideoDraft({
+      caption: ' Demo ',
+      link: { embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1', provider: 'youtube', url },
+      onCommentCreate,
+      setTaskPositions,
+      setTasks,
+      taskId: 'local-task-1',
+      taskPositions: new Map([
+        ['local-task-1', { assignee: 'dev-2', duration: 2, startDay: 3, startPart: 1, taskId: 'local-task-1' }],
+      ]),
+      tasks: [
+        { id: 'local-task-1', isLocalTask: true, link: '#', localDraftKind: 'image', name: '', status: 'todo', team: 'Back' } as Task,
+      ],
+    });
+
+    expect(result).toBe('created');
+    expect(onCommentCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        assigneeId: 'dev-2',
+        day: 3,
+        height: 3,
+        kind: 'image',
+        part: 1,
+        text: 'Demo',
+        videoUrl: url,
+        width: 2,
+      })
+    );
+    expect(setTasks).toHaveBeenCalled();
+    expect(setTaskPositions).toHaveBeenCalled();
   });
 });

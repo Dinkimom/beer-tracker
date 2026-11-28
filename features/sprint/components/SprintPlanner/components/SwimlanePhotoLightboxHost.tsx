@@ -27,7 +27,7 @@ export const SwimlanePhotoLightboxHost = observer(function SwimlanePhotoLightbox
   }
 
   const task = resolveSwimlanePhotoLightboxTask(taskId, { comments, sprintTasks, tasksMap });
-  if (!task?.imageUrl) {
+  if (!task?.imageUrl && !task?.videoUrl) {
     return null;
   }
 
@@ -36,6 +36,7 @@ export const SwimlanePhotoLightboxHost = observer(function SwimlanePhotoLightbox
       authorName={task.stickyNoteAuthorName}
       caption={task.name}
       src={task.imageUrl}
+      videoUrl={task.videoUrl}
       onClose={sprintPlannerUi.tools.closePhotoLightbox}
     />
   );

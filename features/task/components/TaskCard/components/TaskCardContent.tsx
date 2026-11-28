@@ -193,6 +193,8 @@ export function TaskCardContent({
         imageUrl={task.imageUrl}
         isDragging={isDragging}
         isResizing={isResizing}
+        taskId={task.id}
+        videoUrl={task.videoUrl}
         onPhotoClick={onPhotoClick}
       />
     );

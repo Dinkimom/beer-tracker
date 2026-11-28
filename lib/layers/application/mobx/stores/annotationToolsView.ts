@@ -42,6 +42,9 @@ export class AnnotationToolsView {
   /** Полноэкранный просмотр фотокарточки на свимлейне. */
   photoLightboxTaskId: string | null = null;
 
+  /** Видео-карточка, которая играет прямо на доске: одна за раз. */
+  playingVideoTaskId: string | null = null;
+
   /** Режим создания связи (стрелки) на свимлейне: id задачи-источника. */
   linkingFromTaskId: string | null = null;
 
@@ -68,6 +71,8 @@ export class AnnotationToolsView {
       overlays: false,
       photoLightboxTaskId: observable,
       placementTool: observable,
+      playingVideoTaskId: observable,
+      playVideo: action.bound,
       reset: action.bound,
       segmentEditTaskId: observable,
       setLinkingFromTaskId: action.bound,
@@ -77,6 +82,7 @@ export class AnnotationToolsView {
       setSegmentEditTaskId: action.bound,
       setStickyNoteColor: action.bound,
       stickyNoteColor: observable,
+      stopVideo: action.bound,
     });
   }
 
@@ -101,9 +107,19 @@ export class AnnotationToolsView {
     this.diagramEditorTaskId = null;
   }
 
+  /** Видео в окне заменяет игру в карточке: два плеера одного ролика не звучат вместе. */
   openPhotoLightbox(taskId: string): void {
     this.overlays.closeContextMenu();
+    this.playingVideoTaskId = null;
     this.photoLightboxTaskId = taskId;
+  }
+
+  playVideo(taskId: string): void {
+    this.playingVideoTaskId = taskId;
+  }
+
+  stopVideo(): void {
+    this.playingVideoTaskId = null;
   }
 
   closePhotoLightbox(): void {
@@ -162,6 +178,7 @@ export class AnnotationToolsView {
     this.noteEditPreview = null;
     this.diagramEditorTaskId = null;
     this.photoLightboxTaskId = null;
+    this.playingVideoTaskId = null;
     this.linkingFromTaskId = null;
     this.segmentEditTaskId = null;
     this.placementTool = 'cursor';

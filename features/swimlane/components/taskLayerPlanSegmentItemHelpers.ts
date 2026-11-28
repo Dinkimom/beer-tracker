@@ -64,6 +64,7 @@ export function buildInlineImageDraftEditor(input: {
   onCancel: (taskId: string) => void;
   onCaptionChange: (taskId: string, title: string) => void;
   onImageUrlChange: (taskId: string, url: string | undefined) => void;
+  /** `imageUrl` — blob выбранной картинки или ссылка на видео. */
   onSubmit: (taskId: string, caption: string, imageUrl: string) => void;
 }): {
   caption: string;
@@ -74,6 +75,7 @@ export function buildInlineImageDraftEditor(input: {
   onCaptionChange: (value: string) => void;
   onImageUrlChange: (url: string | undefined) => void;
   onSubmit: () => void;
+  onVideoLinkPaste: (url: string) => void;
 } {
   return {
     caption: input.caption,
@@ -90,6 +92,8 @@ export function buildInlineImageDraftEditor(input: {
       }
       input.onSubmit(input.taskId, input.caption, imageUrl);
     },
+    // Тот же сабмит: по ссылке на видео он ставит видео-карточку вместо загрузки файла.
+    onVideoLinkPaste: (url) => input.onSubmit(input.taskId, input.caption, url),
   };
 }
 

@@ -38,6 +38,7 @@ function commentRowFromBody(body: Record<string, unknown>, previous?: DemoCommen
     parent: (body.parent as DemoCommentRow['parent']) ?? previous?.parent ?? null,
     part: optionalNumber(body.part ?? previous?.part),
     text: String(body.text ?? previous?.text ?? ''),
+    video_url: typeof body.videoUrl === 'string' ? body.videoUrl : (previous?.video_url ?? null),
     width: Number(body.width ?? previous?.width ?? 1),
     x: optionalNumber(body.x ?? previous?.x),
     y: optionalNumber(body.y ?? previous?.y),
