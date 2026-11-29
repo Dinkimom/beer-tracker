@@ -125,7 +125,12 @@ describe('sprint achievements', () => {
 
   it('reports pending and unavailable sprints without achievements', () => {
     const metrics = { pending: 1, records: [record(1)], windowStart: '' };
-    expect(buildSprintBeerScoreResponse(metrics, 5, true)).toEqual({ achievements: [], score: null, state: 'pending' });
+    expect(buildSprintBeerScoreResponse(metrics, 5, true)).toEqual({
+      achievements: [],
+      score: null,
+      sprint: null,
+      state: 'pending',
+    });
     expect(buildSprintBeerScoreResponse({ ...metrics, pending: 0 }, 5, true).state).toBe('unavailable');
   });
 });

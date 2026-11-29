@@ -1140,6 +1140,18 @@ export const enMessages = {
       scoreInfoProcess: 'Points for scope, flow and rhythm are multiplied by the share of committed work that got done',
       scoreInfoNoData: 'A component without data is left out and its weight is spread over the rest',
       scoreInfoForecast: 'While the sprint is running this is a forecast by pace; the final score is set when it closes',
+      results: {
+        open: 'Sprint results',
+        title: 'Sprint results',
+        verdict: {
+          great: 'Great sprint',
+          good: 'Good sprint',
+          fair: 'An average sprint',
+          weak: 'We have seen better',
+        },
+        achievementsHeading: 'Sprint achievements',
+        noAchievements: 'No achievements this time — the score block shows what was missing',
+      },
       achievements: {
         heading: 'Achievements',
         afterClose: 'Awarded when the sprint closes',

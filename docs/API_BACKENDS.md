@@ -35,7 +35,7 @@
 | Спринты (список/создание) | `/sprints` | Tracker |
 | Статус спринта | `/sprints/[sprintId]/status` | Tracker |
 | Burndown | `/sprints/[sprintId]/burndown` | Tracker (задачи спринта, changelog по задачам) + `issue_snapshots` (доп. задачи; merge по ключу) + tenant |
-| Score спринта | `/sprints/[sprintId]/score?boardId=` | Факты метрик доски из `sprint_metrics` (досчитываются в фоне из Tracker, как у `/boards/[boardId]/sprint-metrics`) + цели из `sprint_goals`; формула — `lib/sprintMetrics/beerScore.ts` |
+| Score спринта | `/sprints/[sprintId]/score?boardId=` | Факты метрик доски из `sprint_metrics` (досчитываются в фоне из Tracker, как у `/boards/[boardId]/sprint-metrics`) + цели из `sprint_goals`; формула — `lib/sprintMetrics/beerScore.ts`; в ответе также ачивки и название с концом спринта (`sprint`) для окна итогов |
 | Velocity исполнителей | `/sprints/assignee-velocity` | Tracker + `issue_snapshots` |
 | Контекст спринта (для агентов/MCP) | `/sprints/[sprintId]/sprint-context` | Tracker + PostgreSQL |
 | Позиции в свимлейне | `/sprints/[sprintId]/positions`, `.../positions/batch`, `.../positions/clear` | PostgreSQL + Tracker |

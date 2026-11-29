@@ -88,6 +88,8 @@ export const STORAGE_KEYS = {
   /** Локальная доска ретро по спринтам */
   RETRO_BOARDS: 'beer-tracker-retro-boards',
   /** Правая панель показателей на странице ретро */
+  /** Спринты, итоги которых уже показаны в этом браузере (JSON-массив id) */
+  SPRINT_RESULTS_SEEN: 'beer-tracker-sprint-results-seen',
   RETRO_METRICS_OPEN: 'beer-tracker-retro-metrics-open',
   RETRO_METRICS_WIDTH: 'beer-tracker-retro-metrics-width',
 } as const;

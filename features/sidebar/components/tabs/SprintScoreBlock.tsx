@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 
 import { useI18n } from '@/contexts/LanguageContext';
 import { SprintAchievements } from '@/features/sprint/components/SprintAchievements';
+import { SprintResultsButton } from '@/features/sprint/components/SprintResultsButton';
 import { SprintScoreComponentRow } from '@/features/sprint/components/SprintScoreComponentRow';
 import {
   formatSprintScoreGlasses,
@@ -64,6 +65,7 @@ export function SprintScoreBlock({ boardId, localTasks, sprintId }: SprintScoreB
                     {t('sidebar.sprintScoreBlock.forecastHint')}
                   </span>
                 ) : null}
+                <SprintResultsButton results={data} />
               </div>
             ) : null}
           </div>

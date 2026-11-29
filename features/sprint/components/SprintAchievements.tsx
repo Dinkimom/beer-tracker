@@ -5,15 +5,7 @@ import type { SprintAchievement } from '@/lib/api/types';
 import { TextTooltip } from '@/components/TextTooltip';
 import { useI18n } from '@/contexts/LanguageContext';
 
-const EMOJI: Record<SprintAchievement['key'], string> = {
-  bottomsUp: '🍻',
-  cycleRecord: '⚡',
-  dryLaw: '🚱',
-  evenPour: '🌊',
-  flowRecord: '🏆',
-  noFoam: '🫧',
-  streak: '🔥',
-};
+import { SPRINT_ACHIEVEMENT_EMOJI, sprintAchievementTextParams } from './sprintAchievementText';
 
 const CHIP_BASE = 'inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium';
 const CHIP_EARNED =
@@ -50,12 +42,7 @@ export function SprintAchievements({
       <ul className="flex flex-wrap gap-1.5">
         {sorted.map((item) => {
           const name = t(`sidebar.sprintScoreBlock.achievements.name.${item.key}`);
-          const params = Object.fromEntries(
-            Object.entries(item.values).map(([key, value]) => [
-              key,
-              language === 'en' ? String(value) : String(value).replace('.', ','),
-            ])
-          );
+          const params = sprintAchievementTextParams(item.values, language);
           const hint = item.earned
             ? t(`sidebar.sprintScoreBlock.achievements.earned.${item.key}`, params)
             : t(`sidebar.sprintScoreBlock.achievements.how.${item.key}`);
@@ -70,7 +57,7 @@ export function SprintAchievements({
                   role="img"
                 >
                   <span aria-hidden className={item.earned ? undefined : 'opacity-50 grayscale'}>
-                    {EMOJI[item.key]}
+                    {SPRINT_ACHIEVEMENT_EMOJI[item.key]}
                   </span>
                   {name}
                 </span>

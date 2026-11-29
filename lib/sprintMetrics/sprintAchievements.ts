@@ -29,6 +29,8 @@ export interface SprintAchievement {
 export interface SprintBeerScoreResponse {
   achievements: SprintAchievement[];
   score: BeerScore | null;
+  /** Спринт, которому посчитан скор: название и конец — для окна итогов. */
+  sprint: { endDate: string; name: string } | null;
   /** `pending` — факты спринта ещё считаются, повторить запрос; `unavailable` — спринт не начался или вне окна истории. */
   state: 'pending' | 'ready' | 'unavailable';
 }
@@ -191,13 +193,19 @@ export function buildSprintBeerScoreResponse(
 ): SprintBeerScoreResponse {
   const record = metrics.records.find((item) => item.sprintId === sprintId);
   if (!record) {
-    return { achievements: [], score: null, state: metrics.pending > 0 ? 'pending' : 'unavailable' };
+    return {
+      achievements: [],
+      score: null,
+      sprint: null,
+      state: metrics.pending > 0 ? 'pending' : 'unavailable',
+    };
   }
   const history = metrics.records;
   const score = computeBeerScore({ history, record, scopeHistoryAvailable });
   return {
     achievements: computeSprintAchievements({ history, record, scopeHistoryAvailable, score }),
     score,
+    sprint: { endDate: record.endDate, name: record.name },
     state: 'ready',
   };
 }

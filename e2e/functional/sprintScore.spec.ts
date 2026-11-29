@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { en, expect, openDemoPlanner, test } from '../fixtures';
 
 const score = en.sidebar.sprintScoreBlock;
@@ -34,6 +36,11 @@ test('TC-153: пивскор — прогноз, разбор по компон�
   await expect.poll(async () => Number(await total.getAttribute('data-score-total'))).toBeGreaterThan(before);
 });
 
+async function selectClosedSprint(page: Page) {
+  await page.getByRole('button', { name: /13\.10 - 24\.10/ }).first().click();
+  await page.getByRole('dialog').last().getByText('29.09 - 10.10').click();
+}
+
 /** TC-154. Спринт 14 демо закрыт: по демо-истории метрик он получает «Ровный налив» и «Рекорд потока». */
 test('TC-154: ачивки — у идущего спринта не получены, у закрытого выданы', async ({ page }) => {
   const texts = score.achievements;
@@ -48,8 +55,9 @@ test('TC-154: ачивки — у идущего спринта не получ�
     `${texts.name.bottomsUp}: ${texts.how.bottomsUp}`
   );
 
-  await page.getByRole('button', { name: /13\.10 - 24\.10/ }).first().click();
-  await page.getByRole('dialog').last().getByText('29.09 - 10.10').click();
+  await selectClosedSprint(page);
+  // Итоги закрытого спринта открываются сами (TC-155) и закрывают блок, пока окно не закрыто.
+  await page.getByRole('dialog', { name: score.results.title }).getByRole('button', { name: en.common.close }).click();
 
   await expect(block).toHaveAttribute('data-sprint-achievements', '2');
   await expect(block.getByText(texts.afterClose)).toHaveCount(0);
@@ -58,4 +66,33 @@ test('TC-154: ачивки — у идущего спринта не получ�
   await expect(chips.nth(1)).toHaveAttribute('data-achievement', 'flowRecord');
   await expect(chips.nth(1)).toHaveAccessibleName(/^Flow record: Flow efficiency \d+% — the best among past sprints/);
   await expect(block.locator('[data-earned="true"]')).toHaveCount(2);
+});
+
+/** TC-155. Спринт 14 демо закончился шесть дней назад: его итоги открываются сами, один раз. */
+test('TC-155: итоги закрытого спринта открываются сами один раз и по кнопке', async ({ page }) => {
+  await openDemoPlanner(page);
+  const results = page.getByRole('dialog', { name: score.results.title });
+  await expect(results).toHaveCount(0);
+
+  await selectClosedSprint(page);
+  await expect(results).toContainText('Sprint 14');
+  await expect(results.getByText(score.results.verdict.good)).toBeVisible();
+  await expect(results.locator('[data-sprint-results]')).toHaveAttribute('data-sprint-results', /^\d+$/);
+  const awarded = results.locator('[data-result-achievement]');
+  await expect(awarded).toHaveCount(2);
+  await expect(awarded.nth(0)).toContainText(score.achievements.name.evenPour);
+  await expect(awarded.nth(1)).toContainText(/Flow efficiency \d+% — the best among past sprints/);
+  await results.getByRole('button', { name: en.common.close }).click();
+  await expect(results).toHaveCount(0);
+
+  // Второй раз само не открывается: ни после перезагрузки, ни на ретро.
+  await page.reload();
+  await selectClosedSprint(page);
+  await page.getByRole('button', { exact: true, name: en.sidebar.tabs.metrics }).and(page.locator(':not(nav *)')).click();
+  await expect(page.locator('[data-sprint-achievements]')).toHaveAttribute('data-sprint-achievements', '2');
+  await expect(results).toHaveCount(0);
+
+  // Из блока скора итоги открываются снова.
+  await page.getByRole('button', { name: score.results.open }).click();
+  await expect(awarded).toHaveCount(2);
 });
