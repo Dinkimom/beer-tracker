@@ -18,6 +18,8 @@ import {
 import { useI18n } from '@/contexts/LanguageContext';
 import { ContextMenuGroup } from '@/features/context-menu/components/ContextMenuGroup';
 import { ContextMenuRow } from '@/features/context-menu/components/ContextMenuRow';
+import { EstimateSubmenu } from '@/features/context-menu/components/EstimateSubmenu';
+import { ParentSubmenu } from '@/features/context-menu/components/ParentSubmenu';
 import { SprintSubmenu } from '@/features/context-menu/components/SprintSubmenu';
 import { StatusSubmenu } from '@/features/context-menu/components/StatusSubmenu';
 import {
@@ -29,19 +31,17 @@ import {
   MENU_QUICK_ACTION_LABEL,
   MENU_ROW_ICON,
 } from '@/features/context-menu/contextMenuClasses';
+import { resolveContextMenuPlanItems } from '@/features/context-menu/utils/contextMenuPlanItems';
 import { useAgentAvailable } from '@/features/swimlane/hooks/useAgentSessions';
 import { useFollowAnchorRectByElementId } from '@/hooks/useFollowAnchorRect';
 import { useThemeStorage } from '@/hooks/useLocalStorage';
 import { useDeferredOverlayClose } from '@/hooks/useOverlayPresence';
 import { useRootStore } from '@/lib/layers';
-import { getPositionEffectiveDuration } from '@/lib/planner-timeline/occupancyUtils';
 import { ONBOARDING_SAMPLE_TASK_ID } from '@/lib/plannerOnboarding/onboardingDemoLane';
-import { timeslotsToStoryPoints } from '@/lib/pointsUtils';
 
 import { ContextMenuActions } from './ContextMenu/components/ContextMenuActions';
 import { ContextMenuAgentActions } from './ContextMenu/components/ContextMenuAgentActions';
 import { ContextMenuCopyQuickActions } from './ContextMenu/components/ContextMenuCopyQuickActions';
-import { ContextMenuPlanItems } from './ContextMenu/components/ContextMenuPlanItems';
 import { useContextMenu } from './ContextMenu/hooks/useContextMenu';
 
 interface ContextMenuProps {
@@ -109,20 +109,15 @@ export const ContextMenu = observer(function ContextMenu({
 
   const closeOnOutsideClick = task.id !== ONBOARDING_SAMPLE_TASK_ID;
   const showStatusSubmenu = !isBacklogTask;
-  const showEstimate = taskPositions != null && !isBacklogTask && !isKanbanView;
-  const showParent = !isBacklogTask && Boolean(onParentChange);
-
   const taskPosition = taskPositions?.get(task.id);
-  const effectiveDuration =
-    taskPosition?.segments?.length
-      ? taskPosition.segments.reduce((s, seg) => s + seg.duration, 0)
-      : taskPosition?.duration ?? 0;
-  const showSplitPhase =
-    Boolean(taskPositions?.has(task.id)) &&
-    Boolean(taskPosition) &&
-    Boolean(onSplitPhaseIntoSegments) &&
-    !isKanbanView &&
-    effectiveDuration > 1;
+  const { showEstimate, showParent, showSplitPhase, suggestedEstimate } = resolveContextMenuPlanItems({
+    canChangeParent: Boolean(onParentChange),
+    canSplitPhase: Boolean(onSplitPhaseIntoSegments),
+    isBacklogTask: isBacklogTask === true,
+    isKanbanView,
+    onTimeline: taskPositions != null,
+    position: taskPosition,
+  });
 
   const {
     menuRef,
@@ -130,19 +125,11 @@ export const ContextMenu = observer(function ContextMenu({
     sprintButtonRef,
     estimateButtonRef,
     isLoading,
-    isStatusMenuOpen,
-    isSprintMenuOpen,
-    isEstimateMenuOpen,
-    isParentMenuOpen,
-    isAssigneeMenuOpen,
+    openSubmenu,
+    toggleSubmenu,
     taskIdForActions,
     availableSprints,
     DialogComponent,
-    handleStatusMenuToggle,
-    handleSprintMenuToggle,
-    handleEstimateMenuToggle,
-    handleParentMenuToggle,
-    handleAssigneeMenuToggle,
     handleStatusSelect,
     handleSprintPlan,
     handleSprintSelect,
@@ -175,9 +162,6 @@ export const ContextMenu = observer(function ContextMenu({
     Boolean(onAccountWork) &&
     !isGeneratedQaTask;
   const sprintSectionVisible = availableSprints.length > 0;
-
-  const taskDuration = taskPosition ? getPositionEffectiveDuration(taskPosition) : 0;
-  const suggestedEstimate = timeslotsToStoryPoints(taskDuration);
 
   return (
     <>
@@ -243,12 +227,12 @@ export const ContextMenu = observer(function ContextMenu({
               <StatusSubmenu
                 buttonRef={statusButtonRef}
                 isLoading={isLoading}
-                isOpen={isStatusMenuOpen}
+                isOpen={openSubmenu === 'status'}
                 menuRef={menuRef}
                 task={task}
                 taskIdForActions={taskIdForActions}
                 onSelect={handleStatusSelect}
-                onToggle={handleStatusMenuToggle}
+                onToggle={() => toggleSubmenu('status')}
               />
             ) : null}
             {showAccountWork ? (
@@ -268,43 +252,60 @@ export const ContextMenu = observer(function ContextMenu({
                 currentSprintId={currentSprintId}
                 isBacklogTask={isBacklogTask || false}
                 isLoading={isLoading}
-                isOpen={isSprintMenuOpen}
+                isOpen={openSubmenu === 'sprint'}
                 menuRef={menuRef}
                 sprints={sprints}
                 onPlan={handleSprintPlan}
                 onSelect={handleSprintSelect}
-                onToggle={handleSprintMenuToggle}
+                onToggle={() => toggleSubmenu('sprint')}
               />
             ) : null}
           </ContextMenuGroup>
 
-          <ContextMenuPlanItems
-            boardId={boardId}
-            estimateButtonRef={estimateButtonRef}
-            isEstimateMenuOpen={isEstimateMenuOpen}
-            isLoading={isLoading}
-            isParentMenuOpen={isParentMenuOpen}
-            menuRef={menuRef}
-            parentOptions={parentOptions}
-            showEstimate={showEstimate}
-            showParent={showParent}
-            showSplitPhase={showSplitPhase}
-            suggestedEstimate={suggestedEstimate}
-            task={task}
-            onClose={requestClose}
-            onEstimateToggle={handleEstimateMenuToggle}
-            onParentSelect={handleParentSelect}
-            onParentToggle={handleParentMenuToggle}
-            onSplitPhaseIntoSegments={onSplitPhaseIntoSegments}
-            onUpdateEstimate={onUpdateEstimate}
-          />
+          <ContextMenuGroup>
+            {showEstimate ? (
+              <EstimateSubmenu
+                buttonRef={estimateButtonRef}
+                isLoading={isLoading}
+                isOpen={openSubmenu === 'estimate'}
+                menuRef={menuRef}
+                suggestedEstimate={suggestedEstimate}
+                task={task}
+                onClose={requestClose}
+                onToggle={() => toggleSubmenu('estimate')}
+                onUpdateEstimate={onUpdateEstimate}
+              />
+            ) : null}
+            {showParent ? (
+              <ParentSubmenu
+                boardId={boardId}
+                isLoading={isLoading}
+                isOpen={openSubmenu === 'parent'}
+                parentOptions={parentOptions}
+                task={task}
+                onSelect={handleParentSelect}
+                onToggle={() => toggleSubmenu('parent')}
+              />
+            ) : null}
+            {showSplitPhase ? (
+              <ContextMenuRow
+                disabled={isLoading}
+                icon={<Icon className={MENU_ROW_ICON} name="scissors" />}
+                label={t('sprintPlanner.contextMenu.editSegments')}
+                onClick={() => {
+                  onSplitPhaseIntoSegments?.(task);
+                  requestClose();
+                }}
+              />
+            ) : null}
+          </ContextMenuGroup>
 
           <ContextMenuActions
             assigneeOptions={assigneeOptions}
             currentSprintId={currentSprintId}
             hasPosition={!!taskPositions?.has(task.id)}
             hideRemoveFromPlan={hideRemoveFromPlan}
-            isAssigneeMenuOpen={isAssigneeMenuOpen}
+            isAssigneeMenuOpen={openSubmenu === 'assignee'}
             isBacklogTask={isBacklogTask === true}
             isKanbanView={isKanbanView}
             isLoading={isLoading}
@@ -316,7 +317,7 @@ export const ContextMenu = observer(function ContextMenu({
             }
             task={task}
             onAssigneeSelect={onAssigneeSelect}
-            onAssigneeToggle={handleAssigneeMenuToggle}
+            onAssigneeToggle={() => toggleSubmenu('assignee')}
             onClose={requestClose}
             onRemoveFromPlan={handleRemoveFromPlan}
             onRemoveFromSprint={handleRemoveFromSprint}

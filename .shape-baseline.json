@@ -13,8 +13,6 @@
   "features/admin/teams/hooks/useAdminTeamsPage.ts::hook-outputs::useAdminTeamsPage": 25,
   "features/burndown/components/BurndownChartLoadedBody.tsx::pass-through": 59,
   "features/comments/components/SwimlaneCommentContextMenu.tsx::props-width::SwimlaneCommentContextMenuProps": 24,
-  "features/context-menu/components/ContextMenu/components/ContextMenuPlanItems.tsx::pass-through": 77,
-  "features/context-menu/components/ContextMenu/hooks/useContextMenu.ts::hook-outputs::useContextMenu": 24,
   "features/sidebar/components/GoalItemBody.tsx::pass-through": 79,
   "features/sidebar/components/SprintGoalsSection.tsx::pass-through": 59,
   "features/task/components/TaskCard/components/TaskCardSwimlaneInlineEditor.tsx::pass-through": 61

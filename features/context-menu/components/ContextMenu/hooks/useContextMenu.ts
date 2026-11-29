@@ -18,6 +18,8 @@ import {
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { usePopoverDismiss } from '@/hooks/usePopoverDismiss';
 
+type ContextMenuSubmenu = 'assignee' | 'estimate' | 'parent' | 'sprint' | 'status';
+
 type ContextMenuAnchorRect = Pick<DOMRect, 'bottom' | 'height' | 'left' | 'right' | 'top' | 'width'>;
 
 function isScrollTargetInsideSubmenu(e: Event): boolean {
@@ -67,11 +69,8 @@ export function useContextMenu({
   const sprintButtonRef = useRef<HTMLButtonElement>(null);
   const estimateButtonRef = useRef<HTMLButtonElement>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
-  const [isSprintMenuOpen, setIsSprintMenuOpen] = useState(false);
-  const [isEstimateMenuOpen, setIsEstimateMenuOpen] = useState(false);
-  const [isParentMenuOpen, setIsParentMenuOpen] = useState(false);
-  const [isAssigneeMenuOpen, setIsAssigneeMenuOpen] = useState(false);
+  // Открыто не больше одного подменю: новое закрывает прежнее.
+  const [openSubmenu, setOpenSubmenu] = useState<ContextMenuSubmenu | null>(null);
   const { confirm, confirmWithAction, DialogComponent } = useConfirmDialog();
   const { t } = useI18n();
 
@@ -85,42 +84,9 @@ export function useContextMenu({
       : task.id;
   const canPlanInSprint = Boolean(onPlanInSprint) && !isBacklogTask;
 
-  const closeOtherSubmenus = (keep: 'assignee' | 'estimate' | 'parent' | 'sprint' | 'status') => {
-    if (keep !== 'status') setIsStatusMenuOpen(false);
-    if (keep !== 'sprint') setIsSprintMenuOpen(false);
-    if (keep !== 'estimate') setIsEstimateMenuOpen(false);
-    if (keep !== 'parent') setIsParentMenuOpen(false);
-    if (keep !== 'assignee') setIsAssigneeMenuOpen(false);
-  };
-
-  const handleStatusMenuToggle = () => {
+  const toggleSubmenu = (submenu: ContextMenuSubmenu) => {
     if (isLoading) return;
-    if (!isStatusMenuOpen) closeOtherSubmenus('status');
-    setIsStatusMenuOpen(!isStatusMenuOpen);
-  };
-
-  const handleSprintMenuToggle = () => {
-    if (isLoading) return;
-    if (!isSprintMenuOpen) closeOtherSubmenus('sprint');
-    setIsSprintMenuOpen(!isSprintMenuOpen);
-  };
-
-  const handleEstimateMenuToggle = () => {
-    if (isLoading) return;
-    if (!isEstimateMenuOpen) closeOtherSubmenus('estimate');
-    setIsEstimateMenuOpen(!isEstimateMenuOpen);
-  };
-
-  const handleParentMenuToggle = () => {
-    if (isLoading) return;
-    if (!isParentMenuOpen) closeOtherSubmenus('parent');
-    setIsParentMenuOpen(!isParentMenuOpen);
-  };
-
-  const handleAssigneeMenuToggle = () => {
-    if (isLoading) return;
-    if (!isAssigneeMenuOpen) closeOtherSubmenus('assignee');
-    setIsAssigneeMenuOpen(!isAssigneeMenuOpen);
+    setOpenSubmenu((current) => (current === submenu ? null : submenu));
   };
 
   useEffect(() => {
@@ -175,11 +141,7 @@ export function useContextMenu({
   useEscapeKey(
     () => {
       if (isLoading) return;
-      setIsStatusMenuOpen(false);
-      setIsSprintMenuOpen(false);
-      setIsEstimateMenuOpen(false);
-      setIsParentMenuOpen(false);
-      setIsAssigneeMenuOpen(false);
+      setOpenSubmenu(null);
       onClose();
     },
     { target: 'document' }
@@ -217,7 +179,7 @@ export function useContextMenu({
   ) => {
     if (isLoading) return;
 
-    setIsStatusMenuOpen(false);
+    setOpenSubmenu(null);
     onClose();
     onStatusChange(taskIdForActions, transitionId, targetStatusKey, targetStatusDisplay, screenId).catch(
       (error: unknown) => {
@@ -245,7 +207,7 @@ export function useContextMenu({
       }
     }
 
-    setIsSprintMenuOpen(false);
+    setOpenSubmenu(null);
     onClose();
 
     try {
@@ -258,7 +220,7 @@ export function useContextMenu({
 
   const handleSprintPlan = (sprintId: number) => {
     if (isLoading || !onPlanInSprint || sprintId === currentSprintId) return;
-    setIsSprintMenuOpen(false);
+    setOpenSubmenu(null);
     onClose();
     onPlanInSprint(taskIdForActions, sprintId);
   };
@@ -269,7 +231,7 @@ export function useContextMenu({
     const currentKey = resolveTaskParentForMenu(task)?.key ?? null;
     const nextKey = parent?.key ?? null;
     if (currentKey === nextKey) {
-      setIsParentMenuOpen(false);
+      setOpenSubmenu(null);
       onClose();
       return;
     }
@@ -277,7 +239,7 @@ export function useContextMenu({
     setIsLoading(true);
     try {
       await onParentChange(taskIdForActions, parent);
-      setIsParentMenuOpen(false);
+      setOpenSubmenu(null);
       onClose();
     } catch (error) {
       console.error('Failed to change parent:', error);
@@ -328,19 +290,11 @@ export function useContextMenu({
     sprintButtonRef,
     estimateButtonRef,
     isLoading,
-    isStatusMenuOpen,
-    isSprintMenuOpen,
-    isEstimateMenuOpen,
-    isParentMenuOpen,
-    isAssigneeMenuOpen,
+    openSubmenu,
+    toggleSubmenu,
     taskIdForActions,
     availableSprints,
     DialogComponent,
-    handleStatusMenuToggle,
-    handleSprintMenuToggle,
-    handleEstimateMenuToggle,
-    handleParentMenuToggle,
-    handleAssigneeMenuToggle,
     handleStatusSelect,
     handleSprintPlan: canPlanInSprint ? handleSprintPlan : undefined,
     handleSprintSelect,
