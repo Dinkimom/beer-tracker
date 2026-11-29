@@ -17,6 +17,7 @@ import { useI18n } from '@/contexts/LanguageContext';
 import { PlannerOnboardingReplayBridge } from '@/contexts/PlannerOnboardingReplayBridge';
 import { PlannerRemoteMediaProvider } from '@/contexts/PlannerRemoteMediaContext';
 import { useBoards } from '@/features/board/hooks/useBoards';
+import { PlannerTabContent } from '@/features/planner/PlannerTabContent';
 import { SPRINTS_STALE_TIME_MS, sprintsQueryKey } from '@/features/sprint/hooks/useSprints';
 import { fetchSprints } from '@/lib/beerTrackerApi';
 import { buildPlannerPath } from '@/lib/planner/plannerUrl';
@@ -26,7 +27,6 @@ import { MainPageClientAccessDeniedView } from './MainPageClientAccessDeniedView
 import { MainPageClientErrorView } from './MainPageClientErrorView';
 import { appendQuery } from './mainPageClientHelpers';
 import { MainPageClientRedirectingView } from './MainPageClientRedirectingView';
-import { MainPageClientSprintsContent } from './MainPageClientSprintsContent';
 import { useMainPageClientData } from './useMainPageClientData';
 import { usePlannerDocumentTitle } from './usePlannerDocumentTitle';
 
@@ -270,7 +270,7 @@ export default function MainPageClient({ plannerBoardId, plannerSprintId }: Main
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                   {/* После гидрации планер живёт под оверлеем: чанк свимлейна грузится параллельно с API. */}
                   {isMounted ? (
-                    <MainPageClientSprintsContent
+                    <PlannerTabContent
                       activeTab={activeTab}
                       goalTaskIds={goalTaskIds}
                       loading={loading}

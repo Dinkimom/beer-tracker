@@ -14,13 +14,8 @@ import { PhaseCardColorSchemeProvider } from '@/components/PhaseCardColorSchemeC
 import { Snow } from '@/components/Snow';
 import { IssueTrackerProviderOverride } from '@/contexts/IssueTrackerProviderOverride';
 import { useI18n } from '@/contexts/LanguageContext';
-import { BacklogPage } from '@/features/backlog/components/BacklogPage';
 import { useBoards } from '@/features/board/hooks/useBoards';
-import { BurndownChart } from '@/features/burndown/components/BurndownChart';
-import { QuarterlyPlanPage } from '@/features/quarterly-plan/QuarterlyPlanPage';
-import { RetroPage } from '@/features/retro/components/RetroPage';
-import { SprintMetricsPage } from '@/features/sprint-metrics/components/SprintMetricsPage';
-import { SprintPlanner } from '@/features/sprint/components/SprintPlanner';
+import { PlannerTabContent } from '@/features/planner/PlannerTabContent';
 import { useSprintGoalsSummary } from '@/features/sprint/hooks/useSprintGoals';
 import { useSprints } from '@/features/sprint/hooks/useSprints';
 import { useReloadTasks } from '@/features/task/hooks/useTaskMutations';
@@ -217,54 +212,19 @@ const DemoPlannerClient = observer(function DemoPlannerClient({ boardId, product
           {/* Same shell as MainPageClient: canvas + padded content frame under the header. */}
           <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 pt-0">
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              {activeTab === 'backlog' && (
-                <BacklogPage
-                  lockedBoardId={activeBoardId}
-                  sprints={sprints}
-                  sprintsLoading={sprintsLoading}
-                />
-              )}
-              {activeTab === 'board' && (
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                  <SprintPlanner
-                    demoPlannerRulesOrganizationId={productOrganizationId}
-                    goalTaskIds={goalTaskIds}
-                    loading={tasksLoading}
-                    lockedBoardId={activeBoardId}
-                    selectedSprintId={selectedSprintId}
-                    sprintInfo={sprintInfo}
-                    sprints={sprints}
-                    sprintsLoading={sprintsLoading}
-                    tasksReloading={reloadTasksMutation.isPending}
-                    onSprintChange={handleSprintChange}
-                    onTasksReload={handleTasksReload}
-                  />
-                </div>
-              )}
-              {activeTab === 'quarter' && <QuarterlyPlanPage />}
-              {activeTab === 'burndown' && (
-                <BurndownChart
-                  boardId={activeBoardId}
-                  goalTaskIdsForTiles={goalTaskIds}
-                  selectedSprintId={selectedSprintId}
-                  sprintTasksForTiles={tasksPending ? undefined : tasks}
-                  sprints={sprints}
-                  sprintsLoading={sprintsLoading}
-                  onSprintChange={handleSprintChange}
-                />
-              )}
-              {activeTab === 'metrics' && <SprintMetricsPage boardId={activeBoardId} />}
-              {activeTab === 'retro' && (
-                <RetroPage
-                  boardId={activeBoardId}
-                  selectedSprintId={selectedSprintId}
-                  sprints={sprints}
-                  sprintsLoading={sprintsLoading}
-                  tasks={tasks}
-                  tasksPending={tasksPending}
-                  onSprintChange={handleSprintChange}
-                />
-              )}
+              <PlannerTabContent
+                activeTab={activeTab}
+                demoRulesOrganizationId={productOrganizationId}
+                goalTaskIds={goalTaskIds}
+                loading={tasksLoading}
+                reloadTasksPending={reloadTasksMutation.isPending}
+                selectedBoardId={activeBoardId}
+                sprintInfo={sprintInfo}
+                sprintSelection={{ selectedSprintId, sprints, sprintsLoading, onSprintChange: handleSprintChange }}
+                tasks={tasks}
+                tasksPending={tasksPending}
+                onTasksReload={handleTasksReload}
+              />
             </div>
           </div>
           <LoadingOverlay isVisible={showFullScreenLoading} message={t('demoPlanner.loading')} />

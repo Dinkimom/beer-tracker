@@ -36,8 +36,13 @@ const RetroPage = dynamic(
   { ssr: false }
 );
 
-interface MainPageClientSprintsContentProps {
+interface PlannerTabContentProps {
   activeTab: SprintTab;
+  /**
+   * Демо-планер: организация, чьи правила интеграции берёт доска. Доска тогда задана страницей
+   * (`lockedBoardId`), а не выбором, сохранённым в браузере.
+   */
+  demoRulesOrganizationId?: string;
   goalTaskIds: string[];
   loading: boolean;
   reloadTasksPending: boolean;
@@ -55,9 +60,10 @@ interface MainPageClientSprintsContentProps {
   onTasksReload: (options?: { showToast?: boolean }) => void;
 }
 
-/** Экран активной вкладки планера. */
-export function MainPageClientSprintsContent({
+/** Экран активной вкладки планера — один на боевую страницу и на демо. */
+export function PlannerTabContent({
   activeTab,
+  demoRulesOrganizationId,
   goalTaskIds,
   loading,
   reloadTasksPending,
@@ -67,19 +73,27 @@ export function MainPageClientSprintsContent({
   tasks,
   tasksPending,
   onTasksReload,
-}: MainPageClientSprintsContentProps) {
+}: PlannerTabContentProps) {
+  const lockedBoardId = demoRulesOrganizationId == null ? undefined : selectedBoardId;
+
   return (
     <>
       {activeTab === 'backlog' && (
-        <BacklogPage sprints={sprintSelection.sprints} sprintsLoading={sprintSelection.sprintsLoading} />
+        <BacklogPage
+          lockedBoardId={lockedBoardId}
+          sprints={sprintSelection.sprints}
+          sprintsLoading={sprintSelection.sprintsLoading}
+        />
       )}
 
       {activeTab === 'board' && (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <SprintPlanner
             {...sprintSelection}
+            demoPlannerRulesOrganizationId={demoRulesOrganizationId}
             goalTaskIds={goalTaskIds}
             loading={loading}
+            lockedBoardId={lockedBoardId}
             sprintInfo={sprintInfo}
             tasksReloading={reloadTasksPending}
             onTasksReload={onTasksReload}
