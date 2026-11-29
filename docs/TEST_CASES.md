@@ -236,6 +236,13 @@
 - Ожидаемо: у идущего спринта кружки помечены «≈» и подписаны как прогноз; в блоке — очки из 100, пометка прогноза и шесть компонентов с очками из максимума и пояснением; после отметки цели строка «Цели» показывает на одну цель больше, очки растут.
 - Автотест: e2e/functional/sprintScore.spec.ts
 
+### TC-154: Ачивки спринта
+- Контур: демо
+- Код: features/sprint/components/SprintAchievements.tsx, features/sidebar/components/tabs/SprintScoreBlock.tsx, lib/sprintMetrics/sprintAchievements.ts
+- Шаги: на «Доске» открыть вкладку сайдбара «Метрики» у идущего спринта; в селекторе спринта выбрать закрытый спринт 14.
+- Ожидаемо: у идущего спринта все семь ачивок не получены и подписано, что они выдаются после закрытия; у спринта 14 получены «Ровный налив» и «Рекорд потока» — они цветные и стоят первыми, счётчик 2/7, в подсказке полученной — факт, у остальных — условие получения.
+- Автотест: e2e/functional/sprintScore.spec.ts
+
 ### TC-142: Фильтр канбана по исполнителю — по строке доски
 - Контур: демо
 - Код: features/sprint/model/SprintBoard.ts, features/sprint/components/SprintPlanner/kanban/KanbanView.tsx, features/sprint/components/SprintPlanner/kanban/kanbanAssigneeLaneHelpers.ts, features/sprint/components/SprintPlanner/components/SprintPlannerControlsBar.tsx, features/backlog/utils/backlogFilterPeople.ts

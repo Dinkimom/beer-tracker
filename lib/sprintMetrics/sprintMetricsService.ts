@@ -3,7 +3,7 @@
  * Закончившийся спринт считается один раз и замораживается; открытый — пересчитывается не чаще TTL.
  */
 
-import type { SprintBeerScoreResponse } from './beerScore';
+import type { SprintBeerScoreResponse } from './sprintAchievements';
 import type { StoredSprintMetrics } from './sprintMetricsRepository';
 import type { BoardSprintMetrics } from './sprintMetricsTypes';
 import type { IssueTrackerProviderClient } from '@/lib/issueTrackerProvider/types';
@@ -16,7 +16,7 @@ import { loadSprintTaskCompletionRules } from '@/lib/sprints/loadSprintTaskCompl
 import { loadTrackerIntegrationForOrganization } from '@/lib/trackerIntegration';
 
 import { DEFAULT_METRICS_QUARTERS, resolveMetricsWindowStartMs } from './aggregateSprintMetrics';
-import { buildSprintBeerScoreResponse } from './beerScore';
+import { buildSprintBeerScoreResponse } from './sprintAchievements';
 import { buildSprintIssueFacts } from './sprintIssueFacts';
 import {
   listStoredSprintMetrics,

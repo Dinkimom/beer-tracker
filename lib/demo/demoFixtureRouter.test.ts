@@ -1,4 +1,4 @@
-import type { SprintBeerScoreResponse } from '@/lib/sprintMetrics/beerScore';
+import type { SprintBeerScoreResponse } from '@/lib/sprintMetrics/sprintAchievements';
 import type { InternalAxiosRequestConfig } from 'axios';
 
 import { beforeEach, describe, expect, it } from 'vitest';

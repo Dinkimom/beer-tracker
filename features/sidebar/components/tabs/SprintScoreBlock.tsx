@@ -5,6 +5,7 @@ import type { Task } from '@/types';
 import { useMemo } from 'react';
 
 import { useI18n } from '@/contexts/LanguageContext';
+import { SprintAchievements } from '@/features/sprint/components/SprintAchievements';
 import { SprintScoreComponentRow } from '@/features/sprint/components/SprintScoreComponentRow';
 import {
   formatSprintScoreGlasses,
@@ -93,6 +94,9 @@ export function SprintScoreBlock({ boardId, localTasks, sprintId }: SprintScoreB
             <SprintScoreComponentRow key={component.key} component={component} />
           ))}
         </div>
+      ) : null}
+      {scored ? (
+        <SprintAchievements achievements={data?.achievements ?? []} sprintOpen={score.status !== 'final'} />
       ) : null}
       {unestimatedCount > 0 ? (
         <p className="mt-2 text-xs">

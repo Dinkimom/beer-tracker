@@ -426,10 +426,14 @@ export async function fetchSprintScore(sprintId: number, boardId: number): Promi
       `/sprints/${sprintId}/score`,
       { params: { boardId } }
     );
-    return { score: data?.score ?? null, state: data?.state ?? 'unavailable' };
+    return {
+      achievements: data?.achievements ?? [],
+      score: data?.score ?? null,
+      state: data?.state ?? 'unavailable',
+    };
   } catch (error) {
     console.error(`Failed to fetch sprint score for sprint ${sprintId}:`, error);
-    return { score: null, state: 'unavailable' };
+    return { achievements: [], score: null, state: 'unavailable' };
   }
 }
 

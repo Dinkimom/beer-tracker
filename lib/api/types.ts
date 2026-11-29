@@ -102,8 +102,6 @@ export interface TrackerMyselfUser {
   uid: number;
 }
 
-export type {
-  BeerScoreComponent,
-  SprintBeerScoreResponse,
-} from '@/lib/sprintMetrics/beerScore';
+export type { BeerScoreComponent } from '@/lib/sprintMetrics/beerScore';
+export type { SprintAchievement, SprintBeerScoreResponse } from '@/lib/sprintMetrics/sprintAchievements';
 

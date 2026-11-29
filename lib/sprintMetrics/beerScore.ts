@@ -3,12 +3,7 @@
  * Правила — docs/BUSINESS_RULES.md (R3). Чистые функции: сервер, демо и тесты считают одинаково.
  */
 
-import type {
-  BoardSprintMetrics,
-  SprintIssueFact,
-  SprintMetricsRecord,
-  SprintMetricsSummary,
-} from './sprintMetricsTypes';
+import type { SprintIssueFact, SprintMetricsRecord, SprintMetricsSummary } from './sprintMetricsTypes';
 
 import { summarizeSprintFacts } from './aggregateSprintMetrics';
 
@@ -244,26 +239,5 @@ export function computeBeerScore(input: BeerScoreInput): BeerScore {
     glasses: Math.round(total / (POINTS_PER_GLASS / 10)) / 10,
     status: elapsed == null ? 'final' : 'forecast',
     total,
-  };
-}
-
-/** Ответ GET /api/sprints/[sprintId]/score. */
-export interface SprintBeerScoreResponse {
-  score: BeerScore | null;
-  /** `pending` — факты спринта ещё считаются, повторить запрос; `unavailable` — спринт не начался или вне окна истории. */
-  state: 'pending' | 'ready' | 'unavailable';
-}
-
-/** Скор спринта из метрик доски: остальные спринты — история для сравнения. */
-export function buildSprintBeerScoreResponse(
-  metrics: BoardSprintMetrics,
-  sprintId: number,
-  scopeHistoryAvailable: boolean
-): SprintBeerScoreResponse {
-  const record = metrics.records.find((item) => item.sprintId === sprintId);
-  if (!record) return { score: null, state: metrics.pending > 0 ? 'pending' : 'unavailable' };
-  return {
-    score: computeBeerScore({ history: metrics.records, record, scopeHistoryAvailable }),
-    state: 'ready',
   };
 }

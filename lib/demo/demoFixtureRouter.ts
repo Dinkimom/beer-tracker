@@ -5,7 +5,7 @@ import type { InternalAxiosRequestConfig } from 'axios';
 import { randomUuid } from '@/lib/randomUuid';
 import { defaultRetroColumnTemplate } from '@/lib/retro/retroBoard';
 import { DEFAULT_METRICS_QUARTERS } from '@/lib/sprintMetrics/aggregateSprintMetrics';
-import { buildSprintBeerScoreResponse } from '@/lib/sprintMetrics/beerScore';
+import { buildSprintBeerScoreResponse } from '@/lib/sprintMetrics/sprintAchievements';
 
 import { buildDemoBurndownPayload } from './demoFixtureBurndown';
 import { demoSprintHistory } from './demoFixtureHistory';
@@ -311,8 +311,9 @@ function handleFeatureLanes(path: string, method: string, body: unknown): DemoFi
 /**
  * Скор демо считается той же формулой, что на сервере: факты — из демо-истории метрик, цели — из целей
  * спринта демо (delivery и discovery), поэтому счётчик сходится с вкладкой «Спринт» и меняется от отметок.
+ * У прошлых спринтов цели — из той же истории метрик.
  */
-function demoScoreWithGoals(store: ReturnType<typeof getDemoFixtureStore>) {
+function demoScoreWithGoals(store: ReturnType<typeof getDemoFixtureStore>, sprintId: number) {
   const goals = [...store.goals.delivery, ...store.goals.discovery];
   const metrics = buildDemoBoardSprintMetrics(DEFAULT_METRICS_QUARTERS);
   const records = metrics.records.map((record) =>
@@ -320,7 +321,7 @@ function demoScoreWithGoals(store: ReturnType<typeof getDemoFixtureStore>) {
       ? { ...record, goals: { done: goals.filter((goal) => goal.checked).length, total: goals.length } }
       : record
   );
-  return buildSprintBeerScoreResponse({ ...metrics, records }, DEMO_SPRINT_ID, true);
+  return buildSprintBeerScoreResponse({ ...metrics, records }, sprintId, true);
 }
 
 function handleSprintExtras(path: string, method: string): DemoFixtureResult | null {
@@ -328,8 +329,9 @@ function handleSprintExtras(path: string, method: string): DemoFixtureResult | n
   if (matchSprintId(path, 'burndown') != null && method === 'get') {
     return ok(buildDemoBurndownPayload(store));
   }
-  if (matchSprintId(path, 'score') != null && method === 'get') {
-    return ok(demoScoreWithGoals(store));
+  const scoreSprintId = matchSprintId(path, 'score');
+  if (scoreSprintId != null && method === 'get') {
+    return ok(demoScoreWithGoals(store, scoreSprintId));
   }
   const historySprintId = matchSprintId(path, 'history');
   if (historySprintId != null && method === 'get') {

@@ -33,3 +33,29 @@ test('TC-153: пивскор — прогноз, разбор по компон�
   await expect(goals).toContainText('Goals done: 2 of 4');
   await expect.poll(async () => Number(await total.getAttribute('data-score-total'))).toBeGreaterThan(before);
 });
+
+/** TC-154. Спринт 14 демо закрыт: по демо-истории метрик он получает «Ровный налив» и «Рекорд потока». */
+test('TC-154: ачивки — у идущего спринта не получены, у закрытого выданы', async ({ page }) => {
+  const texts = score.achievements;
+  await openDemoPlanner(page);
+  await page.getByRole('button', { exact: true, name: en.sidebar.tabs.metrics }).and(page.locator(':not(nav *)')).click();
+
+  const block = page.locator('[data-sprint-achievements]');
+  await expect(block).toHaveAttribute('data-sprint-achievements', '0');
+  await expect(block.locator('[data-achievement]')).toHaveCount(7);
+  await expect(block.getByText(texts.afterClose)).toBeVisible();
+  await expect(block.locator('[data-achievement="bottomsUp"]')).toHaveAccessibleName(
+    `${texts.name.bottomsUp}: ${texts.how.bottomsUp}`
+  );
+
+  await page.getByRole('button', { name: /13\.10 - 24\.10/ }).first().click();
+  await page.getByRole('dialog').last().getByText('29.09 - 10.10').click();
+
+  await expect(block).toHaveAttribute('data-sprint-achievements', '2');
+  await expect(block.getByText(texts.afterClose)).toHaveCount(0);
+  const chips = block.locator('[data-achievement]');
+  await expect(chips.nth(0)).toHaveAttribute('data-achievement', 'evenPour');
+  await expect(chips.nth(1)).toHaveAttribute('data-achievement', 'flowRecord');
+  await expect(chips.nth(1)).toHaveAccessibleName(/^Flow record: Flow efficiency \d+% — the best among past sprints/);
+  await expect(block.locator('[data-earned="true"]')).toHaveCount(2);
+});
