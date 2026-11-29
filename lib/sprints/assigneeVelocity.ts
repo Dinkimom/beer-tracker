@@ -52,7 +52,8 @@ export function assigneeVelocityNameKey(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-function isFinishedSprintStatus(sprint: {
+/** Спринт закрыт в трекере: в архиве или в завершённом статусе. */
+export function isFinishedSprintStatus(sprint: {
   archived?: boolean;
   status?: string;
 }): boolean {

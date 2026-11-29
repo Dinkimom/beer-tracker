@@ -135,6 +135,8 @@ export function useFinishSprintModal({
         t,
       });
       if (!archived) return;
+      // Спринт закрыт — скор из прогноза становится итогом, ачивки выданы.
+      await queryClient.invalidateQueries({ queryKey: ['sprintScore'] });
     } catch (error) {
       console.error('Failed to finish sprint:', error);
       toast.error(t('sprint.finish.failed'));

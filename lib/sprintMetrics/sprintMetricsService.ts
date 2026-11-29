@@ -11,6 +11,7 @@ import type { SprintListItem } from '@/types/tracker';
 
 import { loadSprintBurndownSource } from '@/lib/burndown/loadSprintBurndownSource';
 import { isJiraProviderKind } from '@/lib/issueTrackerProvider/types';
+import { isFinishedSprintStatus } from '@/lib/sprints/assigneeVelocity';
 import { listBoardSprintsCached } from '@/lib/sprints/listBoardSprintsCached';
 import { loadSprintTaskCompletionRules } from '@/lib/sprints/loadSprintTaskCompletionRules';
 import { loadTrackerIntegrationForOrganization } from '@/lib/trackerIntegration';
@@ -59,6 +60,32 @@ export function selectSprintsForMetrics(
     .sort((a, b) => sprintStartMs(a) - sprintStartMs(b));
 }
 
+/**
+ * Запись «спринт идёт», а в трекере он уже закрыт (раньше даты конца): запись устарела целиком.
+ * Такой спринт считается заново как несчитанный — клиент ждёт итог, а не видит прогноз.
+ */
+export function closedSinceComputed(
+  stored: Pick<StoredSprintMetrics, 'open'> | undefined,
+  sprint: Pick<SprintListItem, 'archived' | 'status'>
+): boolean {
+  return stored?.open === true && isFinishedSprintStatus(sprint);
+}
+
+/**
+ * Фактический конец спринта. Закрытый в трекере раньше даты конца кончается в момент, когда расчёт
+ * впервые увидел его закрытым (у трекеров нет общего поля «закрыт в»); дальше этот момент берётся из записи.
+ */
+export function resolveSprintEndMs(input: {
+  endMs: number;
+  finished: boolean;
+  nowMs: number;
+  previous: Pick<StoredSprintMetrics, 'endDate' | 'open'> | undefined;
+}): number {
+  if (!input.finished) return input.endMs;
+  const previousEndMs = input.previous && !input.previous.open ? Date.parse(input.previous.endDate) : Number.NaN;
+  return Math.min(input.endMs, Number.isFinite(previousEndMs) ? previousEndMs : input.nowMs);
+}
+
 export function needsRecompute(stored: StoredSprintMetrics | undefined, nowMs: number): boolean {
   if (!stored) return true;
   if (stored.frozen) return false;
@@ -75,7 +102,8 @@ async function computeSprintRecord(input: {
   issueTracker: IssueTrackerProviderClient;
   nowMs: number;
   organizationId: string;
-  sprintId: number;
+  previous: StoredSprintMetrics | undefined;
+  sprint: SprintListItem;
 }): Promise<StoredSprintMetrics> {
   const [integration, completionRules] = await Promise.all([
     loadTrackerIntegrationForOrganization(input.organizationId),
@@ -86,11 +114,18 @@ async function computeSprintRecord(input: {
     integration,
     issueTracker: input.issueTracker,
     organizationId: input.organizationId,
-    sprintId: input.sprintId,
+    sprintId: input.sprint.id,
   });
   const { sprintInfo } = source;
   const startMs = Date.parse(sprintInfo.startDateTime);
-  const endMs = Date.parse(sprintInfo.endDateTime);
+  // Статус — из списка спринтов: по нему же запись признаётся устаревшей (`closedSinceComputed`).
+  const plannedEndMs = Date.parse(sprintInfo.endDateTime);
+  const endMs = resolveSprintEndMs({
+    endMs: plannedEndMs,
+    finished: isFinishedSprintStatus(input.sprint),
+    nowMs: input.nowMs,
+    previous: input.previous,
+  });
   const facts = buildSprintIssueFacts(source.realIssues, source.burndownIssues, {
     completionRules,
     endMs,
@@ -101,7 +136,7 @@ async function computeSprintRecord(input: {
   });
   return {
     computedAt: new Date(input.nowMs).toISOString(),
-    endDate: sprintInfo.endDateTime,
+    endDate: endMs < plannedEndMs ? new Date(endMs).toISOString() : sprintInfo.endDateTime,
     facts,
     frozen: input.nowMs > endMs + FREEZE_AFTER_END_MS,
     name: sprintInfo.name,
@@ -128,7 +163,11 @@ interface LoadBoardSprintMetricsInput {
   quarters?: number;
 }
 
-async function computeQueue(input: LoadBoardSprintMetricsInput, queue: SprintListItem[]): Promise<void> {
+async function computeQueue(
+  input: LoadBoardSprintMetricsInput,
+  queue: SprintListItem[],
+  stored: Map<number, StoredSprintMetrics>
+): Promise<void> {
   const pendingQueue = [...queue];
   const worker = async () => {
     while (pendingQueue.length > 0) {
@@ -136,7 +175,7 @@ async function computeQueue(input: LoadBoardSprintMetricsInput, queue: SprintLis
       const key = failureKey(input.organizationId, input.boardId, sprint.id);
       try {
         const sprintStartedAt = Date.now();
-        const record = await computeSprintRecord({ ...input, sprintId: sprint.id });
+        const record = await computeSprintRecord({ ...input, previous: stored.get(sprint.id), sprint });
         await upsertSprintMetrics({ boardId: input.boardId, organizationId: input.organizationId, record });
         const tookMs = Date.now() - sprintStartedAt;
         if (tookMs > SLOW_SPRINT_MS) {
@@ -153,10 +192,14 @@ async function computeQueue(input: LoadBoardSprintMetricsInput, queue: SprintLis
   await Promise.all(Array.from({ length: COMPUTE_CONCURRENCY }, worker));
 }
 
-function startBackfill(input: LoadBoardSprintMetricsInput, queue: SprintListItem[]): void {
+function startBackfill(
+  input: LoadBoardSprintMetricsInput,
+  queue: SprintListItem[],
+  stored: Map<number, StoredSprintMetrics>
+): void {
   const key = `${input.organizationId}:${input.boardId}`;
   if (backfills.has(key) || queue.length === 0) return;
-  const job = computeQueue(input, queue)
+  const job = computeQueue(input, queue, stored)
     .catch((error: unknown) => console.error(`[sprint-metrics] backfill board ${input.boardId} failed:`, error))
     .finally(() => backfills.delete(key));
   backfills.set(key, job);
@@ -176,6 +219,9 @@ export async function loadBoardSprintMetrics(input: LoadBoardSprintMetricsInput)
   );
   const sprintIds = sprints.map((sprint) => sprint.id);
   const stored = await listStoredSprintMetrics({ boardId, organizationId, sprintIds });
+  for (const sprint of sprints) {
+    if (closedSinceComputed(stored.get(sprint.id), sprint)) stored.delete(sprint.id);
+  }
 
   const queue = computeOrder(sprints).filter(
     (sprint) =>
@@ -183,7 +229,7 @@ export async function loadBoardSprintMetrics(input: LoadBoardSprintMetricsInput)
       !recentlyFailed(failureKey(organizationId, boardId, sprint.id), nowMs)
   );
   const pending = queue.filter((sprint) => !stored.has(sprint.id)).length;
-  startBackfill(input, queue);
+  startBackfill(input, queue, stored);
 
   const goals = await tallySprintGoals({ organizationId, sprintIds });
   const records = sprints

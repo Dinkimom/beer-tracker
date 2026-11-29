@@ -3,7 +3,12 @@ import type { SprintListItem } from '@/types/tracker';
 import { describe, expect, it } from 'vitest';
 
 import { resolveMetricsWindowStartMs } from './aggregateSprintMetrics';
-import { needsRecompute, selectSprintsForMetrics } from './sprintMetricsService';
+import {
+  closedSinceComputed,
+  needsRecompute,
+  resolveSprintEndMs,
+  selectSprintsForMetrics,
+} from './sprintMetricsService';
 
 function sprint(id: number, startDate: string): SprintListItem {
   return { id, startDate, startDateTime: `${startDate}T06:00:00.000Z` } as SprintListItem;
@@ -38,5 +43,35 @@ describe('needsRecompute', () => {
     expect(needsRecompute({ ...base, computedAt: '2026-10-20T11:58:00.000Z', frozen: false }, NOW)).toBe(false);
     expect(needsRecompute({ ...base, computedAt: '2026-10-20T10:00:00.000Z', frozen: false }, NOW)).toBe(true);
     expect(needsRecompute({ ...base, computedAt: '2025-01-01T00:00:00.000Z', frozen: true }, NOW)).toBe(false);
+  });
+});
+
+describe('sprint closed before its end date', () => {
+  const END = Date.parse('2026-10-23T18:00:00.000Z');
+  const closedAt = '2026-10-20T12:00:00.000Z';
+
+  it('treats a record of a running sprint as stale once the tracker closed the sprint', () => {
+    expect(closedSinceComputed({ open: true }, { archived: true, status: 'archived' })).toBe(true);
+    expect(closedSinceComputed({ open: true }, { archived: false, status: 'released' })).toBe(true);
+    expect(closedSinceComputed({ open: true }, { archived: false, status: 'in_progress' })).toBe(false);
+    expect(closedSinceComputed({ open: false }, { archived: true, status: 'archived' })).toBe(false);
+    expect(closedSinceComputed(undefined, { archived: true, status: 'archived' })).toBe(false);
+  });
+
+  it('ends the sprint when it was first seen closed and keeps that moment on recompute', () => {
+    const running = { endDate: '2026-10-23T18:00:00.000Z', open: true };
+    expect(resolveSprintEndMs({ endMs: END, finished: false, nowMs: NOW, previous: running })).toBe(END);
+    expect(resolveSprintEndMs({ endMs: END, finished: true, nowMs: NOW, previous: running })).toBe(NOW);
+    expect(resolveSprintEndMs({ endMs: END, finished: true, nowMs: NOW, previous: undefined })).toBe(NOW);
+    const closed = { endDate: closedAt, open: false };
+    const later = NOW + 3 * 60 * 60 * 1000;
+    expect(resolveSprintEndMs({ endMs: END, finished: true, nowMs: later, previous: closed })).toBe(NOW);
+    expect(resolveSprintEndMs({ endMs: END, finished: true, nowMs: END + 1000, previous: closed })).toBe(NOW);
+  });
+
+  it('keeps the planned end for a sprint closed on time or reopened', () => {
+    expect(resolveSprintEndMs({ endMs: END, finished: true, nowMs: END + 5000, previous: undefined })).toBe(END);
+    const closed = { endDate: closedAt, open: false };
+    expect(resolveSprintEndMs({ endMs: END, finished: false, nowMs: NOW, previous: closed })).toBe(END);
   });
 });
