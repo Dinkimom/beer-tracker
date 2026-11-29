@@ -55,10 +55,11 @@ export const TaskBarPlanAnchorOverlay = observer(function TaskBarPlanAnchorOverl
       role="img"
       style={{
         // Ширина карточки = длина × ячейка − 2 × CARD_MARGIN: ставим границу на линию сетки, а не на долю карточки.
+        // Разделитель дня — w-px у правого края колонки (пиксель до линии), border-l — пиксель после; −1px совмещает их.
         left:
           costHatchFrom <= 0
             ? 0
-            : `calc((100% + ${CARD_MARGIN * 2}px) * ${costHatchFrom} - ${CARD_MARGIN}px)`,
+            : `calc((100% + ${CARD_MARGIN * 2}px) * ${costHatchFrom} - ${CARD_MARGIN + 1}px)`,
       }}
     >
       <span className="absolute right-1.5 bottom-1.5 rounded border border-amber-200 bg-amber-50/95 px-1 text-[10px] leading-4 font-semibold whitespace-nowrap text-amber-700 tabular-nums dark:border-amber-500/40 dark:bg-amber-950/90 dark:text-amber-300">
