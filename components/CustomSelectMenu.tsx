@@ -1,9 +1,9 @@
 'use client';
 
 import type { CustomSelectOption } from '@/components/CustomSelect';
-import type { RefObject } from 'react';
 
 import * as Popover from '@radix-ui/react-popover';
+import { useRef } from 'react';
 
 import { CustomSelectOptionsList } from '@/components/CustomSelectOptionsList';
 import { OVERLAY_FLOATING_ANIMATION } from '@/components/overlayAnimationClasses';
@@ -32,47 +32,46 @@ const MENU_CLASSES = {
   },
 } as const;
 
+/** Поиск по опциям: поле над списком. Фильтрует опции вызывающий — меню только показывает поле. */
+interface CustomSelectMenuSearch {
+  loading: boolean;
+  loadingMessage: string;
+  placeholder: string;
+  query: string;
+  onQueryChange: (query: string) => void;
+}
+
 interface CustomSelectMenuProps<T extends string> {
   align?: 'center' | 'end' | 'start';
-  filteredOptions: CustomSelectOption<T>[];
-  isSearchLoading: boolean;
+  /** Что показать, когда опций нет. */
+  emptyMessage: string;
+  options: CustomSelectOption<T>[];
   popoverStyle: React.CSSProperties;
-  searchable: boolean;
-  searchEmptyMessage: string;
-  searchInputRef: RefObject<HTMLInputElement | null>;
-  searchLoadingMessage: string;
-  searchPlaceholder: string;
-  searchQuery: string;
+  /** Нет — меню без поля поиска. */
+  search?: CustomSelectMenuSearch;
   surface?: 'glass' | 'solid';
   value: T;
   onCloseAutoFocus?: (event: Event) => void;
   onPointerDown?: (event: React.PointerEvent) => void;
-  onSearchQueryChange?: (query: string) => void;
   onSelect: (value: T) => void;
   renderOption?: (option: CustomSelectOption<T>, ctx: { isSelected: boolean }) => React.ReactNode;
-  setSearchQuery: (query: string) => void;
 }
 
 export function CustomSelectMenu<T extends string>({
   align = 'start',
-  filteredOptions,
-  isSearchLoading,
+  emptyMessage,
   onCloseAutoFocus,
   onPointerDown,
+  options,
   popoverStyle,
   renderOption,
-  searchEmptyMessage,
-  searchInputRef,
-  searchLoadingMessage,
-  searchPlaceholder,
-  searchQuery,
-  searchable,
+  search,
   surface = 'solid',
   value,
-  onSearchQueryChange,
   onSelect,
-  setSearchQuery,
 }: CustomSelectMenuProps<T>) {
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchable = search != null;
   const isGlass = surface === 'glass';
   const classes = MENU_CLASSES[surface];
   const scrollsShell = !searchable && !isGlass;
@@ -98,20 +97,16 @@ export function CustomSelectMenu<T extends string>({
         }}
         onPointerDown={onPointerDown}
       >
-        {searchable ? (
+        {search ? (
           <div className={classes.searchWrap}>
             <input
               ref={searchInputRef}
               autoComplete="off"
               className={classes.search}
-              placeholder={searchPlaceholder}
+              placeholder={search.placeholder}
               type="search"
-              value={searchQuery}
-              onChange={(e) => {
-                const next = e.target.value;
-                setSearchQuery(next);
-                onSearchQueryChange?.(next);
-              }}
+              value={search.query}
+              onChange={(e) => search.onQueryChange(e.target.value)}
               onKeyDown={(e) => {
                 e.stopPropagation();
               }}
@@ -124,12 +119,10 @@ export function CustomSelectMenu<T extends string>({
           </div>
         ) : null}
         <CustomSelectOptionsList
-          filteredOptions={filteredOptions}
-          isSearchLoading={isSearchLoading}
+          emptyMessage={search?.loading ? search.loadingMessage : emptyMessage}
+          options={options}
           renderOption={renderOption}
-          searchEmptyMessage={searchEmptyMessage}
-          searchLoadingMessage={searchLoadingMessage}
-          searchable={searchable}
+          scrollsOwn={searchable}
           surface={surface}
           value={value}
           onSelect={onSelect}

@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 
 import * as Popover from '@radix-ui/react-popover';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { customSelectPopoverStyle } from '@/components/customSelectHelpers';
 import { CustomSelectMenu } from '@/components/CustomSelectMenu';
@@ -60,7 +60,6 @@ export function TaskLayerOverdueBaselineChip({
   timelineTotalParts,
 }: TaskLayerOverdueBaselineChipProps) {
   const { language, t } = useI18n();
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   if (timelineTotalParts <= 0 || cells <= 0) return null;
 
@@ -130,16 +129,9 @@ export function TaskLayerOverdueBaselineChip({
         </TextTooltip>
         <CustomSelectMenu<OverdueMenuAction>
           align="end"
-          filteredOptions={menuOptions}
-          isSearchLoading={false}
+          emptyMessage=""
+          options={menuOptions}
           popoverStyle={customSelectPopoverStyle(true, ZIndex.popupContent, undefined, undefined)}
-          searchEmptyMessage=""
-          searchInputRef={searchInputRef}
-          searchLoadingMessage=""
-          searchPlaceholder=""
-          searchQuery=""
-          searchable={false}
-          setSearchQuery={() => undefined}
           value=""
           onCloseAutoFocus={(event) => event.preventDefault()}
           onPointerDown={(event) => event.stopPropagation()}

@@ -8,7 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 
 import { ReleaseHoroscopeZodiacIcon } from '@/components/releaseHoroscope/ReleaseHoroscopeZodiacIcon';
-import { tooltipSurfaceClass } from '@/components/TextTooltipPortalContent';
+import { tooltipSurfaceClass } from '@/components/TextTooltip';
 import { useI18n } from '@/contexts/LanguageContext';
 import {
   useReleaseHoroscopeBirthdateStorage,

@@ -254,5 +254,5 @@ const levels = {
 - `constants/zIndex.ts` — определение всех уровней z-index
 - `app/globals.css` — CSS переменные (legacy)
 - `components/ConfirmDialog.tsx` — пример использования для модалок (`modalConfirmBackdrop` / `modalConfirm`)
-- `components/TextTooltipPortalContent.tsx` — пример использования для тултипов
+- `components/TextTooltip.tsx` — пример использования для тултипов
 - `components/AppToaster.tsx` — тосты

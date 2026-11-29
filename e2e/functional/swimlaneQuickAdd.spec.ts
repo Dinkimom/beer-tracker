@@ -43,6 +43,20 @@ test('TC-132: меню быстрого добавления — новая за
   await expect(dialog.getByRole('heading', { name: quickAdd.modeNew })).toBeVisible();
   await expect(dialog.getByRole('button', { name: quickAdd.create })).toBeDisabled();
   await expect(dialog.getByRole('button', { name: /^DEMO/ })).toBeVisible();
+
+  await test.step('очередь — выпадающий список с поиском', async () => {
+    await dialog.getByRole('button', { name: /^DEMO/ }).click();
+    const search = page.getByRole('searchbox');
+    const options = page.getByRole('option');
+    await expect(search).toBeFocused();
+    await expect(options).not.toHaveCount(0);
+    await search.fill('нет-такой-очереди');
+    await expect(options).toHaveCount(0);
+    await search.fill('');
+    await options.first().click();
+    await expect(search).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: /^DEMO/ })).toBeVisible();
+  });
   await expect(dialog.getByRole('button', { name: quickAdd.parentNone })).toBeVisible();
 
   await dialog.getByRole('textbox', { name: quickAdd.titlePlaceholder }).fill(title);

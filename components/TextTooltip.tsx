@@ -6,15 +6,24 @@ import type { ReactElement } from 'react';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { useEffect, useState } from 'react';
 
+import { OVERLAY_TOOLTIP_ANIMATION } from '@/components/overlayAnimationClasses';
+import { ZIndex } from '@/constants';
 import { useOverlayPresence } from '@/hooks/useOverlayPresence';
 
 import { useSingleTooltipGroup } from './SingleTooltipGroupContext';
 import { applyTextTooltipOpenChange, suppressTextTooltipFocusOpen } from './textTooltipOpenChange';
-import { TextTooltipPortalContent } from './TextTooltipPortalContent';
 import { buildTextTooltipTrigger, resolveTextTooltipEffectiveOpen } from './textTooltipTriggerHelpers';
 
 type TextTooltipAlign = 'center' | 'end' | 'start';
 type TextTooltipSide = Anchor;
+
+const tooltipContentClass =
+  'w-max max-w-[90vw] whitespace-normal rounded px-2 py-1.5 text-xs font-medium text-white bg-gray-900 dark:bg-gray-700 shadow-lg';
+
+/** Вид плашки тултипа — и для поверхностей, которые рисуют её сами (интерактивные подсказки). */
+export function tooltipSurfaceClass(interactive: boolean, contentClassName: string): string {
+  return `${ZIndex.class('tooltip')} ${tooltipContentClass} ${OVERLAY_TOOLTIP_ANIMATION} ${interactive ? 'pointer-events-auto' : 'pointer-events-none'} ${contentClassName}`;
+}
 
 /** Рукоятки ресайза: не мигать подсказкой, пока целишься в жест. */
 export const RESIZE_HANDLE_TOOLTIP_DELAY_MS = 700;
@@ -95,6 +104,7 @@ export function TextTooltip({
   }
 
   const trigger = buildTextTooltipTrigger(children, followCursor, setCursorPos);
+  const surfaceClass = tooltipSurfaceClass(interactive, contentClassName);
 
   const handleOpenChange = (next: boolean) => {
     applyTextTooltipOpenChange({
@@ -118,18 +128,29 @@ export function TextTooltip({
         </Tooltip.Trigger>
         {presence.mounted ? (
           <Tooltip.Portal forceMount>
-            <TextTooltipPortalContent
-              align={align}
-              content={content}
-              contentClassName={contentClassName}
-              cursorPos={cursorPos}
-              followCursor={followCursor}
-              interactive={interactive}
-              overlayState={presence.state}
-              side={side}
-              sideOffset={sideOffset}
-              onAnimationEnd={presence.onAnimationEnd}
-            />
+            {followCursor ? (
+              <div
+                className={surfaceClass}
+                data-state={presence.state}
+                style={{ position: 'fixed', left: cursorPos.x + 12, top: cursorPos.y + 12 }}
+                onAnimationEnd={presence.onAnimationEnd}
+              >
+                {content}
+              </div>
+            ) : (
+              <Tooltip.Content
+                align={align}
+                className={surfaceClass}
+                collisionPadding={8}
+                data-state={presence.state}
+                forceMount
+                side={side}
+                sideOffset={sideOffset}
+                onAnimationEnd={presence.onAnimationEnd}
+              >
+                {content}
+              </Tooltip.Content>
+            )}
           </Tooltip.Portal>
         ) : null}
       </Tooltip.Root>

@@ -1,7 +1,4 @@
 {
-  "components/CustomSelect.tsx::props-width::CustomSelectProps": 21,
-  "components/CustomSelectMenu.tsx::pass-through": 52,
-  "components/TextTooltip.tsx::pass-through": 52,
   "features/admin/components/AdminTrackerIntegrationSection/components/AdminTrackerIntegrationProcessSetupPanel.tsx::props-width::AdminTrackerIntegrationProcessSetupPanelProps": 34,
   "features/admin/components/AdminTrackerIntegrationSection/hooks/useTrackerIntegrationFormAutoDefaults.ts::hook-inputs::useTrackerIntegrationFormAutoDefaults": 23,
   "features/admin/components/AdminTrackerIntegrationSection/hooks/useTrackerIntegrationFormState.ts::hook-outputs::useTrackerIntegrationFormState": 35,

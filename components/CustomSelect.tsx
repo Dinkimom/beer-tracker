@@ -88,7 +88,6 @@ interface CustomSelectProps<T extends string> {
   /** На стеклянной плашке триггер — линза. Меню остаётся плотным. */
   surface?: 'glass' | 'solid';
   title?: string;
-  triggerVariant?: 'default' | 'icon';
   value: T;
   onChange: (value: T) => void;
   onSearchQueryChange?: (query: string) => void;
@@ -120,11 +119,8 @@ export function CustomSelect<T extends string>({
   title,
   menuZIndex,
   surface = 'solid',
-  triggerVariant = 'default',
 }: CustomSelectProps<T>) {
   const { t } = useI18n();
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const isIconTrigger = triggerVariant === 'icon';
   const {
     buttonRef,
     handleOpenChange,
@@ -151,12 +147,8 @@ export function CustomSelect<T extends string>({
     ? options.filter((o) => optionMatchesQuery(o, searchQuery))
     : options;
 
-  const triggerClassName =
-    surface === 'glass' && !isIconTrigger
-      ? `${glassLensControlClass()} ${className ?? ''}`.trim()
-      : className;
+  const triggerClassName = surface === 'glass' ? `${glassLensControlClass()} ${className ?? ''}`.trim() : className;
   const contentZIndex = menuZIndex ?? ZIndex.modal + 1;
-  const menuSurface = isIconTrigger ? 'solid' : surface;
   const baseMenuStyle = customSelectPopoverStyle(
     menuFitContent,
     contentZIndex,
@@ -165,7 +157,7 @@ export function CustomSelect<T extends string>({
   );
   // Стеклянные строки шире (поле панели + галочка): меню не уже триггера, но по контенту, без обрезки.
   const popoverStyle =
-    menuSurface === 'glass'
+    surface === 'glass'
       ? { ...baseMenuStyle, maxWidth: 'min(100vw - 16px, 20rem)', width: 'max-content' as const }
       : baseMenuStyle;
 
@@ -176,7 +168,7 @@ export function CustomSelect<T extends string>({
           buttonRef={buttonRef}
           className={triggerClassName}
           disabled={disabled}
-          isIconTrigger={isIconTrigger}
+          isIconTrigger={false}
           isOpen={isOpen}
           size={size}
           title={title}
@@ -185,24 +177,30 @@ export function CustomSelect<T extends string>({
       </Popover.Trigger>
 
       <CustomSelectMenu
-        filteredOptions={filteredOptions}
-        isSearchLoading={isSearchLoading}
+        emptyMessage={searchEmptyMessage ?? t('common.noMatches')}
+        options={filteredOptions}
         popoverStyle={popoverStyle}
         renderOption={renderOption}
-        searchEmptyMessage={searchEmptyMessage ?? t('common.noMatches')}
-        searchInputRef={searchInputRef}
-        searchLoadingMessage={searchLoadingMessage}
-        searchPlaceholder={searchPlaceholder ?? t('common.searchPlaceholder')}
-        searchQuery={searchQuery}
-        searchable={searchable}
-        setSearchQuery={setSearchQuery}
-        surface={menuSurface}
+        search={
+          searchable
+            ? {
+                loading: isSearchLoading,
+                loadingMessage: searchLoadingMessage,
+                placeholder: searchPlaceholder ?? t('common.searchPlaceholder'),
+                query: searchQuery,
+                onQueryChange: (query) => {
+                  setSearchQuery(query);
+                  onSearchQueryChange?.(query);
+                },
+              }
+            : undefined
+        }
+        surface={surface}
         value={value}
         onCloseAutoFocus={(event) => {
           // Не возвращать фокус на триггер после закрытия (как у других поповеров в проекте).
           event.preventDefault();
         }}
-        onSearchQueryChange={onSearchQueryChange}
         onSelect={(optionValue) => {
           onChange(optionValue);
           handleOpenChange(false);

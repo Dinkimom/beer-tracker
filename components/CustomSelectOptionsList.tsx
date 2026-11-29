@@ -17,11 +17,11 @@ const SOLID_ROW_CLASS =
 const GLASS_LIST_CLASS = `min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-thin-custom ${MENU_PANEL_PADDING} ${MENU_ROW_STACK}`;
 
 interface CustomSelectOptionsListProps<T extends string> {
-  filteredOptions: CustomSelectOption<T>[];
-  isSearchLoading: boolean;
-  searchable: boolean;
-  searchEmptyMessage: string;
-  searchLoadingMessage: string;
+  /** Что показать вместо списка, когда опций нет (ничего не найдено, идёт поиск). */
+  emptyMessage: string;
+  options: CustomSelectOption<T>[];
+  /** Над списком поле поиска: прокручивается список, а не всё меню. */
+  scrollsOwn: boolean;
   /** Стекло: строки меню задачи, выбранный — галочкой справа (её рисует список, не `renderOption`). */
   surface: 'glass' | 'solid';
   value: T;
@@ -30,26 +30,24 @@ interface CustomSelectOptionsListProps<T extends string> {
 }
 
 export function CustomSelectOptionsList<T extends string>({
-  filteredOptions,
-  isSearchLoading,
+  emptyMessage,
+  options,
   renderOption,
-  searchEmptyMessage,
-  searchLoadingMessage,
-  searchable,
+  scrollsOwn,
   surface,
   value,
   onSelect,
 }: CustomSelectOptionsListProps<T>) {
   const isGlass = surface === 'glass';
-  const solidListClass = searchable ? 'min-h-0 flex-1 overflow-y-auto' : undefined;
+  const solidListClass = scrollsOwn ? 'min-h-0 flex-1 overflow-y-auto' : undefined;
   return (
-    <div className={isGlass ? GLASS_LIST_CLASS : solidListClass} role={filteredOptions.length > 0 ? 'listbox' : undefined}>
-      {filteredOptions.length === 0 ? (
+    <div className={isGlass ? GLASS_LIST_CLASS : solidListClass} role={options.length > 0 ? 'listbox' : undefined}>
+      {options.length === 0 ? (
         <p className={`${isGlass ? 'px-2 py-1.5' : 'px-3 py-2'} text-sm text-gray-500 dark:text-gray-400`}>
-          {isSearchLoading ? searchLoadingMessage : searchEmptyMessage}
+          {emptyMessage}
         </p>
       ) : (
-        filteredOptions.map((option) => {
+        options.map((option) => {
           const isSelected = option.value === value;
           const isOptionDisabled = option.disabled === true;
           const rowClass = isGlass
