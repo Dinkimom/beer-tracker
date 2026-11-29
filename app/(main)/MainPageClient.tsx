@@ -87,9 +87,11 @@ export default function MainPageClient({ plannerBoardId, plannerSprintId }: Main
     { shallow: false }
   );
 
-  const isPlannerDeepLink =
-    plannerBoardId != null && plannerSprintId != null && !Number.isNaN(plannerBoardId) && !Number.isNaN(plannerSprintId);
-  const plannerDeepLinkKey = isPlannerDeepLink ? `${plannerBoardId}-${plannerSprintId}` : null;
+  // Страница ссылки сама отсекает нечисловые id, поэтому доска и спринт приходят только парой.
+  const deepLink =
+    plannerBoardId != null && plannerSprintId != null
+      ? { boardId: plannerBoardId, key: `${plannerBoardId}-${plannerSprintId}`, sprintId: plannerSprintId }
+      : null;
 
   const searchParamsKey = searchParams.toString();
 
@@ -139,14 +141,11 @@ export default function MainPageClient({ plannerBoardId, plannerSprintId }: Main
     activeTab,
     boardsLoading,
     boardSwitchPending: isBoardSwitchPending,
+    deepLink,
     getBoardById,
     isMounted,
-    isPlannerDeepLink,
     myTeamBoardId,
     pathname,
-    plannerBoardId,
-    plannerDeepLinkKey,
-    plannerSprintId,
     router,
     searchParamsKey,
     t,

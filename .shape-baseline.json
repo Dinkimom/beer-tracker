@@ -1,5 +1,4 @@
 {
-  "app/(main)/useMainPageClientRedirects.ts::hook-inputs::useMainPageClientRedirects": 16,
   "components/CustomSelect.tsx::props-width::CustomSelectProps": 21,
   "components/CustomSelectMenu.tsx::pass-through": 52,
   "components/TextTooltip.tsx::pass-through": 52,

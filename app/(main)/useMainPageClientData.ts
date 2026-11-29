@@ -4,47 +4,32 @@ import { useCallback } from 'react';
 
 import { useSelectedBoardStorage, useSelectedSprintStorage } from '@/hooks/useLocalStorage';
 import { useProductTenantOrganizations } from '@/hooks/useProductTenantOrganizations';
-import { parsePlannerPath } from '@/lib/planner/plannerUrl';
-import { resolveValidatedSprintId } from '@/lib/planner/resolveValidatedSprintId';
 
 import {
+  canonicalPlannerUrl,
   resolvePlannerQueryBoardId,
   resolveShowFullScreenLoading,
   resolveSprintDataErrorMessage,
   selectedSprintDisplayName,
 } from './mainPageClientHelpers';
-import { canonicalPlannerUrl, useMainPageClientRedirects } from './useMainPageClientRedirects';
+import { type MainPageShell, useMainPageClientRedirects } from './useMainPageClientRedirects';
 import { useMainPageSprintBundle } from './useMainPageSprintBundle';
 
 export function useMainPageClientData({
   activeTab,
   boardsLoading,
   boardSwitchPending,
+  deepLink,
   getBoardById,
   isMounted,
-  isPlannerDeepLink,
   myTeamBoardId,
   pathname,
-  plannerBoardId,
-  plannerDeepLinkKey,
-  plannerSprintId,
   router,
   searchParamsKey,
   t,
-}: {
+}: MainPageShell & {
   activeTab: SprintTab;
-  boardsLoading: boolean;
   boardSwitchPending: boolean;
-  getBoardById: (id: number) => unknown;
-  isMounted: boolean;
-  isPlannerDeepLink: boolean;
-  myTeamBoardId: number | null;
-  pathname: string;
-  plannerBoardId?: number;
-  plannerDeepLinkKey: string | null;
-  plannerSprintId?: number;
-  router: { push: (url: string) => void; replace: (url: string, opts?: { scroll: boolean }) => void };
-  searchParamsKey: string;
   t: (key: string) => string;
 }) {
   const [storedBoardId, setSelectedBoardId] = useSelectedBoardStorage();
@@ -55,24 +40,6 @@ export function useMainPageClientData({
     selectedBoardId: storedBoardId,
   });
   const querySprintId = queryBoardId != null ? storedSprintId : null;
-
-  const updateSprintIdWithValidation = useCallback(
-    (sprints: Array<{ id: number; status?: string; archived?: boolean }>) => {
-      const urlSprintId = parsePlannerPath(pathname)?.sprintId ?? null;
-      setSelectedSprintIdState((currentSprintId) => {
-        const next = resolveValidatedSprintId(currentSprintId, sprints, urlSprintId);
-        if (
-          currentSprintId != null &&
-          next !== currentSprintId &&
-          !sprints.some((s) => s.id === currentSprintId)
-        ) {
-          console.warn(`Сохраненный спринт ${currentSprintId} не найден в списке, выбираем новый`);
-        }
-        return next;
-      });
-    },
-    [pathname, setSelectedSprintIdState]
-  );
 
   const sprintBundle = useMainPageSprintBundle({
     activeTab,
@@ -91,19 +58,17 @@ export function useMainPageClientData({
     tasksLoading,
     tasksPending,
   } = sprintBundle;
-  const effectiveSprintId = querySprintId ?? plannerSprintId ?? null;
+  const effectiveSprintId = querySprintId ?? deepLink?.sprintId ?? null;
   const selectedSprintFromList = sprints.find((s) => s.id === effectiveSprintId);
   const selectedSprintName = selectedSprintDisplayName(selectedSprintFromList, sprintInfo);
 
   useMainPageClientRedirects({
     boardsLoading,
+    deepLink,
     getBoardById,
     isMounted,
-    isPlannerDeepLink,
     myTeamBoardId,
     pathname,
-    plannerBoardId,
-    plannerDeepLinkKey,
     router,
     searchParamsKey,
     selectedBoardId: storedBoardId,
@@ -111,7 +76,6 @@ export function useMainPageClientData({
     setSelectedBoardId,
     setSelectedSprintIdState,
     sprints,
-    updateSprintIdWithValidation,
   });
 
   const productTenant = useProductTenantOrganizations();

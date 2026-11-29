@@ -4,7 +4,6 @@
     "app/(main)/page.tsx",
     "app/(main)/planner/[boardId]/sprint/[sprintId]/PlannerSprintPageClient.tsx",
     "app/(main)/planner/[boardId]/sprint/[sprintId]/page.tsx",
-    "app/(main)/useMainPageClientData.ts",
     "components/AuthPageLoadingFallback.tsx",
     "components/ConfirmDialog.tsx",
     "components/CustomSelect.tsx",
