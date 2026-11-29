@@ -4,6 +4,5 @@
   "features/admin/components/AdminTrackerIntegrationSection/hooks/useTrackerIntegrationFormState.ts::hook-outputs::useTrackerIntegrationFormState": 35,
   "features/admin/components/AdminTrackerSection.tsx::props-width::AdminTrackerSectionProps": 22,
   "features/admin/roles/hooks/useAdminOrgRoles.ts::hook-outputs::useAdminOrgRoles": 29,
-  "features/admin/teams/[teamId]/hooks/useAdminTeamDetailPage.ts::hook-outputs::useAdminTeamDetailPage": 39,
-  "features/admin/teams/hooks/useAdminTeamsPage.ts::hook-outputs::useAdminTeamsPage": 25
+  "features/admin/teams/[teamId]/hooks/useAdminTeamDetailPage.ts::hook-outputs::useAdminTeamDetailPage": 39
 }

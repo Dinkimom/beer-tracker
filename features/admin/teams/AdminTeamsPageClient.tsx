@@ -38,14 +38,14 @@ export function AdminTeamsPageClient({ initialTeams, isOrgAdmin, orgId }: AdminT
   const closeCreate = useCallback(() => setCreateOpen(false), []);
 
   useEffect(() => {
-    if (!isOrgAdmin || page.trackerGateLoading || page.trackerConnectionReady) return;
+    if (!isOrgAdmin || page.gate.loading || page.gate.ready) return;
     router.replace("/admin/tracker");
-  }, [isOrgAdmin, page.trackerConnectionReady, page.trackerGateLoading, router]);
+  }, [isOrgAdmin, page.gate.loading, page.gate.ready, router]);
 
-  if (isOrgAdmin && (page.trackerGateLoading || !page.trackerConnectionReady)) {
+  if (isOrgAdmin && (page.gate.loading || !page.gate.ready)) {
     return (
       <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 text-sm text-ds-text-muted">
-        {page.trackerGateLoading
+        {page.gate.loading
           ? t("admin.common.loading")
           : translateIssueTrackerProviderMessage(
               t,
@@ -69,9 +69,9 @@ export function AdminTeamsPageClient({ initialTeams, isOrgAdmin, orgId }: AdminT
               </Button>
             ) : null}
             <AdminTeamsListRefreshTeamsButton
-              loadTeams={page.loadTeams}
-              orgId={page.orgId}
-              teamsLoading={page.teamsLoading || page.catalogLoading}
+              loadTeams={page.refresh}
+              orgId={orgId}
+              teamsLoading={page.list.teamsLoading || page.list.catalogLoading}
             />
           </>
         }
@@ -81,18 +81,7 @@ export function AdminTeamsPageClient({ initialTeams, isOrgAdmin, orgId }: AdminT
         title={t("admin.teamsList.title")}
         titleId="admin-teams-heading"
       />
-      <AdminTeamsListSection
-        boardNameById={page.boardNameById}
-        catalogLoading={page.catalogLoading}
-        isOrgAdmin={isOrgAdmin}
-        teamBusyId={page.teamBusyId}
-        teamHref={page.teamHref}
-        teamsList={page.teamsList}
-        teamsLoading={page.teamsLoading}
-        trackerCatalog={page.trackerCatalog}
-        onRemoveTeam={page.removeTeam}
-        onSetTeamActive={page.setTeamActive}
-      />
+      <AdminTeamsListSection {...page.list} isOrgAdmin={isOrgAdmin} />
 
       {isOrgAdmin ? (
         <Modal
@@ -103,7 +92,7 @@ export function AdminTeamsPageClient({ initialTeams, isOrgAdmin, orgId }: AdminT
             <ModalFormActions
               busy={page.teamFormSubmitting}
               busyLabel={t("admin.newTeamForm.submitSaving")}
-              disabled={!page.orgId || page.catalogLoading}
+              disabled={!orgId || page.list.catalogLoading}
               formId={formId}
               submitLabel={t("admin.newTeamForm.submit")}
               onCancel={closeCreate}
@@ -114,23 +103,13 @@ export function AdminTeamsPageClient({ initialTeams, isOrgAdmin, orgId }: AdminT
           onClose={closeCreate}
         >
           <AdminNewTeamFormSection
-            boardSearchLoading={page.boardSearchLoading}
-            boardSelectOptions={page.boardSelectOptions}
-            catalogLoading={page.catalogLoading}
+            {...page.newTeamForm}
             formId={formId}
-            newTeamTitle={page.newTeamTitle}
-            queueSelectOptions={page.queueSelectOptions}
-            selectTeamBoard={page.selectTeamBoard}
-            selectTeamQueue={page.selectTeamQueue}
-            setNewTeamTitle={page.setNewTeamTitle}
-            setSelectTeamBoard={page.setSelectTeamBoard}
-            setSelectTeamQueue={page.setSelectTeamQueue}
             submitNewTeam={async (event) => {
-              const ok = await page.submitNewTeam(event);
+              const ok = await page.newTeamForm.submitNewTeam(event);
               if (ok) closeCreate();
               return ok;
             }}
-            onBoardSearchQueryChange={page.onBoardSearchQueryChange}
           />
         </Modal>
       ) : null}
