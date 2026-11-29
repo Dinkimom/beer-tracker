@@ -1,8 +1,6 @@
 'use client';
 
-import type { useGoalsTab } from '@/features/sidebar/hooks/useGoalsTab';
-import type { GoalPlanRowOption, SprintGoalPlanRow } from '@/lib/sprintGoals/sprintGoalPlanRow';
-import type { ChecklistItem } from '@/types/tracker';
+import type { GoalsListProps } from '@/features/sidebar/components/GoalsList';
 
 import { Button } from '@/components/Button';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
@@ -10,38 +8,13 @@ import { Icon } from '@/components/Icon';
 import { useI18n } from '@/contexts/LanguageContext';
 import { GoalsList } from '@/features/sidebar/components/GoalsList';
 
-interface SprintGoalsSectionProps {
-  canEdit: boolean;
-  /** Первая секция: без линии сверху. */
-  first?: boolean;
-  goalType: 'delivery' | 'discovery';
-  items: Array<ChecklistItem & { planRow?: SprintGoalPlanRow | null }>;
-  /** Строки квартального плана для привязки цели (QG5); null — ещё грузятся. */
-  planRowOptions: readonly GoalPlanRowOption[] | null;
-  sprintId: number | null;
-  /** Правка, добавление и удаление целей этой секции (`useGoalsTab`). */
-  tab: ReturnType<typeof useGoalsTab>;
-  updatingItems: Set<string>;
-  onCheckboxChange: (itemId: string, checked: boolean) => void;
-  onPlanRowChange: (itemId: string, planRow: SprintGoalPlanRow | null) => void;
-}
-
 /**
  * Цели спринта одного типа (delivery или discovery): заголовок, список с правкой и «Добавить цель».
  * Одна секция для сайдбара доски спринта и для целей спринта на доске квартала.
+ * `first` — первая секция: без линии сверху.
  */
-export function SprintGoalsSection({
-  canEdit,
-  first = false,
-  goalType,
-  items,
-  planRowOptions,
-  sprintId,
-  tab,
-  updatingItems,
-  onCheckboxChange,
-  onPlanRowChange,
-}: SprintGoalsSectionProps) {
+export function SprintGoalsSection({ first = false, ...list }: GoalsListProps & { first?: boolean }) {
+  const { canEdit, checklistItems: items, goalType, tab } = list;
   const { t } = useI18n();
   const idle = canEdit && !tab.newGoalId && !tab.editingId;
   return (
@@ -66,26 +39,7 @@ export function SprintGoalsSection({
         )}
       </div>
       <div className="flex-shrink-0">
-        <GoalsList
-          canEdit={canEdit}
-          checklistItems={items}
-          deletingItems={tab.deletingItems}
-          editingId={tab.editingId}
-          editingText={tab.editingText}
-          goalType={goalType}
-          isAdding={tab.isAdding}
-          newGoalId={tab.newGoalId}
-          planRowOptions={planRowOptions}
-          sprintId={sprintId}
-          updatingItems={updatingItems}
-          onCancelEdit={tab.handleCancelEdit}
-          onCheckboxChange={onCheckboxChange}
-          onDeleteGoal={tab.handleDeleteGoal}
-          onPlanRowChange={onPlanRowChange}
-          onSaveEdit={tab.handleSaveEdit}
-          onStartEdit={tab.handleStartEdit}
-          onTextChange={tab.setEditingText}
-        />
+        <GoalsList {...list} />
       </div>
       {idle && items.length > 0 && (
         <div className={`flex-shrink-0 px-4 pt-1 ${first ? 'pb-2' : 'pb-4'}`}>

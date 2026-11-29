@@ -365,7 +365,7 @@
 
 ### TC-041: Отметка цели
 - Контур: демо
-- Код: features/sidebar/components/GoalItemBody.tsx, features/sidebar/components/GoalItem.tsx
+- Код: features/sidebar/components/GoalItem.tsx
 - Шаги: кликнуть чекбокс цели.
 - Ожидаемо: цель отмечена, прогресс на вкладке обновлён.
 - Автотест: e2e/functional/sprintGoals.spec.ts
@@ -379,7 +379,7 @@
 
 ### TC-043: Редактирование цели
 - Контур: боевой
-- Код: features/sidebar/components/GoalItemReadonlyOrDisplay.tsx, features/sidebar/components/GoalItemDisplayPanel.tsx
+- Код: features/sidebar/components/GoalItem.tsx, features/sidebar/components/GoalItemDisplayPanel.tsx, features/sidebar/components/GoalItemEditingPanel.tsx
 - Шаги: кликнуть по тексту цели, изменить, Enter (Esc — отмена).
 - Ожидаемо: текст обновлён.
 - Автотест: нет — правка целей только у админа организации, в демо её нет

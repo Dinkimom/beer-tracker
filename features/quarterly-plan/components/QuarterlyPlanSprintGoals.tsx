@@ -89,9 +89,9 @@ export function QuarterlyPlanSprintGoals({ target, onClose }: QuarterlyPlanSprin
         <>
           <SprintGoalsSection
             canEdit
+            checklistItems={deliveryItems}
             first
             goalType="delivery"
-            items={deliveryItems}
             planRowOptions={planRowOptions}
             sprintId={sprintId}
             tab={deliveryTab}
@@ -101,8 +101,8 @@ export function QuarterlyPlanSprintGoals({ target, onClose }: QuarterlyPlanSprin
           />
           <SprintGoalsSection
             canEdit
+            checklistItems={discoveryItems}
             goalType="discovery"
-            items={discoveryItems}
             planRowOptions={planRowOptions}
             sprintId={sprintId}
             tab={discoveryTab}

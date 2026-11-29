@@ -1,10 +1,12 @@
 'use client';
 
+import type { GoalItemActions } from './GoalItem';
 import type { ChecklistItem } from '@/types/tracker';
 
 import { HeaderIconButton } from '@/components/HeaderIconButton';
 import { Icon } from '@/components/Icon';
 import { wrapWithTextTooltip } from '@/components/TextTooltip';
+import { useI18n } from '@/contexts/LanguageContext';
 
 import {
   canGoalItemInteract,
@@ -13,33 +15,17 @@ import {
 } from './goalItemDisplayPanelHelpers';
 
 interface GoalItemDisplayPanelProps {
-  canEdit: boolean;
-  clickToEditTitle: string;
-  deleteAria: string;
-  deleteTitle: string;
-  editAria: string;
-  editTitle: string;
+  actions: GoalItemActions;
   index?: number;
   isUpdating: boolean;
   item: ChecklistItem;
-  onDeleteGoal: () => void;
-  onStartEdit: () => void;
 }
 
-export function GoalItemDisplayPanel({
-  item,
-  index,
-  canEdit,
-  isUpdating,
-  clickToEditTitle,
-  onStartEdit,
-  onDeleteGoal,
-  editAria,
-  editTitle,
-  deleteAria,
-  deleteTitle,
-}: GoalItemDisplayPanelProps) {
-  const canInteract = canGoalItemInteract(canEdit, isUpdating);
+/** Текст цели с кнопками «править» и «удалить» по наведению; клик по тексту начинает правку. */
+export function GoalItemDisplayPanel({ actions, index, isUpdating, item }: GoalItemDisplayPanelProps) {
+  const { t } = useI18n();
+  const { onDelete, onStartEdit } = actions;
+  const canInteract = canGoalItemInteract(actions.canEdit, isUpdating);
 
   return (
     <>
@@ -54,25 +40,25 @@ export function GoalItemDisplayPanel({
       >
         {goalItemDisplayText(index, item.text)}
       </span>,
-        canInteract ? clickToEditTitle : undefined
+        canInteract ? t('sidebar.goalItem.clickToEdit') : undefined
       )}
       {canInteract ? (
         <div className="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
           <HeaderIconButton
-            aria-label={editAria}
+            aria-label={t('sidebar.goalItem.editAria')}
             className="h-8 w-8 text-gray-400 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/30 dark:hover:text-blue-400"
-            title={editTitle}
+            title={t('sidebar.goalItem.editTitle')}
             type="button"
             onClick={onStartEdit}
           >
             <Icon className="h-4 w-4" name="edit" />
           </HeaderIconButton>
           <HeaderIconButton
-            aria-label={deleteAria}
+            aria-label={t('sidebar.goalItem.deleteAria')}
             className="h-8 w-8 text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400"
-            title={deleteTitle}
+            title={t('sidebar.goalItem.deleteTitle')}
             type="button"
-            onClick={onDeleteGoal}
+            onClick={onDelete}
           >
             <Icon className="h-4 w-4" name="trash" />
           </HeaderIconButton>

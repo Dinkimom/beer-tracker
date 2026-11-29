@@ -128,9 +128,9 @@ export function GoalsTab() {
           <>
             <SprintGoalsSection
               canEdit={canEdit}
+              checklistItems={deliveryChecklistItems}
               first
               goalType="delivery"
-              items={deliveryChecklistItems}
               planRowOptions={planRowOptions}
               sprintId={selectedSprintId}
               tab={deliveryGoalsTab}
@@ -140,8 +140,8 @@ export function GoalsTab() {
             />
             <SprintGoalsSection
               canEdit={canEdit}
+              checklistItems={discoveryChecklistItems}
               goalType="discovery"
-              items={discoveryChecklistItems}
               planRowOptions={planRowOptions}
               sprintId={selectedSprintId}
               tab={discoveryGoalsTab}

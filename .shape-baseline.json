@@ -10,7 +10,5 @@
   "features/admin/roles/hooks/useAdminOrgRoles.ts::hook-outputs::useAdminOrgRoles": 29,
   "features/admin/teams/[teamId]/hooks/useAdminTeamDetailPage.ts::hook-outputs::useAdminTeamDetailPage": 39,
   "features/admin/teams/hooks/useAdminTeamsPage.ts::hook-outputs::useAdminTeamsPage": 25,
-  "features/burndown/components/BurndownChartLoadedBody.tsx::pass-through": 59,
-  "features/sidebar/components/GoalItemBody.tsx::pass-through": 79,
-  "features/sidebar/components/SprintGoalsSection.tsx::pass-through": 59
+  "features/burndown/components/BurndownChartLoadedBody.tsx::pass-through": 59
 }

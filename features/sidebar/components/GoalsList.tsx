@@ -2,11 +2,12 @@
  * Компонент списка целей
  */
 
+import type { useGoalsTab } from '@/features/sidebar/hooks/useGoalsTab';
 import type { GoalPlanRowOption, SprintGoalPlanRow } from '@/lib/sprintGoals/sprintGoalPlanRow';
 import type { PlanPatchGoalPreview } from '@/lib/sprints/sprintPlanPatchGoalPreview';
 import type { ChecklistItem } from '@/types/tracker';
 
-import { GoalItem } from '@/features/sidebar/components/GoalItem';
+import { GoalItem, type GoalItemActions, type GoalItemEditing } from '@/features/sidebar/components/GoalItem';
 import { GoalPlanPatchToolbar } from '@/features/sidebar/components/GoalPlanPatchToolbar';
 import { GoalPlanPatchUpdateDiff } from '@/features/sidebar/components/GoalPlanPatchUpdateDiff';
 import { GoalPlanRowSelect } from '@/features/sidebar/components/GoalPlanRowSelect';
@@ -15,27 +16,23 @@ import { usePlanPatchGoalPreviewDecisions } from '@/features/sprint/hooks/usePla
 /** Цель в списке: пункт чек-листа и его строка квартального плана (QG5). */
 type GoalListItem = ChecklistItem & { planRow?: SprintGoalPlanRow | null };
 
-interface GoalsListProps {
+export interface GoalsListProps {
   canEdit: boolean;
   checklistItems: GoalListItem[];
-  deletingItems: Map<string, ChecklistItem>;
-  editingId: string | null;
-  editingText: string;
   goalType: 'delivery' | 'discovery';
-  isAdding: boolean;
-  newGoalId: string | null;
   /** Строки плана для привязки; null — планы кварталов ещё грузятся. */
   planRowOptions: readonly GoalPlanRowOption[] | null;
   sprintId: number | null;
+  /** Правка, добавление и удаление целей этой секции (`useGoalsTab`). */
+  tab: ReturnType<typeof useGoalsTab>;
   updatingItems: Set<string>;
-  onCancelEdit: () => void;
   onCheckboxChange: (itemId: string, checked: boolean) => void;
-  onDeleteGoal: (itemId: string) => void;
   onPlanRowChange: (itemId: string, planRow: SprintGoalPlanRow | null) => void;
-  onSaveEdit: () => void;
-  onStartEdit: (item: ChecklistItem) => void;
-  onTextChange: (text: string) => void;
 }
+
+const noop = () => {};
+/** Строка без действий: удаляемая цель и черновик агента показываются как обычные, но неактивны. */
+const INERT_ACTIONS: GoalItemActions = { canEdit: false, onDelete: noop, onStartEdit: noop };
 
 function shownGoalItem(item: ChecklistItem, preview: PlanPatchGoalPreview | undefined): ChecklistItem {
   if (preview?.action !== 'update') {
@@ -56,23 +53,21 @@ function goalChecklistItem(preview: PlanPatchGoalPreview): ChecklistItem {
 export function GoalsList({
   canEdit,
   checklistItems,
-  deletingItems,
-  editingId,
-  editingText,
   goalType,
-  isAdding,
-  newGoalId,
-  onCancelEdit,
   onCheckboxChange,
-  onDeleteGoal,
   onPlanRowChange,
-  onSaveEdit,
-  onStartEdit,
-  onTextChange,
   planRowOptions,
   sprintId,
+  tab,
   updatingItems,
 }: GoalsListProps) {
+  const { deletingItems, editingId, newGoalId } = tab;
+  const editing: GoalItemEditing = {
+    text: tab.editingText,
+    onCancel: tab.handleCancelEdit,
+    onChange: tab.setEditingText,
+    onSave: tab.handleSaveEdit,
+  };
   const decisions = usePlanPatchGoalPreviewDecisions(sprintId);
   const previews = decisions.previews.filter((preview) => preview.goalType === goalType);
   const previewById = new Map(
@@ -107,19 +102,17 @@ export function GoalsList({
             return (
               <div key={item.id}>
                 <GoalItem
-                  canEdit={canEdit && !isAnotherGoalEditing && preview == null}
+                  actions={{
+                    canEdit: canEdit && !isAnotherGoalEditing && preview == null,
+                    onDelete: () => tab.handleDeleteGoal(item.id),
+                    onStartEdit: () => tab.handleStartEdit(item),
+                  }}
                   dimmed={preview?.action === 'delete' || preview?.action === 'update'}
-                  editingText={editingText}
+                  editing={editingId === item.id ? editing : undefined}
                   index={index + 1}
-                  isEditing={editingId === item.id}
                   isUpdating={updatingItems.has(item.id) || isDeleting}
                   item={shownGoalItem(item, preview)}
-                  onCancelEdit={onCancelEdit}
                   onCheckboxChange={(checked) => onCheckboxChange(item.id, checked)}
-                  onDeleteGoal={() => onDeleteGoal(item.id)}
-                  onSaveEdit={onSaveEdit}
-                  onStartEdit={() => onStartEdit(item)}
-                  onTextChange={onTextChange}
                 />
                 {planRowOptions && editingId !== item.id && !item.id.startsWith('temp-') ? (
                   <div className="-mt-1.5 pb-1 pl-6">
@@ -153,38 +146,17 @@ export function GoalsList({
           {Array.from(deletingItems.entries())
             .filter(([id]) => !checklistItems.some(item => item.id === id))
             .map(([id, item]) => (
-              <GoalItem
-                key={id}
-                canEdit={canEdit}
-                editingText=""
-                index={0}
-                isEditing={false}
-                isUpdating={true}
-                item={item}
-                onCancelEdit={() => {}}
-                onCheckboxChange={() => {}}
-                onDeleteGoal={() => {}}
-                onSaveEdit={() => {}}
-                onStartEdit={() => {}}
-                onTextChange={() => {}}
-              />
+              <GoalItem key={id} actions={INERT_ACTIONS} index={0} isUpdating item={item} onCheckboxChange={noop} />
             ))}
           {creates.map((preview, index) => (
             <div key={preview.goalId}>
               <GoalItem
-                canEdit={false}
+                actions={INERT_ACTIONS}
                 dimmed
-                editingText=""
                 index={checklistItems.length + index + 1}
-                isEditing={false}
                 isUpdating={false}
                 item={goalChecklistItem(preview)}
-                onCancelEdit={() => {}}
-                onCheckboxChange={() => {}}
-                onDeleteGoal={() => {}}
-                onSaveEdit={() => {}}
-                onStartEdit={() => {}}
-                onTextChange={() => {}}
+                onCheckboxChange={noop}
               />
               <GoalPlanPatchToolbar
                 preview={preview}
@@ -201,23 +173,16 @@ export function GoalsList({
           {newGoalId && (
             <GoalItem
               key={newGoalId}
-              canEdit={canEdit}
-              editingText={editingText}
+              actions={{ ...INERT_ACTIONS, canEdit }}
+              editing={editingId === newGoalId ? editing : undefined}
               index={checklistItems.length + creates.length + 1}
-              isEditing={editingId === newGoalId}
-              isUpdating={isAdding}
+              isUpdating={tab.isAdding}
               item={{
                 id: newGoalId,
                 text: '',
                 checked: false,
                 checklistItemType: 'standard',
               }}
-              onCancelEdit={onCancelEdit}
-              onCheckboxChange={() => {}}
-              onDeleteGoal={() => {}}
-              onSaveEdit={onSaveEdit}
-              onStartEdit={() => {}}
-              onTextChange={onTextChange}
             />
           )}
         </div>

@@ -34,10 +34,8 @@ export function FinishSprintChecklist({
           checklistItems.map((item) => (
             <GoalItem
               key={item.id}
-              canEdit={false}
               isUpdating={updatingItems.has(item.id)}
               item={item}
-              showCheckbox={true}
               onCheckboxChange={(checked) => onCheckboxChange(item.id, checked)}
             />
           ))
