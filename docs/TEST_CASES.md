@@ -119,9 +119,9 @@
 
 ### TC-025: Отмена и повтор
 - Контур: демо
-- Код: features/sprint/components/SprintPlanner/components/
+- Код: features/sprint/components/SprintPlanner/components/, features/sprint/components/SprintPlanner/utils/reconcileTasksAfterPlanHistoryStep.ts, features/sprint/components/SprintPlanner/utils/reconcileTasksAfterPlanHistoryStepHelpers.ts
 - Шаги: переместить карточку, нажать «Отменить», затем «Повторить».
-- Ожидаемо: позиция откатывается и возвращается.
+- Ожидаемо: позиция откатывается и возвращается; оценки перенесённой и остальных карточек не меняются (оценку меняет только отмена смены длительности).
 - Автотест: e2e/functional/swimlaneDnd.spec.ts
 
 ### TC-026: Сохранение позиций

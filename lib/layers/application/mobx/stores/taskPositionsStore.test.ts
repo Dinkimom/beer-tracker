@@ -204,6 +204,49 @@ describe('TaskPositionsStore', () => {
     expect(mockSave).toHaveBeenCalled();
   });
 
+  it('undo правки карты трогает только изменённую карточку', async () => {
+    mockFetch.mockResolvedValue([pos('t1', 1), pos('t2', 4)]);
+
+    const store = new TaskPositionsStore();
+    await store.loadSprint(42);
+
+    const handler = vi.fn();
+    store.setOnPlanHistoryApplied(handler);
+    store.setPositionsWithSave((prev) => new Map(prev).set('t1', pos('t1', 6)), { recordHistory: true });
+    mockSave.mockClear();
+
+    store.undo();
+
+    expect(store.positions.get('t1')?.startDay).toBe(1);
+    expect(handler).toHaveBeenCalledWith(
+      expect.objectContaining({
+        saves: [expect.objectContaining({ durationChanged: false, position: pos('t1', 1) })],
+      })
+    );
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    store.setOnPlanHistoryApplied(undefined);
+  });
+
+  it('undo смены длины помечает сохранение для пересчёта оценки', async () => {
+    mockFetch.mockResolvedValue([pos('t1', 1)]);
+
+    const store = new TaskPositionsStore();
+    await store.loadSprint(42);
+
+    const handler = vi.fn();
+    store.setOnPlanHistoryApplied(handler);
+    await store.savePosition({ ...pos('t1', 1), duration: 6 }, false, undefined, true, { recordHistory: true });
+
+    store.undo();
+
+    expect(handler).toHaveBeenCalledWith(
+      expect.objectContaining({
+        saves: [expect.objectContaining({ durationChanged: true, position: pos('t1', 1) })],
+      })
+    );
+    store.setOnPlanHistoryApplied(undefined);
+  });
+
   it('undo удаления возвращает позицию, redo снова удаляет её', async () => {
     mockFetch.mockResolvedValue([pos('t1', 2)]);
 

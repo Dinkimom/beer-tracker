@@ -112,6 +112,14 @@ test('TC-025: перенос карточки отменяется и повто
   const undo = page.getByRole('button', { name: new RegExp(`^${controls.undoPlanChange}`) });
   const redo = page.getByRole('button', { name: new RegExp(`^${controls.redoPlanChange}`) });
   await expect(undo).toBeDisabled();
+  // Оценки фикстуры не совпадают с длиной карточек: отмена не должна выводить их из длины.
+  const estimates = { 'DEMO-104': '3sp', 'DEMO-107': '5sp', 'DEMO-109': '2sp' };
+  const expectEstimatesIntact = async () => {
+    for (const [key, estimate] of Object.entries(estimates)) {
+      await expect(plannedCard(page, key)).toContainText(estimate);
+    }
+  };
+  await expectEstimatesIntact();
 
   await dragCardToCell(page, plannedCard(page, 'DEMO-104'), DEMO_DEV_DANA, 6);
   await expect.poll(() => cardPlacement(page, 'DEMO-104')).toEqual({ lane: DEMO_DEV_DANA, length: 3, start: 6 });
@@ -120,10 +128,12 @@ test('TC-025: перенос карточки отменяется и повто
     await undo.click();
     await expect.poll(() => cardPlacement(page, 'DEMO-104')).toEqual({ lane: DEMO_DEV_BOB, length: 3, start: 0 });
     await expect(redo).toBeEnabled();
+    await expectEstimatesIntact();
   });
 
   await test.step('повторить', async () => {
     await redo.click();
     await expect.poll(() => cardPlacement(page, 'DEMO-104')).toEqual({ lane: DEMO_DEV_DANA, length: 3, start: 6 });
+    await expectEstimatesIntact();
   });
 });

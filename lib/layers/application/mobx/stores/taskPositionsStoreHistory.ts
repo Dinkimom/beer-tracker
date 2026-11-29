@@ -83,10 +83,15 @@ export function planHistoryAppliedPayload(
   direction: 'after' | 'before',
   resolveTaskInfo: GetTaskInfoFn | undefined
 ): PlanHistoryAppliedPayload | null {
+  const replaced = step[direction === 'before' ? 'after' : 'before'];
   const saves = [];
-  for (const position of values.values()) {
+  for (const [taskId, position] of values) {
     if (position != null) {
-      saves.push(pendingUpdateForPosition(resolveTaskInfo, position));
+      const previous = replaced.get(taskId);
+      saves.push({
+        ...pendingUpdateForPosition(resolveTaskInfo, position),
+        durationChanged: previous != null && previous.duration !== position.duration,
+      });
     }
   }
   const taskParents = resolveAppliedTaskParents(step, direction);
@@ -121,8 +126,13 @@ export function historyStepForMap(
   const before = new Map<string, PositionHistoryValue>();
   const after = new Map<string, PositionHistoryValue>();
   for (const taskId of taskIds) {
-    before.set(taskId, positions.get(taskId) ?? null);
-    after.set(taskId, updated.get(taskId) ?? null);
+    const previous = positions.get(taskId) ?? null;
+    const next = updated.get(taskId) ?? null;
+    // Только изменённые: шаг отмены не должен трогать карточки, которых правка не касалась.
+    if (!positionHistoryValuesEqual(previous, next)) {
+      before.set(taskId, previous);
+      after.set(taskId, next);
+    }
   }
   return withSideEffects({ after, before }, sideEffects);
 }

@@ -156,7 +156,8 @@ export function buildPatchesFromPlanHistorySaves(
     const phaseTask = ctx.tasksMap.get(save.position.taskId);
     const effectiveIsQa = resolveEffectiveIsQaForSave(save, phaseTask);
     const devTask = resolveDevTaskForSave(save, effectiveIsQa, ctx.tasksMap);
-    if (!devTask) continue;
+    // Перенос оценку не меняет — не меняет её и отмена переноса.
+    if (!devTask || !save.durationChanged) continue;
 
     applyEstimatePatchForSave(patches, trackerByIssueKey, save, devTask, effectiveIsQa, ctx.tasksMap);
   }

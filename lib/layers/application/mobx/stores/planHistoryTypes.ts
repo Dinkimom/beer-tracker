@@ -36,6 +36,8 @@ export interface PlanHistoryStep {
 /** Одна сохранённая позиция после шага undo/redo — для сведения задач и оценок с трекером. */
 interface PlanHistoryAppliedSave {
   devTaskKey?: string;
+  /** Шаг сменил длину карточки: только тогда оценка пересчитывается из длины (как при ресайзе). */
+  durationChanged: boolean;
   isQa: boolean;
   position: TaskPosition;
 }

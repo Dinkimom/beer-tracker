@@ -31,7 +31,7 @@ describe('reconcileTasksAfterPlanHistoryStep', () => {
     let nextTasks: Task[] = [task];
 
     reconcileTasksAfterPlanHistoryStep(
-      { saves: [{ isQa: false, position }] },
+      { saves: [{ durationChanged: true, isQa: false, position }] },
       { developers: [developer], syncEstimates: true, tasksMap },
       (updater) => {
         nextTasks = typeof updater === 'function' ? updater(nextTasks) : updater;
@@ -58,7 +58,7 @@ describe('reconcileTasksAfterPlanHistoryStep', () => {
     let nextTasks: Task[] = [task];
 
     reconcileTasksAfterPlanHistoryStep(
-      { saves: [{ isQa: false, position }] },
+      { saves: [{ durationChanged: true, isQa: false, position }] },
       { developers: [], syncEstimates: false, tasksMap },
       (updater) => {
         nextTasks = typeof updater === 'function' ? updater(nextTasks) : updater;
@@ -67,6 +67,30 @@ describe('reconcileTasksAfterPlanHistoryStep', () => {
 
     expect(mockUpdateIssue).not.toHaveBeenCalled();
     expect(nextTasks[0]?.storyPoints).toBe(8);
+  });
+
+  it('шаг без смены длины оценку не трогает, даже если она не совпадает с длиной карточки', () => {
+    const task = { id: 'NW-1', storyPoints: 2, assignee: 'Bob' } as Task;
+    const position: TaskPosition = {
+      assignee: 'Alice',
+      duration: 6,
+      startDay: 0,
+      startPart: 0,
+      taskId: 'NW-1',
+    };
+    let nextTasks: Task[] = [task];
+
+    reconcileTasksAfterPlanHistoryStep(
+      { saves: [{ durationChanged: false, isQa: false, position }] },
+      { developers: [], syncEstimates: true, tasksMap: new Map([['NW-1', task]]) },
+      (updater) => {
+        nextTasks = typeof updater === 'function' ? updater(nextTasks) : updater;
+      }
+    );
+
+    expect(mockUpdateIssue).not.toHaveBeenCalled();
+    expect(nextTasks[0]?.storyPoints).toBe(2);
+    expect(nextTasks[0]?.assignee).toBe('Alice');
   });
 
   it('обновляет qaEngineer на dev-задаче по фазе QA', () => {
@@ -96,7 +120,7 @@ describe('reconcileTasksAfterPlanHistoryStep', () => {
     let nextTasks: Task[] = [devTask, qaTask];
 
     reconcileTasksAfterPlanHistoryStep(
-      { saves: [{ devTaskKey: 'NW-1', isQa: true, position }] },
+      { saves: [{ devTaskKey: 'NW-1', durationChanged: false, isQa: true, position }] },
       {
         developers: [{ id: 'QA-Dev', name: 'Pat', role: 'tester' as const }],
         syncEstimates: false,
