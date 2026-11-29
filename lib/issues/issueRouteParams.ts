@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 
+import { requireTenantContext } from '@/lib/api-tenant';
 import { resolveParams } from '@/lib/nextjs-utils';
 import { IssueKeyParamSchema } from '@/lib/validation';
 
@@ -22,4 +23,20 @@ export async function resolveIssueRouteParams<T extends IssueRouteParams>(
     return { response: NextResponse.json({ error }, { status: 400 }) };
   }
   return { issueKey: resolved.issueKey, params: resolved };
+}
+
+/** Начало роута задачи с данными организации: сначала доступ к организации, затем ключ задачи. */
+export async function resolveTenantIssueRoute(
+  request: NextRequest,
+  params: IssueRouteParams | Promise<IssueRouteParams>
+): Promise<{ issueKey: string; organizationId: string } | { response: NextResponse }> {
+  const tenantResult = await requireTenantContext(request);
+  if (!('ctx' in tenantResult)) {
+    return { response: tenantResult.response };
+  }
+  const issueRoute = await resolveIssueRouteParams(params);
+  if ('response' in issueRoute) {
+    return issueRoute;
+  }
+  return { issueKey: issueRoute.issueKey, organizationId: tenantResult.ctx.organizationId };
 }

@@ -105,6 +105,20 @@ export function TaskInfoSidebarDescriptionField({
     );
   }
 
+  if (!isEditing && !contentMarkdown.trim()) {
+    return canEdit ? (
+      <button
+        className="-mx-2 mt-1 cursor-pointer rounded-md px-2 py-1.5 text-left text-sm text-ds-text-muted transition-colors hover:bg-gray-100 hover:text-gray-800 active:bg-gray-200 dark:hover:bg-gray-700 dark:hover:text-gray-100 dark:active:bg-gray-600"
+        type="button"
+        onClick={startEdit}
+      >
+        {t('sprintPlanner.taskInfo.addDescription')}
+      </button>
+    ) : (
+      <p className="mt-1 py-1.5 text-sm text-ds-text-muted">{t('sprintPlanner.taskInfo.noDescription')}</p>
+    );
+  }
+
   return (
     <div className="group relative">
       {canEdit && !isEditing ? (

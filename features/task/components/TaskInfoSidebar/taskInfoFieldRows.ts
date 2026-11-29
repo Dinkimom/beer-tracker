@@ -140,18 +140,20 @@ function user(id: string | undefined, name: string | undefined): TaskInfoFieldVa
   return { kind: 'users', users: [{ id: id?.trim() || shownName, name: shownName }] };
 }
 
-/** `2026-11-26` → «26 нояб. 2026 г.»: дата без времени не сдвигается часовым поясом. */
+/** `2026-11-26` → «26 ноя 2026», в тон датам ленты («13 окт, 11:30»). Без времени — часовой пояс день не сдвигает. */
 export function formatTaskInfoDate(value: string, locale: string): string {
   const date = new Date(`${value}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return new Intl.DateTimeFormat(locale, {
+  const parts = new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
     year: 'numeric',
-  }).format(date);
+  }).formatToParts(date);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
+  return `${part('day')} ${part('month').replace(/\./g, '')} ${part('year')}`;
 }
 
 function dateValue(value: string | undefined, locale: string): TaskInfoFieldValue {

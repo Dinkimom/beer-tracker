@@ -176,6 +176,10 @@ export const UpdateIssueSchema = z.object({
   }
 );
 
+export const AddIssueCommentSchema = z.object({
+  text: z.string().trim().min(1).max(20000),
+});
+
 export const AddChecklistItemSchema = z.object({
   text: z.string().min(1),
   checked: z.boolean().optional().default(false),

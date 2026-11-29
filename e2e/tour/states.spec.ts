@@ -67,6 +67,37 @@ const STATES: TourState[] = [
     },
   },
   {
+    // Низ панели задачи: чеклист, связанные задачи, активность.
+    name: 'board-task-info-activity',
+    reach: async (page) => {
+      await plannedCard(page, 'DEMO-107').dblclick();
+      const panel = page.getByRole('complementary', { name: uiOf(page).sprintPlanner.taskInfo.title });
+      const composer = panel.getByPlaceholder(uiOf(page).sprintPlanner.taskInfo.commentPlaceholder);
+      await composer.scrollIntoViewIfNeeded();
+      await panel.locator('[data-task-info-activity]').last().scrollIntoViewIfNeeded();
+      return composer;
+    },
+  },
+  {
+    // Комментарий набран: поле выросло, появились «Отправить» и «Отмена».
+    name: 'board-task-info-comment',
+    reach: async (page) => {
+      await plannedCard(page, 'DEMO-107').dblclick();
+      const panel = page.getByRole('complementary', { name: uiOf(page).sprintPlanner.taskInfo.title });
+      await panel.getByPlaceholder(uiOf(page).sprintPlanner.taskInfo.commentPlaceholder).fill('Checked on iOS 18, works.');
+      await panel.locator('[data-task-info-activity]').last().scrollIntoViewIfNeeded();
+      return panel.getByRole('button', { exact: true, name: uiOf(page).sprintPlanner.taskInfo.commentSend });
+    },
+  },
+  {
+    // Задача без данных: прочерки в сведениях, пустая активность.
+    name: 'board-task-info-empty',
+    reach: async (page) => {
+      await plannedCard(page, 'DEMO-109').dblclick();
+      return page.getByRole('complementary', { name: uiOf(page).sprintPlanner.taskInfo.title });
+    },
+  },
+  {
     name: 'board-search-empty',
     reach: async (page) => {
       await page.getByPlaceholder(uiOf(page).sprintPlanner.controls.searchPlaceholder).fill('zzz-no-such-task');

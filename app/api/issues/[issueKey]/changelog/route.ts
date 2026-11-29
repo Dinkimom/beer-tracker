@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { handleApiError } from '@/lib/api-error-handler';
-import { requireTenantContext } from '@/lib/api-tenant';
-import { resolveIssueRouteParams } from '@/lib/issues/issueRouteParams';
+import { resolveTenantIssueRoute } from '@/lib/issues/issueRouteParams';
 import { getIssueTrackerProviderClientFromRequest } from '@/lib/issueTrackerProvider/clientFactory';
 import {
   fetchIssueChangelogCacheMap,
@@ -14,17 +13,11 @@ export async function GET(
   { params }: { params: Promise<{ issueKey: string }> | { issueKey: string } }
 ) {
   try {
-    const tenantResult = await requireTenantContext(request);
-    if (!('ctx' in tenantResult)) {
-      return tenantResult.response;
+    const route = await resolveTenantIssueRoute(request, params);
+    if ('response' in route) {
+      return route.response;
     }
-    const { organizationId } = tenantResult.ctx;
-
-    const issueRoute = await resolveIssueRouteParams(params);
-    if ('response' in issueRoute) {
-      return issueRoute.response;
-    }
-    const { issueKey } = issueRoute;
+    const { issueKey, organizationId } = route;
 
     const refresh = request.nextUrl.searchParams.get('refresh') === '1';
     const cacheMap = await fetchIssueChangelogCacheMap(organizationId, [

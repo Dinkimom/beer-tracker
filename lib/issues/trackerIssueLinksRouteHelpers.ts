@@ -45,6 +45,8 @@ export function trackerIssueLinkToEdge(
     toIssueKey: link.linkedIssueKey,
     relationship: link.relationship,
     ...(link.relationshipLabel ? { relationshipLabel: link.relationshipLabel } : {}),
+    ...(link.linkedStatus ? { linkedStatus: link.linkedStatus } : {}),
+    ...(link.linkedSummary ? { linkedSummary: link.linkedSummary } : {}),
     direction: link.direction,
   };
 }

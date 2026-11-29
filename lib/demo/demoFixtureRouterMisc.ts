@@ -1,10 +1,13 @@
 import type { DemoFixtureResult } from './demoFixtureRouterTypes';
+import type { IssueLinkBatchEdge } from '@/lib/api/issues';
 import type { PlannerTrackerField } from '@/lib/tracker/plannerTrackerFieldOptions';
-import type { ChecklistItem } from '@/types/tracker';
+import type { ChecklistItem, IssueChangelogWithComments, IssueComment } from '@/types/tracker';
 
 import { buildHolidayZeroString } from './demoFixtureBurndown';
 import { buildDemoIssueChangelogs } from './demoFixtureChangelog';
+import { DEMO_DEV_DISPLAY } from './demoFixtureSeedTasks';
 import { getDemoFixtureStore } from './demoFixtureStore';
+import { DEMO_DEV_ALICE } from './demoIds';
 
 function ok(data: unknown, status = 200): DemoFixtureResult {
   return { data, status };
@@ -37,7 +40,73 @@ const DEMO_ISSUE_DETAILS: Record<string, { checklistItems: ChecklistItem[]; desc
   },
 };
 
+/** Связи вне доски спринта: стрелок не дают, видны только в панели задачи. */
+const DEMO_PANEL_LINKS: Record<string, Array<Omit<IssueLinkBatchEdge, 'fromIssueKey'>>> = {
+  'DEMO-107': [
+    { direction: 'inward', id: 'demo-panel-link-1', relationship: 'blocked_by', toIssueKey: 'DEMO-102' },
+    { direction: 'inward', id: 'demo-panel-link-2', relationship: 'blocked_by', toIssueKey: 'DEMO-109' },
+    {
+      direction: 'outward',
+      id: 'demo-panel-link-3',
+      linkedStatus: 'Open',
+      linkedSummary: 'Mobile: biometric confirm',
+      relationship: 'relates',
+      toIssueKey: 'DEMO-204',
+    },
+  ],
+};
+
+/** Связи задачи её глазами: стрелки доски (от блокирующей к блокируемой) и связи только для панели. */
+function handleIssueLinks(path: string): DemoFixtureResult {
+  const key = path.split('/')[2];
+  const boardLinks: IssueLinkBatchEdge[] = [];
+  for (const link of getDemoFixtureStore().links) {
+    if (link.from_task_id === key) {
+      boardLinks.push({ direction: 'outward', fromIssueKey: key, id: link.id, relationship: 'blocks', toIssueKey: link.to_task_id });
+    } else if (link.to_task_id === key) {
+      boardLinks.push({ direction: 'inward', fromIssueKey: key, id: link.id, relationship: 'blocked_by', toIssueKey: link.from_task_id });
+    }
+  }
+  const panelLinks = (DEMO_PANEL_LINKS[key] ?? []).map((link) => ({ ...link, fromIssueKey: key }));
+  return ok({ links: [...boardLinks, ...panelLinks] });
+}
+
+/** Комментарии задач на демо; новые из панели задачи дописываются сюда и живут до перезагрузки. */
+const demoIssueComments: Record<string, IssueComment[]> = {
+  'DEMO-107': [
+    {
+      createdAt: '2026-10-13T08:30:00.000Z',
+      createdBy: { display: DEMO_DEV_DISPLAY.alice.name, id: DEMO_DEV_ALICE },
+      id: 1,
+      text: 'Promo codes API is ready on staging, see `POST /cart/promo`.',
+      updatedAt: '2026-10-13T08:30:00.000Z',
+    },
+  ],
+};
+
+/** Лента задачи: история статусов из фикстуры и комментарии. */
+function demoIssueActivity(key: string): IssueChangelogWithComments {
+  return {
+    changelog: buildDemoIssueChangelogs()[key]?.changelog ?? [],
+    comments: demoIssueComments[key] ?? [],
+  };
+}
+
+function handleAddIssueComment(path: string, body: unknown): DemoFixtureResult {
+  const key = path.split('/')[2];
+  const text = (body as { text?: string } | null)?.text?.trim() ?? '';
+  const comments = demoIssueComments[key] ?? [];
+  const now = new Date().toISOString();
+  demoIssueComments[key] = [
+    ...comments,
+    { createdAt: now, createdBy: { display: 'Demo User', id: 'demo-user' }, id: comments.length + 100, text, updatedAt: now },
+  ];
+  return ok(demoIssueActivity(key), 201);
+}
+
 function handleIssueByKey(path: string): DemoFixtureResult {
+  if (/^\/issues\/[^/]+\/links$/.test(path)) return handleIssueLinks(path);
+  if (/^\/issues\/[^/]+\/changelog$/.test(path)) return ok(demoIssueActivity(path.split('/')[2]));
   const store = getDemoFixtureStore();
   const key = path.split('/')[2];
   const found = [...store.tasks, ...store.backlogTasks].find((t) => t.id === key);
@@ -59,20 +128,36 @@ function handleCreateIssueLink(path: string, body: unknown): DemoFixtureResult {
   });
 }
 
+/** Отметка пункта чеклиста на демо: меняется в фикстуре, чтобы повторный запрос задачи её не терял. */
+function handleToggleChecklistItem(path: string, body: unknown): DemoFixtureResult | null {
+  const match = /^\/issues\/([^/]+)\/checklist\/([^/]+)$/.exec(path);
+  const item = match ? DEMO_ISSUE_DETAILS[match[1]]?.checklistItems.find((entry) => entry.id === match[2]) : undefined;
+  if (!item) {
+    return null;
+  }
+  item.checked = (body as { checked?: boolean } | null)?.checked === true;
+  return ok({ success: true });
+}
+
+const ISSUE_POST_HANDLERS: Array<{
+  handle: (path: string, body: unknown) => DemoFixtureResult;
+  pattern: RegExp;
+}> = [
+  { handle: handleCreateIssueLink, pattern: /^\/issues\/[^/]+\/links$/ },
+  { handle: handleAddIssueComment, pattern: /^\/issues\/[^/]+\/comments$/ },
+  { handle: () => ok(buildDemoIssueChangelogs()), pattern: /^\/issues\/changelog$/ },
+];
+
 function handleIssues(path: string, method: string, body: unknown): DemoFixtureResult | null {
   if (!path.startsWith('/issues/')) return null;
-  if (method === 'post' && /^\/issues\/[^/]+\/links$/.test(path)) {
-    return handleCreateIssueLink(path, body);
-  }
-  if (path === '/issues/changelog' && method === 'post') {
-    return ok(buildDemoIssueChangelogs());
-  }
+  const post = method === 'post' ? ISSUE_POST_HANDLERS.find((handler) => handler.pattern.test(path)) : undefined;
+  if (post) return post.handle(path, body);
   if (path === '/issues/parent-statuses' && method === 'get') {
     return ok({ statuses: {} });
   }
   if (method === 'get') return handleIssueByKey(path);
   if (method === 'patch' || method === 'post' || method === 'put') {
-    return ok({ success: true });
+    return (method === 'patch' ? handleToggleChecklistItem(path, body) : null) ?? ok({ success: true });
   }
   return null;
 }

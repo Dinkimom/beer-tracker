@@ -22,7 +22,7 @@ export const TaskInfoSidebarFieldRows = observer(function TaskInfoSidebarFieldRo
       {rows.map((row) => (
         <div
           key={row.id}
-          className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-x-3 py-1.5"
+          className="grid grid-cols-[clamp(7rem,36%,11rem)_minmax(0,1fr)] items-start gap-x-3 py-1.5"
           data-task-info-field={row.id}
         >
           <dt className="min-w-0 break-words text-ds-text-muted">{row.label}</dt>

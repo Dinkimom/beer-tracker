@@ -81,7 +81,7 @@ describe('buildTaskInfoDetailRows', () => {
     expect(byId.priority).toEqual({ kind: 'priority', text: 'major' });
     expect(byId.type).toEqual({ kind: 'type', text: 'bug' });
     expect(byId.storyPoints).toEqual({ kind: 'text', text: '5' });
-    expect(byId.deadline).toEqual({ kind: 'text', text: 'Nov 26, 2026' });
+    expect(byId.deadline).toEqual({ kind: 'text', text: '26 Nov 2026' });
     expect(byId.sprint).toEqual({ kind: 'text', text: 'Sprint 15' });
     expect(byId.epic).toEqual({ kind: 'text', text: 'Checkout' });
     expect(byId.tags).toEqual({ kind: 'tags', tags: ['mobile'] });
@@ -199,7 +199,7 @@ describe('taskInfoTrackerFieldValue', () => {
       kind: 'link',
       url: 'https://example.com/a',
     });
-    expect(taskInfoTrackerFieldValue('2026-10-24', 'en-US')).toEqual({ kind: 'text', text: 'Oct 24, 2026' });
+    expect(taskInfoTrackerFieldValue('2026-10-24', 'en-US')).toEqual({ kind: 'text', text: '24 Oct 2026' });
     expect(taskInfoTrackerFieldValue('see https://example.com', 'en-US')).toEqual({
       kind: 'text',
       text: 'see https://example.com',

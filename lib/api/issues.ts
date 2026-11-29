@@ -354,10 +354,12 @@ export async function createRelatedIssue(
 /** Keep in sync with `ISSUE_LINKS_BATCH_MAX_KEYS` (API Zod + server normalize). */
 const ISSUE_LINKS_BATCH_MAX_KEYS = 80;
 
-interface IssueLinkBatchEdge {
+export interface IssueLinkBatchEdge {
   direction: IssueTrackerIssueLink['direction'];
   fromIssueKey: string;
   id: string;
+  linkedStatus?: string;
+  linkedSummary?: string;
   relationship: IssueTrackerIssueLink['relationship'];
   relationshipLabel?: string;
   toIssueKey: string;
@@ -384,6 +386,19 @@ export async function fetchIssueLinksBatch(issueKeys: string[]): Promise<IssueLi
   }
   const results = await Promise.all(chunks.map((chunk) => fetchIssueLinksBatchChunk(chunk)));
   return results.flat();
+}
+
+/** Связи одной задачи с её точки зрения (`fromIssueKey` — она сама). Нет связей или трекер их не умеет — пусто. */
+export async function fetchIssueLinks(issueKey: string): Promise<IssueLinkBatchEdge[]> {
+  try {
+    const { data } = await getPlannerBeerTrackerApi().get<{ links?: IssueLinkBatchEdge[] }>(
+      `/issues/${issueKey}/links`
+    );
+    return Array.isArray(data.links) ? data.links : [];
+  } catch (error) {
+    console.error(`Failed to fetch links for ${issueKey}:`, error);
+    return [];
+  }
 }
 
 export async function createIssueLink(
@@ -444,18 +459,30 @@ export async function fetchIssueChangelogBatch(
   return data ?? {};
 }
 
+/** Лента задачи. `refresh` — мимо кэша синка, прямо из трекера (панель задачи показывает свежие комментарии). */
 export async function fetchIssueChangelog(
-  issueKey: string
+  issueKey: string,
+  options: { refresh?: boolean } = {}
 ): Promise<IssueChangelogWithComments> {
   try {
     const { data } = await getPlannerBeerTrackerApi().get<IssueChangelogWithComments>(
-      `/issues/${issueKey}/changelog`
+      `/issues/${issueKey}/changelog`,
+      options.refresh ? { params: { refresh: 1 } } : undefined
     );
     return normalizeIssueChangelogResponse(data);
   } catch (error) {
     console.error(`Failed to fetch changelog for ${issueKey}:`, error);
     return { changelog: [], comments: [] };
   }
+}
+
+/** Комментарий к задаче в трекере; возвращает ленту задачи уже с ним. Ошибку бросает — её показывает форма. */
+export async function addIssueComment(issueKey: string, text: string): Promise<IssueChangelogWithComments> {
+  const { data } = await getPlannerBeerTrackerApi().post<IssueChangelogWithComments>(
+    `/issues/${issueKey}/comments`,
+    { text }
+  );
+  return normalizeIssueChangelogResponse(data);
 }
 
 interface IssueSearchResultItem {

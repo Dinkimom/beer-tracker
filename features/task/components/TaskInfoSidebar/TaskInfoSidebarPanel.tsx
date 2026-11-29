@@ -3,10 +3,12 @@
 import type { Task } from '@/types';
 
 import { useI18n } from '@/contexts/LanguageContext';
+import { TaskInfoSidebarActivity } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarActivity';
 import { TaskInfoSidebarChecklist } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarChecklist';
 import { TaskInfoSidebarDescriptionField } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarDescriptionField';
 import { TaskInfoSidebarFields } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarFields';
 import { TaskInfoSidebarHeader } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarHeader';
+import { TaskInfoSidebarLinks } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarLinks';
 import { TaskInfoSidebarSection } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarSection';
 import { TaskInfoSidebarTimestamps } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarTimestamps';
 import { TaskInfoSidebarTitleField } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarTitleField';
@@ -33,7 +35,7 @@ export function TaskInfoSidebarPanel({
   onStatusChange,
 }: TaskInfoSidebarPanelProps) {
   const { t } = useI18n();
-  const { applySavedFields, checklistItems, isDescriptionLoading, task: detailTask } =
+  const { applySavedFields, checklistItems, isDescriptionLoading, task: detailTask, toggleChecklistItem } =
     useTaskInfoSidebarDetailTask(task);
 
   const handleFieldsSaved = (fields: { description?: string; name?: string }) => {
@@ -51,6 +53,7 @@ export function TaskInfoSidebarPanel({
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         <TaskInfoSidebarTitleField task={detailTask} onFieldsSaved={handleFieldsSaved} />
         <TaskInfoSidebarTransitions task={detailTask} onStatusChange={onStatusChange} />
+        <TaskInfoSidebarTimestamps task={detailTask} />
         <TaskInfoSidebarFields task={detailTask} />
         <TaskInfoSidebarSection title={t('sprintPlanner.taskInfo.description')}>
           <TaskInfoSidebarDescriptionField
@@ -59,8 +62,9 @@ export function TaskInfoSidebarPanel({
             onFieldsSaved={handleFieldsSaved}
           />
         </TaskInfoSidebarSection>
-        <TaskInfoSidebarChecklist items={checklistItems} />
-        <TaskInfoSidebarTimestamps task={detailTask} />
+        <TaskInfoSidebarChecklist items={checklistItems} onToggle={toggleChecklistItem} />
+        <TaskInfoSidebarLinks task={detailTask} />
+        {detailTask.isLocalTask ? null : <TaskInfoSidebarActivity task={detailTask} />}
       </div>
     </aside>
   );

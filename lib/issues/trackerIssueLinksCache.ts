@@ -7,6 +7,9 @@ export interface TrackerIssueLinkEdge {
   direction: IssueTrackerIssueLink['direction'];
   fromIssueKey: string;
   id: string;
+  /** Статус и название связанной задачи, если трекер отдал их вместе со связью (панель задачи). */
+  linkedStatus?: string;
+  linkedSummary?: string;
   relationship: IssueTrackerIssueLink['relationship'];
   /** Фраза типа из трекера, с точки зрения fromIssueKey. */
   relationshipLabel?: string;

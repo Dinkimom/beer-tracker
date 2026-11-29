@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
 import { mergeTaskInfoSidebarDetail } from '@/features/task/components/TaskInfoSidebar/mergeTaskInfoSidebarDetail';
-import { getIssue } from '@/lib/api/issues';
+import { getIssue, updateChecklistItem } from '@/lib/api/issues';
 
 interface TaskInfoSavedFields {
   description?: string;
@@ -38,6 +38,22 @@ export function patchIssueDetailQueryFields(
   });
 }
 
+/** Отметка пункта чеклиста в кэше детального ответа; счётчик «выполнено» пересчитывается. */
+function patchIssueDetailChecklistItem(
+  queryClient: QueryClient,
+  issueKey: string,
+  itemId: string,
+  checked: boolean
+): void {
+  queryClient.setQueryData<IssueResponse>(issueDetailQueryKey(issueKey), (old) => {
+    if (!old) {
+      return old;
+    }
+    const checklistItems = old.checklistItems.map((item) => (item.id === itemId ? { ...item, checked } : item));
+    return { ...old, checklistDone: checklistItems.filter((item) => item.checked).length, checklistItems };
+  });
+}
+
 export function applyTaskInfoSavedFields(task: Task, saved: TaskInfoSavedFields): Task {
   if (saved.description === undefined && saved.name === undefined) {
     return task;
@@ -53,6 +69,8 @@ export function useTaskInfoSidebarDetailTask(task: Task): {
   applySavedFields: (fields: TaskInfoSavedFields) => void;
   checklistItems: ChecklistItem[];
   isDescriptionLoading: boolean;
+  /** Отметить пункт чеклиста в трекере. Отметка видна сразу; `false` — трекер отказал, отметка возвращена. */
+  toggleChecklistItem: (itemId: string, checked: boolean) => Promise<boolean>;
   task: Task;
 } {
   const queryClient = useQueryClient();
@@ -82,10 +100,23 @@ export function useTaskInfoSidebarDetailTask(task: Task): {
     [queryClient, task.id]
   );
 
+  const toggleChecklistItem = useCallback(
+    async (itemId: string, checked: boolean) => {
+      patchIssueDetailChecklistItem(queryClient, task.id, itemId, checked);
+      const saved = await updateChecklistItem(task.id, itemId, checked);
+      if (!saved) {
+        patchIssueDetailChecklistItem(queryClient, task.id, itemId, !checked);
+      }
+      return saved;
+    },
+    [queryClient, task.id]
+  );
+
   return {
     applySavedFields,
     checklistItems: data?.checklistItems ?? NO_CHECKLIST,
     isDescriptionLoading: needsDetail && isPending,
     task: applyTaskInfoSavedFields(mergeTaskInfoSidebarDetail(task, data, isFetched), overlay),
+    toggleChecklistItem,
   };
 }

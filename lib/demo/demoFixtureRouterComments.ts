@@ -62,7 +62,8 @@ export function handleDemoComments(
   params: URLSearchParams,
   body: unknown
 ): DemoFixtureResult | null {
-  if (!path.includes('/comments')) {
+  // Заметки доски живут под `/sprints/…/comments`; `/issues/…/comments` — комментарии задачи в трекере.
+  if (!path.startsWith('/sprints/') || !path.includes('/comments')) {
     return null;
   }
   if (!COMMENTS_PATH.test(path)) {

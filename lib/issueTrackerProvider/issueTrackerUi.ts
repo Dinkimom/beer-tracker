@@ -44,6 +44,8 @@ export interface IssueTrackerProviderCapabilities {
   supportsChecklists: boolean;
   supportsFieldCatalog: boolean;
   supportsIssueChildren: boolean;
+  /** Комментарий к задаче можно написать из планера. */
+  supportsIssueComments: boolean;
   supportsIssueLinks: boolean;
   /** У трекера есть веб-интерфейс: ключи задач и очередей — ссылки «открыть в трекере». */
   supportsIssueWebLinks: boolean;
@@ -60,6 +62,7 @@ export function issueTrackerProviderCapabilities(
       supportsChecklists: false,
       supportsFieldCatalog: false,
       supportsIssueChildren: true,
+      supportsIssueComments: false,
       supportsIssueLinks: true,
       supportsIssueWebLinks: false,
       supportsQueryLanguageSearch: false,
@@ -72,6 +75,7 @@ export function issueTrackerProviderCapabilities(
     supportsChecklists: yandexShaped,
     supportsFieldCatalog: yandexShaped,
     supportsIssueChildren: yandexShaped,
+    supportsIssueComments: true,
     /** Список/создание/удаление issue links — Yandex и Jira. */
     supportsIssueLinks: true,
     supportsIssueWebLinks: true,

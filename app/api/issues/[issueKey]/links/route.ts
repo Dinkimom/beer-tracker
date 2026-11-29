@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { TRACKER_UPSTREAM_FORWARD_STATUSES, handleApiError } from '@/lib/api-error-handler';
-import { requireTenantContext } from '@/lib/api-tenant';
-import { resolveIssueRouteParams } from '@/lib/issues/issueRouteParams';
+import { resolveTenantIssueRoute } from '@/lib/issues/issueRouteParams';
 import {
   createTrackerIssueLink,
   listTrackerIssueLinkEdges,
@@ -17,17 +16,11 @@ export async function GET(
   { params }: { params: Promise<{ issueKey: string }> | { issueKey: string } }
 ) {
   try {
-    const tenantResult = await requireTenantContext(request);
-    if (!('ctx' in tenantResult)) {
-      return tenantResult.response;
+    const route = await resolveTenantIssueRoute(request, params);
+    if ('response' in route) {
+      return route.response;
     }
-    const { organizationId } = tenantResult.ctx;
-
-    const issueRoute = await resolveIssueRouteParams(params);
-    if ('response' in issueRoute) {
-      return issueRoute.response;
-    }
-    const { issueKey } = issueRoute;
+    const { issueKey, organizationId } = route;
 
     const issueTracker = await getIssueTrackerProviderClientFromRequest(request);
     const unsupported = rejectUnsupportedIssueTrackerCapability(
@@ -61,17 +54,11 @@ export async function POST(
   { params }: { params: Promise<{ issueKey: string }> | { issueKey: string } }
 ) {
   try {
-    const tenantResult = await requireTenantContext(request);
-    if (!('ctx' in tenantResult)) {
-      return tenantResult.response;
+    const route = await resolveTenantIssueRoute(request, params);
+    if ('response' in route) {
+      return route.response;
     }
-    const { organizationId } = tenantResult.ctx;
-
-    const issueRoute = await resolveIssueRouteParams(params);
-    if ('response' in issueRoute) {
-      return issueRoute.response;
-    }
-    const { issueKey } = issueRoute;
+    const { issueKey, organizationId } = route;
 
     const body = await request.json();
     const validation = validateRequest(CreateIssueLinkSchema, body);
