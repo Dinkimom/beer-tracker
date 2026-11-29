@@ -13,6 +13,7 @@ import { submitStartSprint } from '@/features/sidebar/components/tabs/goalsTabSt
 import { useTaskSidebar } from '@/features/sidebar/contexts/TaskSidebarContext';
 import { useGoalsTab } from '@/features/sidebar/hooks/useGoalsTab';
 import { FinishSprintModal } from '@/features/sprint/components/FinishSprintModal';
+import { SprintFinishedResults } from '@/features/sprint/components/SprintFinishedResults';
 import { useSprintGoalManagement } from '@/features/sprint/hooks/useSprintGoalManagement';
 import { useSprintGoalPlanRows } from '@/features/sprint/hooks/useSprintGoalPlanRows';
 import { useSprintGoalsSummary } from '@/features/sprint/hooks/useSprintGoals';
@@ -81,11 +82,18 @@ export function GoalsTab() {
 
   const [isChangingStatus, setIsChangingStatus] = useState(false);
   const [showFinishSprintModal, setShowFinishSprintModal] = useState(false);
+  /** Спринт, который только что закрыли здесь: его итоги показываются закрывшему. */
+  const [finishedSprintId, setFinishedSprintId] = useState<number | null>(null);
 
   const handleSprintStatusUpdated = useCallback((updatedSprint: SprintInfo) => {
     patchSprintInfoInTasksQueries(queryClient, updatedSprint);
     patchSprintInSprintsQueries(queryClient, updatedSprint);
   }, [queryClient]);
+
+  const handleSprintFinished = useCallback((updatedSprint: SprintInfo) => {
+    handleSprintStatusUpdated(updatedSprint);
+    setFinishedSprintId(updatedSprint.id);
+  }, [handleSprintStatusUpdated]);
 
   const handleFinishSprint = () => {
     setShowFinishSprintModal(true);
@@ -163,9 +171,16 @@ export function GoalsTab() {
         sprints={sprints}
         tasks={tasks}
         onClose={() => setShowFinishSprintModal(false)}
-        onSprintStatusChange={handleSprintStatusUpdated}
+        onSprintStatusChange={handleSprintFinished}
         onTasksReload={onTasksReload}
       />
+      {finishedSprintId == null ? null : (
+        <SprintFinishedResults
+          boardId={selectedBoardId}
+          sprintId={finishedSprintId}
+          onClose={() => setFinishedSprintId(null)}
+        />
+      )}
       {startSprintConfirmDialog}
       {deliveryGoalsTab.DialogComponent}
       {discoveryGoalsTab.DialogComponent}

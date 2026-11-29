@@ -316,16 +316,53 @@ function handleFeatureLanes(path: string, method: string, body: unknown): DemoFi
 function demoScoreWithGoals(store: ReturnType<typeof getDemoFixtureStore>, sprintId: number) {
   const goals = [...store.goals.delivery, ...store.goals.discovery];
   const metrics = buildDemoBoardSprintMetrics(DEFAULT_METRICS_QUARTERS);
+  // Текущий спринт закрыли в демо («Завершить спринт») — его скор становится итогом, как на сервере.
+  const finished = store.sprints.some((sprint) => sprint.id === DEMO_SPRINT_ID && sprint.archived);
   const records = metrics.records.map((record) =>
     record.sprintId === DEMO_SPRINT_ID
-      ? { ...record, goals: { done: goals.filter((goal) => goal.checked).length, total: goals.length } }
+      ? {
+          ...record,
+          goals: { done: goals.filter((goal) => goal.checked).length, total: goals.length },
+          open: record.open && !finished,
+        }
       : record
   );
   return buildSprintBeerScoreResponse({ ...metrics, records }, sprintId, true);
 }
 
-function handleSprintExtras(path: string, method: string): DemoFixtureResult | null {
+/** «Завершить спринт» и «Начать спринт»: статус меняется в спринте фикстуры. */
+function demoUpdateSprintStatus(
+  store: ReturnType<typeof getDemoFixtureStore>,
+  sprintId: number,
+  body: unknown
+): DemoFixtureResult {
+  const sprint = store.sprints.find((item) => item.id === sprintId);
+  const status = (body as { status?: string } | null)?.status;
+  if (!sprint || !status) return notFound();
+  sprint.status = status;
+  sprint.archived = status === 'archived';
+  if (store.sprintInfo.id === sprintId) store.sprintInfo.status = status;
+  return ok({
+    sprint: {
+      endDate: sprint.endDate,
+      endDateTime: sprint.endDateTime,
+      id: sprint.id,
+      name: sprint.name,
+      startDate: sprint.startDate,
+      startDateTime: sprint.startDateTime,
+      status,
+      version: sprint.version,
+    },
+    success: true,
+  });
+}
+
+function handleSprintExtras(path: string, method: string, body: unknown): DemoFixtureResult | null {
   const store = getDemoFixtureStore();
+  const statusSprintId = matchSprintId(path, 'status');
+  if (statusSprintId != null && method === 'patch') {
+    return demoUpdateSprintStatus(store, statusSprintId, body);
+  }
   if (matchSprintId(path, 'burndown') != null && method === 'get') {
     return ok(buildDemoBurndownPayload(store));
   }
@@ -437,7 +474,7 @@ export function handleDemoFixtureRequest(config: InternalAxiosRequestConfig): De
     () => handleDemoComments(path, method, params, body),
     () => handleRetro(path, method, body),
     () => handleFeatureLanes(path, method, body),
-    () => handleSprintExtras(path, method),
+    () => handleSprintExtras(path, method, body),
     () => handleTeamMemberRegistry(path, method, params, body),
     () => handleUsers(path, method, params),
     () => handleTeamsAndRules(path, method),

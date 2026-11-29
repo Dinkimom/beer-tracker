@@ -1149,6 +1149,8 @@ export const enMessages = {
           fair: 'An average sprint',
           weak: 'We have seen better',
         },
+        calculating: 'Calculating the sprint results…',
+        unavailable: 'The results are not ready yet — they will appear in the score block',
         achievementsHeading: 'Sprint achievements',
         noAchievements: 'No achievements this time — the score block shows what was missing',
       },

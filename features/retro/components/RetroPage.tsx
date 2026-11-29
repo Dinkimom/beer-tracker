@@ -14,7 +14,6 @@ import { useRetroBoardCollaboration } from '@/features/retro/hooks/useRetroBoard
 import { SprintScoreBlock } from '@/features/sidebar/components/tabs/SprintScoreBlock';
 import { SprintPlannerPresenceAvatars } from '@/features/sprint/components/SprintPlanner/components/SprintPlannerPresenceAvatars';
 import { SprintPlannerTimer } from '@/features/sprint/components/SprintPlanner/components/SprintPlannerTimer';
-import { SprintResultsMoment } from '@/features/sprint/components/SprintResultsMoment';
 import { SprintSelectorWithCreate } from '@/features/sprint/components/SprintSelectorWithCreate';
 import { STORAGE_KEYS } from '@/hooks/localStorage/storageKeys';
 import { useDebouncedNumericLocalStorage } from '@/hooks/localStorage/useDebouncedNumericLocalStorage';
@@ -152,7 +151,6 @@ export function RetroPage({
           />
         </RetroMetricsSidebar>
       )}
-      <SprintResultsMoment boardId={boardId} sprintId={selectedSprintId} />
     </div>
   );
 }

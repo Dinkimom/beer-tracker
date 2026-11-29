@@ -239,15 +239,15 @@
 ### TC-154: Ачивки спринта
 - Контур: демо
 - Код: features/sprint/components/SprintAchievements.tsx, features/sprint/components/sprintAchievementText.ts, features/sidebar/components/tabs/SprintScoreBlock.tsx, lib/sprintMetrics/sprintAchievements.ts
-- Шаги: на «Доске» открыть вкладку сайдбара «Метрики» у идущего спринта; в селекторе спринта выбрать закрытый спринт 14 и закрыть окно итогов.
+- Шаги: на «Доске» открыть вкладку сайдбара «Метрики» у идущего спринта; в селекторе спринта выбрать закрытый спринт 14.
 - Ожидаемо: у идущего спринта все семь ачивок не получены и подписано, что они выдаются после закрытия; у спринта 14 получены «Ровный налив» и «Рекорд потока» — они цветные и стоят первыми, счётчик 2/7, в подсказке полученной — факт, у остальных — условие получения.
 - Автотест: e2e/functional/sprintScore.spec.ts
 
 ### TC-155: Итоги спринта — момент выдачи
 - Контур: демо
-- Код: features/sprint/components/SprintResultsModal.tsx, features/sprint/components/SprintResultsMoment.tsx, features/sprint/components/SprintResultsButton.tsx, lib/sprintMetrics/sprintResultsMoment.ts
-- Шаги: на «Доске» выбрать закрытый спринт 14 (закончился шесть дней назад); закрыть окно; перезагрузить страницу и выбрать спринт 14 снова; на вкладке сайдбара «Метрики» нажать «Итоги спринта».
-- Ожидаемо: у идущего спринта окна нет; у спринта 14 окно «Итоги спринта» открывается само — название спринта, кружки, оценка словом, очки и две полученные ачивки с фактами; после закрытия само больше не открывается; по кнопке в блоке скора открывается снова.
+- Код: features/sprint/components/SprintFinishedResults.tsx, features/sprint/components/SprintResultsModal.tsx, features/sprint/components/SprintResultsButton.tsx, features/sidebar/components/tabs/GoalsTab.tsx, lib/sprintMetrics/sprintResultsMoment.ts
+- Шаги: на «Доске» на вкладке сайдбара «Спринт» нажать «Завершить спринт» и подтвердить; закрыть окно итогов; выбрать давно закрытый спринт 14, на вкладке «Метрики» нажать «Итоги спринта».
+- Ожидаемо: после закрытия спринта открывается окно «Итоги спринта» — название спринта, кружки, оценка словом, очки, полученные ачивки; у спринта 14 окно само не открывается, по ссылке в блоке скора — открывается с двумя ачивками и их фактами.
 - Автотест: e2e/functional/sprintScore.spec.ts
 
 ### TC-142: Фильтр канбана по исполнителю — по строке доски

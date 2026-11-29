@@ -4,7 +4,6 @@ import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 
 import { useI18n } from '@/contexts/LanguageContext';
-import { SprintResultsMoment } from '@/features/sprint/components/SprintResultsMoment';
 import {
   formatSprintScoreGlasses,
   SprintScoreMarkInline,
@@ -20,10 +19,7 @@ const ARIA_KEY = {
   tooEarly: 'sidebar.sprintScoreBlock.openMetricsTooEarlyAria',
 } as const;
 
-/**
- * Пять кружек скора на панели спринта (доска и спринт — из модели): клик открывает сайдбар на вкладке метрик.
- * Здесь же — момент выдачи: итоги недавно закрытого спринта открываются сами.
- */
+/** Пять кружек скора на панели спринта (доска и спринт — из модели): клик открывает сайдбар на вкладке метрик. */
 export const SprintPlannerScoreMark = observer(function SprintPlannerScoreMark() {
   const { language, t } = useI18n();
   const { sprintPlannerUi } = useRootStore();
@@ -41,15 +37,12 @@ export const SprintPlannerScoreMark = observer(function SprintPlannerScoreMark()
   }
 
   return (
-    <>
-      <SprintScoreMarkInline
-        ariaLabel={t(ARIA_KEY[score.status], { mark: formatSprintScoreGlasses(score.glasses, language) })}
-        forecast={score.status === 'forecast'}
-        glasses={score.glasses}
-        size="bar"
-        onClick={openMetricsSidebar}
-      />
-      <SprintResultsMoment boardId={board.boardId} sprintId={board.sprintId} />
-    </>
+    <SprintScoreMarkInline
+      ariaLabel={t(ARIA_KEY[score.status], { mark: formatSprintScoreGlasses(score.glasses, language) })}
+      forecast={score.status === 'forecast'}
+      glasses={score.glasses}
+      size="bar"
+      onClick={openMetricsSidebar}
+    />
   );
 });

@@ -56,8 +56,6 @@ test('TC-154: ачивки — у идущего спринта не получ�
   );
 
   await selectClosedSprint(page);
-  // Итоги закрытого спринта открываются сами (TC-155) и закрывают блок, пока окно не закрыто.
-  await page.getByRole('dialog', { name: score.results.title }).getByRole('button', { name: en.common.close }).click();
 
   await expect(block).toHaveAttribute('data-sprint-achievements', '2');
   await expect(block.getByText(texts.afterClose)).toHaveCount(0);
@@ -68,31 +66,31 @@ test('TC-154: ачивки — у идущего спринта не получ�
   await expect(block.locator('[data-earned="true"]')).toHaveCount(2);
 });
 
-/** TC-155. Спринт 14 демо закончился шесть дней назад: его итоги открываются сами, один раз. */
-test('TC-155: итоги закрытого спринта открываются сами один раз и по кнопке', async ({ page }) => {
+/** TC-155. Итоги видит тот, кто закрыл спринт; сами по себе у закрытого спринта они не открываются. */
+test('TC-155: итоги спринта открываются после его закрытия и по ссылке в блоке скора', async ({ page }) => {
   await openDemoPlanner(page);
   const results = page.getByRole('dialog', { name: score.results.title });
-  await expect(results).toHaveCount(0);
 
-  await selectClosedSprint(page);
-  await expect(results).toContainText('Sprint 14');
-  await expect(results.getByText(score.results.verdict.good)).toBeVisible();
+  await page.getByRole('button', { name: new RegExp(`^${en.sidebar.tabs.goals} \\d+/\\d+$`) }).click();
+  await page.getByRole('button', { name: en.sidebar.sprintActions.finishSprint }).click();
+  await page.getByRole('dialog').getByRole('button', { name: en.task.finishSprint.submit }).click();
+
+  await expect(results).toContainText('Sprint 15');
   await expect(results.locator('[data-sprint-results]')).toHaveAttribute('data-sprint-results', /^\d+$/);
-  const awarded = results.locator('[data-result-achievement]');
-  await expect(awarded).toHaveCount(2);
-  await expect(awarded.nth(0)).toContainText(score.achievements.name.evenPour);
-  await expect(awarded.nth(1)).toContainText(/Flow efficiency \d+% — the best among past sprints/);
   await results.getByRole('button', { name: en.common.close }).click();
   await expect(results).toHaveCount(0);
 
-  // Второй раз само не открывается: ни после перезагрузки, ни на ретро.
-  await page.reload();
+  // Давно закрытый спринт: окно само не открывается, итоги — по ссылке в блоке скора.
   await selectClosedSprint(page);
   await page.getByRole('button', { exact: true, name: en.sidebar.tabs.metrics }).and(page.locator(':not(nav *)')).click();
   await expect(page.locator('[data-sprint-achievements]')).toHaveAttribute('data-sprint-achievements', '2');
   await expect(results).toHaveCount(0);
 
-  // Из блока скора итоги открываются снова.
   await page.getByRole('button', { name: score.results.open }).click();
+  await expect(results).toContainText('Sprint 14');
+  await expect(results.getByText(score.results.verdict.good)).toBeVisible();
+  const awarded = results.locator('[data-result-achievement]');
   await expect(awarded).toHaveCount(2);
+  await expect(awarded.nth(0)).toContainText(score.achievements.name.evenPour);
+  await expect(awarded.nth(1)).toContainText(/Flow efficiency \d+% — the best among past sprints/);
 });
