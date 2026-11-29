@@ -1132,6 +1132,7 @@ export const enMessages = {
       scoreInfoGoals: 'Goals: up to 2 pts (≥60% done → 2, ≥30% → 1)',
       scoreInfoSp: 'Story points left: up to 2 pts (≤20% left → 2, ≤30% → 1)',
       scoreInfoTp: 'Test points left: up to 1 pt (≤25% left → 1)',
+      scoreInfoNoData: 'No SP or no TP: its points go to the other one; neither — 0',
       scoreInfoTotal: 'Total: goals + SP + TP = 0–5',
     },
     sprintActions: {

@@ -1134,6 +1134,7 @@ export const kkMessages = {
       scoreInfoGoals: 'Мақсаттар: 2 ұпайға дейін (≥60% жасалды → 2, ≥30% → 1)',
       scoreInfoSp: 'SP қалдығы: 2 ұпайға дейін (≤20% қалды → 2, ≤30% → 1)',
       scoreInfoTp: 'TP қалдығы: 1 ұпайға дейін (≤25% қалды → 1)',
+      scoreInfoNoData: 'SP немесе TP жоқ болса — ұпайы екінші көрсеткішке өтеді; екеуі де жоқ — 0',
       scoreInfoTotal: 'Барлығы: мақсаттар + SP + TP = 0–5',
     },
     sprintActions: {

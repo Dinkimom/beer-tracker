@@ -1134,6 +1134,7 @@ export const ruMessages = {
       scoreInfoGoals: 'Цели: до 2 баллов (≥60% сделано → 2, ≥30% → 1)',
       scoreInfoSp: 'Остаток SP: до 2 баллов (≤20% осталось → 2, ≤30% → 1)',
       scoreInfoTp: 'Остаток TP: до 1 балла (≤25% осталось → 1)',
+      scoreInfoNoData: 'Нет SP или TP — его баллы переходят второму показателю; нет обоих — 0',
       scoreInfoTotal: 'Итого: цели + SP + TP = 0–5',
     },
     sprintActions: {

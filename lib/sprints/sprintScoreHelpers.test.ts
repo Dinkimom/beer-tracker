@@ -114,6 +114,47 @@ describe('buildSprintScoreRows mark scale', () => {
     expect(row.mark_emoji).toBe('🟢');
   });
 
+  function rowFor(volume: { qaDone: number; qaLeft: number; spDone: number; spLeft: number }) {
+    return buildSprintScoreRows({ goalsByTeam: [], sname: 'S1', sprintId: 1, ...volume })[0];
+  }
+
+  it('gives no points to an empty sprint', () => {
+    const row = rowFor({ qaDone: 0, qaLeft: 0, spDone: 0, spLeft: 0 });
+    expect(row.mark).toBe(0);
+    expect(row.mark_emoji).toBe('🔴');
+  });
+
+  it('gives no free TP point when the sprint has no TP and nothing is done', () => {
+    const row = rowFor({ qaDone: 0, qaLeft: 0, spDone: 0, spLeft: 20 });
+    expect(row.mark_tp).toBe(0);
+    expect(row.mark).toBe(0);
+  });
+
+  it('moves the TP weight to SP when the sprint has no TP', () => {
+    expect(rowFor({ qaDone: 0, qaLeft: 0, spDone: 9, spLeft: 1 }).mark_sp).toBe(3);
+    expect(rowFor({ qaDone: 0, qaLeft: 0, spDone: 75, spLeft: 25 }).mark_sp).toBe(2);
+    expect(rowFor({ qaDone: 0, qaLeft: 0, spDone: 5, spLeft: 5 }).mark_sp).toBe(0);
+  });
+
+  it('moves the SP weight to TP when the sprint has no SP', () => {
+    const done = rowFor({ qaDone: 9, qaLeft: 1, spDone: 0, spLeft: 0 });
+    expect(done.mark_sp).toBe(0);
+    expect(done.mark_tp).toBe(3);
+  });
+
+  it('reaches 5 without TP when goals and SP are done', () => {
+    const [row] = buildSprintScoreRows({
+      goalsByTeam: [{ team: 'A', goals_total: 4, goals_done: 4 }],
+      qaDone: 0,
+      qaLeft: 0,
+      sname: 'S1',
+      spDone: 10,
+      spLeft: 0,
+      sprintId: 1,
+    });
+    expect(row.mark).toBe(SPRINT_SCORE_MAX_MARK);
+  });
+
   it('scores TP as 0 when more than 25% left', () => {
     const [row] = buildSprintScoreRows({
       goalsByTeam: [],

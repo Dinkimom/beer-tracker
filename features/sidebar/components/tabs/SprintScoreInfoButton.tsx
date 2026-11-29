@@ -19,6 +19,7 @@ export function SprintScoreInfoButton() {
           <p>{t('sidebar.sprintScoreBlock.scoreInfoGoals')}</p>
           <p>{t('sidebar.sprintScoreBlock.scoreInfoSp')}</p>
           <p>{t('sidebar.sprintScoreBlock.scoreInfoTp')}</p>
+          <p>{t('sidebar.sprintScoreBlock.scoreInfoNoData')}</p>
           <p className="text-gray-500 dark:text-gray-400">
             {t('sidebar.sprintScoreBlock.scoreInfoTotal')}
           </p>

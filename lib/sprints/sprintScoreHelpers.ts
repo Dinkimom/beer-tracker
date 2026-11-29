@@ -126,7 +126,7 @@ function scoreAtLeast(value: number, thresholds: Array<{ min: number; score: num
   return 0;
 }
 
-/** SP drop → до 2 баллов (меньше остатка — выше оценка). */
+/** SP drop → до 2 баллов (меньше остатка — выше оценка); без TP — см. {@link sprintScoreVolumeMarks}. */
 function scoreSpDropPercent(dropPercent: number): number {
   if (dropPercent > 30) {
     return 0;
@@ -143,6 +143,30 @@ function scoreTpDropPercent(dropPercent: number): number {
     return 0;
   }
   return 1;
+}
+
+/**
+ * SP и TP вместе дают до 3 баллов. Показатель без объёма баллов не даёт: его вес переходит
+ * второму (только SP → до 3: 3 / 2 / 0; только TP → 3 / 0); нет обоих — 0.
+ */
+function sprintScoreVolumeMarks(volume: {
+  qaTotal: number;
+  spDrop: number;
+  spTotal: number;
+  tpDrop: number;
+}): { markSp: number; markTp: number } {
+  const hasSp = volume.spTotal > 0;
+  const hasTp = volume.qaTotal > 0;
+  if (hasSp && hasTp) {
+    return { markSp: scoreSpDropPercent(volume.spDrop), markTp: scoreTpDropPercent(volume.tpDrop) };
+  }
+  if (hasSp) {
+    return { markSp: Math.round(scoreSpDropPercent(volume.spDrop) * 1.5), markTp: 0 };
+  }
+  if (hasTp) {
+    return { markSp: 0, markTp: scoreTpDropPercent(volume.tpDrop) * 3 };
+  }
+  return { markSp: 0, markTp: 0 };
 }
 
 /** Цели → до 2 баллов: ≥ 60% → 2, ≥ 30% → 1 (R3). */
@@ -183,8 +207,7 @@ function buildSprintScoreRow(
   const tpDonePercent = qaTotal > 0 ? Math.round((100 * qaDone) / qaTotal) : 0;
 
   const markGoals = sprintScoreGoalsMark(goalsPercent);
-  const markSp = scoreSpDropPercent(spDrop);
-  const markTp = scoreTpDropPercent(tpDrop);
+  const { markSp, markTp } = sprintScoreVolumeMarks({ qaTotal, spDrop, spTotal, tpDrop });
   const mark = Math.min(SPRINT_SCORE_MAX_MARK, markGoals + markSp + markTp);
   const markEmoji = markEmojiForScore(mark);
 
