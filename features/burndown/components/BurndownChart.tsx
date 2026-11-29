@@ -30,7 +30,8 @@ interface BurndownChartProps {
   boardId?: number;
   /** Идентификаторы целей спринта (как в `MetricsTab`), чтобы исключить их из плиток. */
   goalTaskIdsForTiles?: string[];
-  sprintId: number | null;
+  /** Имя как у остальных вкладок планера: выбор спринта приходит им одним срезом. */
+  selectedSprintId: number | null;
   sprints: SprintListItem[];
   sprintsLoading?: boolean;
   /** После загрузки задач — плитки «X / Y» и % по объёму «Занятость» (строки с фазой на таймлайне); до загрузки позиций — как сумма по задачам; `undefined` = плитки из changelog. */
@@ -42,7 +43,7 @@ export const BurndownChart = observer(function BurndownChart({
   boardId,
   sprintTasksForTiles,
   goalTaskIdsForTiles,
-  sprintId,
+  selectedSprintId: sprintId,
   sprints,
   sprintsLoading = false,
   onSprintChange,

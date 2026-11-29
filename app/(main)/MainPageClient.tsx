@@ -23,10 +23,10 @@ import { buildPlannerPath } from '@/lib/planner/plannerUrl';
 import { pickDefaultSprint } from '@/lib/planner/resolveValidatedSprintId';
 
 import { MainPageClientAccessDeniedView } from './MainPageClientAccessDeniedView';
-import { MainPageClientContent } from './MainPageClientContent';
 import { MainPageClientErrorView } from './MainPageClientErrorView';
 import { appendQuery } from './mainPageClientHelpers';
 import { MainPageClientRedirectingView } from './MainPageClientRedirectingView';
+import { MainPageClientSprintsContent } from './MainPageClientSprintsContent';
 import { useMainPageClientData } from './useMainPageClientData';
 import { usePlannerDocumentTitle } from './usePlannerDocumentTitle';
 
@@ -267,34 +267,22 @@ export default function MainPageClient({ plannerBoardId, plannerSprintId }: Main
               />
 
               <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 pt-0">
-                <div
-                  className={
-                    activeTab === 'board' ||
-                    activeTab === 'retro' ||
-                    activeTab === 'backlog' ||
-                    activeTab === 'burndown' ||
-                    activeTab === 'metrics' ||
-                    activeTab === 'quarter'
-                      ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
-                      : 'flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-ds-surface-header'
-                  }
-                >
-                  <MainPageClientContent
-                    activeTab={activeTab}
-                    goalTaskIds={goalTaskIds}
-                    isMounted={isMounted}
-                    loading={loading}
-                    reloadTasksPending={reloadTasksMutation.isPending}
-                    selectedBoardId={selectedBoardId}
-                    selectedSprintId={selectedSprintId}
-                    sprintInfo={sprintInfo}
-                    sprints={sprints}
-                    sprintsLoading={sprintsLoading}
-                    tasks={tasks}
-                    tasksPending={tasksPending}
-                    onSprintChange={handleSprintChange}
-                    onTasksReload={handleTasksReload}
-                  />
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                  {/* После гидрации планер живёт под оверлеем: чанк свимлейна грузится параллельно с API. */}
+                  {isMounted ? (
+                    <MainPageClientSprintsContent
+                      activeTab={activeTab}
+                      goalTaskIds={goalTaskIds}
+                      loading={loading}
+                      reloadTasksPending={reloadTasksMutation.isPending}
+                      selectedBoardId={selectedBoardId}
+                      sprintInfo={sprintInfo}
+                      sprintSelection={{ selectedSprintId, sprints, sprintsLoading, onSprintChange: handleSprintChange }}
+                      tasks={tasks}
+                      tasksPending={tasksPending}
+                      onTasksReload={handleTasksReload}
+                    />
+                  ) : null}
                 </div>
               </div>
             </div>

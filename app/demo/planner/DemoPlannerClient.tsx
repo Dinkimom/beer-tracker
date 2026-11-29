@@ -246,7 +246,7 @@ const DemoPlannerClient = observer(function DemoPlannerClient({ boardId, product
                 <BurndownChart
                   boardId={activeBoardId}
                   goalTaskIdsForTiles={goalTaskIds}
-                  sprintId={selectedSprintId}
+                  selectedSprintId={selectedSprintId}
                   sprintTasksForTiles={tasksPending ? undefined : tasks}
                   sprints={sprints}
                   sprintsLoading={sprintsLoading}

@@ -36,54 +36,52 @@ const RetroPage = dynamic(
   { ssr: false }
 );
 
-export interface MainPageClientSprintsContentProps {
+interface MainPageClientSprintsContentProps {
   activeTab: SprintTab;
   goalTaskIds: string[];
   loading: boolean;
   reloadTasksPending: boolean;
   selectedBoardId: number;
-  selectedSprintId: number | null;
   sprintInfo: SprintInfo | null;
-  sprints: SprintListItem[];
-  sprintsLoading: boolean;
+  /** Выбор спринта: список, выбранный и его смена — вкладкам со своим селектором спринта уходит целиком. */
+  sprintSelection: {
+    selectedSprintId: number | null;
+    sprints: SprintListItem[];
+    sprintsLoading: boolean;
+    onSprintChange: (sprintId: number | null) => void;
+  };
   tasks: Task[];
   tasksPending: boolean;
-  onSprintChange: (sprintId: number | null) => void;
   onTasksReload: (options?: { showToast?: boolean }) => void;
 }
 
+/** Экран активной вкладки планера. */
 export function MainPageClientSprintsContent({
   activeTab,
   goalTaskIds,
   loading,
   reloadTasksPending,
   selectedBoardId,
-  selectedSprintId,
   sprintInfo,
-  sprints,
-  sprintsLoading,
+  sprintSelection,
   tasks,
   tasksPending,
-  onSprintChange,
   onTasksReload,
 }: MainPageClientSprintsContentProps) {
   return (
     <>
       {activeTab === 'backlog' && (
-        <BacklogPage sprints={sprints} sprintsLoading={sprintsLoading} />
+        <BacklogPage sprints={sprintSelection.sprints} sprintsLoading={sprintSelection.sprintsLoading} />
       )}
 
       {activeTab === 'board' && (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <SprintPlanner
+            {...sprintSelection}
             goalTaskIds={goalTaskIds}
             loading={loading}
-            selectedSprintId={selectedSprintId}
             sprintInfo={sprintInfo}
-            sprints={sprints}
-            sprintsLoading={sprintsLoading}
             tasksReloading={reloadTasksPending}
-            onSprintChange={onSprintChange}
             onTasksReload={onTasksReload}
           />
         </div>
@@ -91,13 +89,10 @@ export function MainPageClientSprintsContent({
 
       {activeTab === 'burndown' && (
         <BurndownChart
+          {...sprintSelection}
           boardId={selectedBoardId}
           goalTaskIdsForTiles={goalTaskIds}
-          sprintId={selectedSprintId}
           sprintTasksForTiles={tasksPending ? undefined : tasks}
-          sprints={sprints}
-          sprintsLoading={sprintsLoading}
-          onSprintChange={onSprintChange}
         />
       )}
 
@@ -107,15 +102,7 @@ export function MainPageClientSprintsContent({
       {activeTab === 'quarter' && <QuarterlyPlanPage />}
 
       {activeTab === 'retro' && (
-        <RetroPage
-          boardId={selectedBoardId}
-          selectedSprintId={selectedSprintId}
-          sprints={sprints}
-          sprintsLoading={sprintsLoading}
-          tasks={tasks}
-          tasksPending={tasksPending}
-          onSprintChange={onSprintChange}
-        />
+        <RetroPage {...sprintSelection} boardId={selectedBoardId} tasks={tasks} tasksPending={tasksPending} />
       )}
     </>
   );
