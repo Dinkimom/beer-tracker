@@ -39,7 +39,6 @@ coverage
 *.sql.backup
 public/uploads
 docs
-BUGS_AND_TASKS.md
 knip.json
 .githooks
 

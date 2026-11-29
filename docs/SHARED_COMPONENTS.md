@@ -1,12 +1,10 @@
-# Аудит дублирующих компонентов
+# Общие компоненты
 
-> **Исторический документ.** Аудит проводился в феврале 2025, рекомендации внедрены. Большинство файлов из исходного аудита с тех пор удалены или переименованы (`SidebarFilters`, `TasksSidebar`, `TaskSidebarCard`, `TaskBadges`, `TaskDetailsPanel`, `GroomingTab`, `PhaseEditModal`, `DraftTaskModal`, `AutoPlanModal` и др.), поэтому их построчный список здесь не ведётся. Ниже — текущее состояние общих примитивов (сверено с кодом 2026-10-25).
-
----
+Какие примитивы уже есть в `components/` и на чём они используются. Перед новым атомом UI — сначала сюда и в сам каталог [`components/`](../components/); правила — раздел «Дизайн-система» в [`AGENTS.md`](../AGENTS.md).
 
 ## Общие примитивы в `components/`
 
-| Паттерн из аудита | Текущее состояние |
+| Что нужно | Что есть |
 |-------------------|-------------------|
 | Поле поиска с иконкой и «×» | [`components/SearchInput.tsx`](../components/SearchInput.tsx) (тест `SearchInput.test.tsx`). Используется в `TasksTabFilters`, `BacklogPageFilters`, `SprintPlannerControlsBarLeftSection`, `AdminMembersPageClient`, `QuickAddMenuExistingPanel`, `StickyNoteReactionPicker`. |
 | Бейджи SP/TP (`PointBadge`) | Компонент удалён как мёртвый код (`38220873`, 2026-03-27). Отдельного общего бейджа очков сейчас нет. |

@@ -56,6 +56,17 @@
 | M9 | Дорожка команды`__team__` никогда не уходит в трекер как исполнитель.                                                                                                                                                                                                                                                                                             | `lib/swimlane/teamSwimlaneAssignee.ts`                                                                                                                | `teamSwimlaneAssignee.test.ts`                                                                                           |
 | M10 | **Расстановка пропускает праздники.** Авторасстановка спринта и расстановка «по человеку» не ставят карточку на праздничный день (A3, тот же календарь, что в шапке планера): карточка не пересекает праздник и сдвигается за него целиком. | `features/task/utils/autoAssignTasks/utils/intervalUtils.ts` (`findNextAvailableCell`, `blocked`), `features/task/utils/autoAssignTasks.ts`, `features/task/utils/planAssigneeDraft.ts` | `intervalUtils.test.ts`, `autoAssignTasks.test.ts`, `planAssigneeDraft.test.ts` |
 
+### Отрезки карточки: где в коде
+
+Карточку можно разрезать на несколько отрезков с пропусками (ПКМ по карточке → «Редактировать отрезки»). Позиция остаётся одна на задачу, отрезки — её дополнение.
+
+- **Хранение:** `task_position_segments` (`segment_index`, `start_day`, `start_part`, `duration`), каскадно удаляется с `task_positions`. Позиция без отрезков — один отрезок из своих полей. SQL — `lib/sprints/taskPositionsRepository.ts`, пакетная запись перезаписывает отрезки целиком (S2).
+- **Тип:** `TaskPosition.segments?: PhaseSegment[]` (`types/index.ts`).
+- **Чистые функции:** `lib/planner-timeline/occupancyUtils.ts` — `getPositionSegmentRanges`, `getPositionEffectiveDuration`, `cellsToSegments`, `mergeAdjacentSegments`; тест рядом.
+- **Валидация** по всем отрезкам — `features/sprint/utils/occupancyValidation.ts`.
+- **UI:** редактор на месте `features/swimlane/components/SwimlaneSegmentEditFrame.tsx`, перетаскивание разрыва — `features/swimlane/hooks/useSegmentEditGapDrag.ts`.
+- **Агент:** `upsertPosition.segments` в plan patch — [SPRINT_CONTEXT.md](./SPRINT_CONTEXT.md).
+
 ## 4. Dev-задача и QA
 
 

@@ -43,7 +43,7 @@ pnpm dev
 
 ### Без Docker (свой Postgres)
 
-Задайте `POSTGRES_*` и `BEER_TRACKER_SCHEMA` (по умолчанию `public`) в `.env`. Таблицы в этой схеме создаст `pnpm dev` при старте (или заранее `pnpm db:migrate`). Как устроены миграции — [DATABASE.md](./DATABASE.md), каталог `staff`/`teams` и права — [COMMERCIAL_DB_CONTRACT.md](./COMMERCIAL_DB_CONTRACT.md).
+Задайте `POSTGRES_*` и `BEER_TRACKER_SCHEMA` (по умолчанию `public`) в `.env`. Таблицы в этой схеме создаст `pnpm dev` при старте (или заранее `pnpm db:migrate`). Миграции, права роли БД и каталог `staff`/`teams` — [DATABASE.md](./DATABASE.md).
 
 ```bash
 pnpm dev

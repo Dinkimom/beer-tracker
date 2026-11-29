@@ -24,7 +24,7 @@ features/ / components/ / hooks/
 | `app/api/**/route.ts` | HTTP-контракт; **без SQL** (`api/no-direct-db`) | `app/api/sprints/.../route.ts` |
 | `lib/<domain>` | SQL, транзакции, оркестрация для routes | `lib/sprints/`, `lib/admin/`, `lib/issues/` |
 
-**ESLint:** `api/no-direct-db`, `layers/no-app-api-import`, `layers/no-features-import` (`lib` ↛ `features`). Правила и чеклисты волн: [`docs/ARCHITECTURE_UNIFORMITY.md`](./docs/ARCHITECTURE_UNIFORMITY.md), краткие нормы — [`AGENTS.md`](./AGENTS.md).
+**ESLint:** `api/no-direct-db`, `client/no-raw-api-fetch` (UI без `fetch('/api/...')`), `layers/no-app-api-import`, `layers/no-features-import` (`lib` ↛ `features`). Нормы — [`AGENTS.md`](./AGENTS.md).
 
 Подробно про клиент и маршруты — [`docs/API_DOCUMENTATION.md`](./docs/API_DOCUMENTATION.md), маршрут → бэкенды — [`docs/API_BACKENDS.md`](./docs/API_BACKENDS.md).
 
@@ -49,7 +49,14 @@ features/ / components/ / hooks/
 - **[`lib/trackerApi/`](./lib/trackerApi/)** — легаси-функции Yandex Tracker REST поверх axios. Сейчас их в основном вызывает Yandex-адаптер (`yandexTrackerProvider.ts`) и маппинг (`mapTrackerIssueToTask`, `extractDevelopers`); прямой вызов из нового route — нет.
 - **Сырой axios** — `getTrackerApiFromRequest` ([`lib/api-tracker.ts`](./lib/api-tracker.ts)) / `createTrackerApiFromRequest` ([`lib/tracker-client.ts`](./lib/tracker-client.ts)); остался в нескольких маршрутах и хелперах, не перенесённых на провайдер. Трогать по касанию.
 
-Новый код — только через `IssueTrackerProviderClient`, без `if (provider === 'jira')` в `app/api/**`. Подробнее: [`docs/ISSUE_TRACKERS.md`](./docs/ISSUE_TRACKERS.md), [`docs/ISSUE_TRACKER_PROVIDER_MIGRATION.md`](./docs/ISSUE_TRACKER_PROVIDER_MIGRATION.md).
+Новый код — только через `IssueTrackerProviderClient`, без `if (provider === 'jira')` в `app/api/**`. Правила слоя:
+
+- Метод провайдера описывает продуктовую операцию («перенести в спринт»), а не HTTP-вызов внешнего API. Различия трекеров (URL, авторизация, пагинация, статусы и переходы, язык запросов, маппинг в `Task`) живут в адаптере.
+- Чего адаптер не умеет — `UnsupportedIssueTrackerOperationError` ([`errors.ts`](./lib/issueTrackerProvider/errors.ts)): 422, `code: issue_tracker_unsupported_operation`. Заранее узнать — `issueTrackerProviderCapabilities(kind)` ([`issueTrackerUi.ts`](./lib/issueTrackerProvider/issueTrackerUi.ts)), отказ в роуте — `rejectUnsupportedIssueTrackerCapability`.
+- Снимок задачи пишется конвертом `{ schemaVersion, provider, payload }` ([`snapshotEnvelope.ts`](./lib/issueTrackerProvider/snapshotEnvelope.ts)); старые плоские строки при чтении разворачиваются как Яндекс Трекер. Changelog приводится к общей форме до записи ([`changelogNormalizer.ts`](./lib/issueTrackerProvider/changelogNormalizer.ts)).
+- Колонки БД названы по-яндексовски (`organizations.tracker_org_id`, `teams.tracker_board_id`, `teams.tracker_queue_key`); код читает их через нейтральные имена из [`storageAliases.ts`](./lib/issueTrackerProvider/storageAliases.ts). Переименование колонок не планируется: большой diff без пользы.
+
+Подключение трекеров — [`docs/ISSUE_TRACKERS.md`](./docs/ISSUE_TRACKERS.md), контрактные тесты — [`docs/ISSUE_TRACKER_YANDEX_CONTRACT.md`](./docs/ISSUE_TRACKER_YANDEX_CONTRACT.md).
 
 ## React Query (серверный кэш)
 
@@ -172,6 +179,5 @@ REST остаётся единственным каналом записи; real
 ## См. также
 
 - Подсказки для CI и линтеров: [AGENTS.md](./AGENTS.md)
-- Единообразие слоёв (P1–P4): [docs/ARCHITECTURE_UNIFORMITY.md](./docs/ARCHITECTURE_UNIFORMITY.md)
 - UI-долг и shared components: [docs/REFACTORING_BACKLOG.md](./docs/REFACTORING_BACKLOG.md)
 - MobX, dnd-kit, `lib/`: раздел «Слои» в [AGENTS.md](./AGENTS.md)

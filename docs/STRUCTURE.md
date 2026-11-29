@@ -119,13 +119,21 @@ UI и `lib/` не импортируют из `@/app/api/**`; клиент хо�
 
 Новый домен в `features/` заводится, если это самостоятельная бизнес-сущность или код переиспользуется на нескольких страницах.
 
+### 5. Именование папок
+
+| Что | Стиль | Примеры |
+|-----|-------|---------|
+| Домен или поддомен в `features/` | kebab-case | `context-menu`, `sprint-metrics`, `task-arrows`, `feature-lanes` |
+| Папка одного компонента (совпадает с именем компонента) | PascalCase | `TaskCard`, `TaskBar`, `SprintPlanner`, `DaysHeader` |
+| Технические папки и короткие группы внутри модуля | lowercase | `components`, `hooks`, `utils`, `board`, `kanban`, `mobx` |
+| Папка хука или модуля с частями | camelCase по имени модуля | `features/swimlane/hooks/useDragAndDrop/`, `features/task/utils/autoAssignTasks/` |
+| Домены в `lib/` | camelCase или одно слово | `sprintGoals`, `agentSessions`, `retro`; исключение — `planner-timeline` |
+
+Старые папки массово не переименовываем.
+
 ## ✅ Проверки
 
-Перед сдачей задачи (см. [AGENTS.md](../AGENTS.md)):
-
-```bash
-pnpm typecheck && pnpm lint && pnpm test && pnpm lint:unused
-```
+Перед сдачей задачи — полный список в [AGENTS.md](../AGENTS.md#перед-тем-как-считать-задачу-сделанной).
 
 ---
 

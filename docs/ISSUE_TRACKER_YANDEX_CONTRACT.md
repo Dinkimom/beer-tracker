@@ -4,7 +4,7 @@
 
 UI по-прежнему ходит только в `/api/*`. Внешний трекер спрятан за `IssueTrackerProviderClient`. Типы провайдера содержат много `unknown` / `Record<string, unknown>` — **замок это Vitest-фикстуры**, не TypeScript и не markdown.
 
-Связанный план переноса routes: [ISSUE_TRACKER_PROVIDER_MIGRATION.md](./ISSUE_TRACKER_PROVIDER_MIGRATION.md).
+Слой провайдеров в коде: [ARCHITECTURE.md](../ARCHITECTURE.md#провайдеры-трекера-libissuetrackerprovider-и-легаси-libtrackerapi).
 
 ## Три контракта
 

@@ -2,7 +2,7 @@
 
 PostgreSQL 16 (`postgres:16-alpine` в `docker-compose.yml`). Как схема попадает в БД, как обновлять живую БД, какие таблицы за что отвечают.
 
-Связанные документы: [COMMERCIAL_DB_CONTRACT.md](./COMMERCIAL_DB_CONTRACT.md) (каталог staff/teams, права, `DB_CONTRACT_MODE`), [SYNC.md](./SYNC.md) (таблицы синхронизации), [INSTALL.md](./INSTALL.md).
+Связанные документы: [SYNC.md](./SYNC.md) (таблицы синхронизации), [INSTALL.md](./INSTALL.md).
 
 ## Как применяется схема
 
@@ -23,7 +23,7 @@ PostgreSQL 16 (`postgres:16-alpine` в `docker-compose.yml`). Как схема 
 
 Sync-worker миграции не запускает. На пустой БД он падает на первом запросе и перезапускается (`restart: unless-stopped`), пока app не создаст схему.
 
-Роль приложения должна иметь право DDL в схеме (создавать таблицы, менять свои). Если прод-роль без DDL, задайте `DB_MIGRATIONS_AUTO=false` и запускайте `pnpm db:migrate` под ролью-владельцем при каждом обновлении. Подробнее про права — [COMMERCIAL_DB_CONTRACT.md](./COMMERCIAL_DB_CONTRACT.md).
+Какие права нужны роли приложения — [Права роли БД](#права-роли-бд).
 
 ### Baseline `0001_baseline.sql`
 
@@ -64,6 +64,8 @@ Sync-worker миграции не запускает. На пустой БД о�
 | `cleanup-task-task-planner-links.sql` | удаляет связи задача↔задача из `beer_tracker.task_links` | да |
 | `drop-issue-links.sql` | `DROP TABLE beer_tracker.issue_links` (таблица удалённой фичи) | да |
 
+`add-staff-teams.sql` нужен, только если в той же БД ещё стоят `overseer.teams` и `public.registry_employees`: он один раз копирует каталог в самую старую организацию. Id команд берутся из `overseer.teams.uid`, id сотрудников — из `registry_employees.uuid`, чтобы совпасть с уже выданными сессиями и `admins.staff_uid`.
+
 Остальные прежние `database/*.sql` и `database/init.sql` удалены 2026-10-25: их схему покрывает baseline. История — в git.
 
 ## Схема и тенанты
@@ -73,6 +75,25 @@ Sync-worker миграции не запускает. На пустой БД о�
 - Таблицы вне `BEER_TRACKER_TABLES` идут без схемы и резолвятся через `search_path` соединения: `features`, `feature_*`, `document_types`, `document_versions`, `story_*`, `sprint_metrics`. Пул (`lib/db.ts`) `search_path` не задаёт.
 - Мультиарендность: почти все таблицы планера несут `organization_id → organizations(id) ON DELETE CASCADE`. Без `organization_id`: `features`, `feature_*`, `document_*`, `story_*` и `board_availability_events` (ключ — `board_id`), а также `admins` и `system_roles` (глобальные).
 - Подключение: `POSTGRES_HOST` / `POSTGRES_PORT` / `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` или `PG*`. Пул: `DB_POOL_MAX` (потолок 20), `DB_POOL_MIN`, `DB_POOL_TIMEOUT`; `statement_timeout` 10 с.
+
+## Права роли БД
+
+- Обычная работа: `USAGE` на схему `BEER_TRACKER_SCHEMA`, `SELECT, INSERT, UPDATE, DELETE` на её таблицы, `USAGE, SELECT` на sequence. Запросы приложения DDL не делают.
+- Миграции при старте (`DB_MIGRATIONS_AUTO`, по умолчанию включено): право `CREATE` в схеме и владение её таблицами — `ALTER TABLE` в PostgreSQL требует владельца.
+- Если роли приложения DDL не дают: `DB_MIGRATIONS_AUTO=false` и `pnpm db:migrate` под ролью-владельцем перед стартом каждой новой версии.
+
+## Каталог команд и сотрудников
+
+Команды и сотрудников Beer Tracker хранит у себя: `teams`, `staff`, `team_members`. Состав правится в админке.
+
+- `teams` — очередь (`tracker_queue_key`) и доска (`tracker_board_id`) подключённого трекера.
+- `staff` — человек в организации: `email`, `tracker_user_id` (uid Яндекса или Jira `accountId`), `display_name`, `avatar_url`. На доску и вход влияют email и `tracker_user_id`.
+- `team_members` — состав команды, `role_slug` из каталога ролей.
+- `admins.staff_uid` — `staff.id`, доступ в админку.
+
+Внешние `overseer.*` и `public.registry_employees` — не источник команд и входа. Если они ещё стоят в БД, это архив или источник разового копирования (`add-staff-teams.sql`).
+
+`DB_CONTRACT_MODE=compatibility` на каталог не влияет. Он включает только проверку на старте (`lib/dbContractPreflight.ts`): есть ли схемы `overseer` / `public`, таблицы `overseer.teams`, `staff_teams`, `staff_roles`, `roles`, `public.registry_employees`, их ключевые колонки и права на чтение. При `DB_CONTRACT_PREFLIGHT_STRICT=true` несоответствие роняет старт, иначе пишется предупреждение. Отчёт — `GET /api/internal/db-contract/status` с `SYNC_CRON_SECRET`.
 
 ## Таблицы по доменам
 

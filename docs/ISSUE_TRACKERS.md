@@ -135,4 +135,4 @@ URL API в настройках организации: `https://jira.example.co
 3. **Пользователь** — `/auth-setup` или `/register` (ветки A и B: OAuth; у B вкладка токена в настройках скрыта, у A там кнопка переподключения Яндекс ID). Для Jira on-prem — также вкладка трекера в настройках.
 
 Поля env: [`env.example`](../env.example).  
-Инженерия адаптеров / контракты Yandex: [ISSUE_TRACKER_PROVIDER_MIGRATION.md](./ISSUE_TRACKER_PROVIDER_MIGRATION.md), [ISSUE_TRACKER_YANDEX_CONTRACT.md](./ISSUE_TRACKER_YANDEX_CONTRACT.md).
+Слой провайдеров в коде — [ARCHITECTURE.md](../ARCHITECTURE.md#провайдеры-трекера-libissuetrackerprovider-и-легаси-libtrackerapi), контрактные тесты — [ISSUE_TRACKER_YANDEX_CONTRACT.md](./ISSUE_TRACKER_YANDEX_CONTRACT.md).

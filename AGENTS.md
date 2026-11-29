@@ -74,7 +74,7 @@ UI планера можно проверять на **`/demo/planner`**, без
 
 ## Дизайн-система и общие компоненты
 
-- Перед добавлением нового атома UI: поиск в [`components/`](./components/) и в [аудите дублей](./docs/SHARED_COMPONENTS_AUDIT.md); по возможности расширять существующий примитив.
+- Перед добавлением нового атома UI: поиск в [`components/`](./components/) и в [каталоге общих компонентов](./docs/SHARED_COMPONENTS.md); по возможности расширять существующий примитив.
 - Семантические CSS-токены (бордеры шапки, muted-текст, тосты): [`app/globals.css`](./app/globals.css) (`--ds-*`, `--toast-*`).
 - Сториз — для общих примитивов (`components/*.stories.tsx`, запуск `pnpm storybook`): новый или изменённый примитив в `components/` получает или обновляет историю в том же коммите — все его состояния (длинное содержимое, ошибка, disabled, варианты). Сторибук — место промежуточной отладки состояний; экраны и окна фич в него не выносить (завязаны на сторы и данные трекера), их финальная проверка — в приложении на `/demo/planner`.
 - Модальное окно — только через [`components/Modal.tsx`](./components/Modal.tsx); подтверждение действия — `useConfirmDialog`. Свою оболочку с `fixed inset-0` не заводить. Меню или панель у точки клика либо у элемента без триггера — [`components/AnchoredPopover.tsx`](./components/AnchoredPopover.tsx).
@@ -84,7 +84,7 @@ UI планера можно проверять на **`/demo/planner`**, без
 
 Полная карта: **[ARCHITECTURE.md](./ARCHITECTURE.md)** — React Query (задачи спринта, доски), MobX (позиции, UI планера), списки с отложенной записью — `SyncedList` в модели доски (связи, заметки), паттерн «локальный список задач в планере + оптимистичные правки».
 
-**Клиент:** UI ходит в `/api/*` только через [`lib/api/*`](./lib/api/) (`getPlannerBeerTrackerApi`); DTO ответов — в `lib/api/types` / `lib/<domain>`, не в `app/api/**/route.ts`. Бэклог выравнивания: [`docs/ARCHITECTURE_UNIFORMITY.md`](./docs/ARCHITECTURE_UNIFORMITY.md).
+**Клиент:** UI ходит в `/api/*` только через [`lib/api/*`](./lib/api/) (`getPlannerBeerTrackerApi`); DTO ответов — в `lib/api/types` / `lib/<domain>`, не в `app/api/**/route.ts`.
 
 ## API routes и доступ к БД
 
