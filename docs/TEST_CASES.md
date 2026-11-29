@@ -224,7 +224,7 @@
 
 ### TC-141: Задачи без оценки в итогах
 - Контур: демо
-- Код: features/sprint/components/UnestimatedTasksCount.tsx, features/swimlane/components/DeveloperHeaderPoints.tsx, features/swimlane/components/DeveloperHeader.tsx, features/sprint/components/SprintPlanner/kanban/KanbanColumnHeader.tsx, features/burndown/components/BurndownChartMetricsPanel.tsx, features/sidebar/components/tabs/SprintScoreBlock.tsx
+- Код: features/sprint/components/UnestimatedTasksCount.tsx, features/swimlane/components/DeveloperHeaderPoints.tsx, features/swimlane/components/SwimlaneDeveloperHeader.tsx, features/sprint/components/SprintPlanner/kanban/KanbanColumnHeader.tsx, features/burndown/components/BurndownChartMetricsPanel.tsx, features/sidebar/components/tabs/SprintScoreBlock.tsx
 - Шаги: открыть демо на стресс-данных (`?fixture=stress`), где у части задач нет оценки; посмотреть колонку «Команда», вкладку сайдбара «Метрики», канбан и диаграмму сгорания.
 - Ожидаемо: у человека, все задачи которого без оценки, в шапке строки — «Без оценки: N», а не «?sp»; у остальных рядом с «сделано/всего» — тот же счётчик, если неоценённые есть; скор, колонки канбана и плитки диаграммы сгорания показывают, сколько задач не оценено.
 - Автотест: e2e/functional/unestimatedTasks.spec.ts

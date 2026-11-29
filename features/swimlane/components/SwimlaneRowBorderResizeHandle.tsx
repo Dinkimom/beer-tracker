@@ -4,12 +4,13 @@ import { RESIZE_HANDLE_TOOLTIP_DELAY_MS, TextTooltip } from '@/components/TextTo
 import { useI18n } from '@/contexts/LanguageContext';
 import { SWIMLANE_GROUP_HOVER_REVEAL_CLASS } from '@/features/swimlane/utils/swimlaneHoverMotion';
 
-interface SwimlaneRowBorderResizeHandleProps {
+/** Состояние и обработчики ручки — то, что отдаёт хук высоты строки. */
+export interface SwimlaneRowResizeHandleState {
   isBorderHovered: boolean;
   isResizing: boolean;
-  onMouseDown: (event: React.MouseEvent) => void;
-  onMouseEnter: () => void;
-  onMouseLeave: () => void;
+  handleBorderMouseEnter: () => void;
+  handleBorderMouseLeave: () => void;
+  handleResizeStart: (event: React.MouseEvent) => void;
 }
 
 export function resolveSwimlaneRowResizeHandleShellClass(isActive: boolean): string {
@@ -55,13 +56,8 @@ export function resolveSwimlaneRowResizeHighlightStripClass(
  * Ручка высоты строки на колонке исполнителя — тот же паттерн, что у сайдбара:
  * тонкая полоска по краю и компактный грип, а не карточка на таймлайне.
  */
-export function SwimlaneRowBorderResizeHandle({
-  isBorderHovered,
-  isResizing,
-  onMouseDown,
-  onMouseEnter,
-  onMouseLeave,
-}: SwimlaneRowBorderResizeHandleProps) {
+export function SwimlaneRowBorderResizeHandle({ rowResize }: { rowResize: SwimlaneRowResizeHandleState }) {
+  const { isBorderHovered, isResizing } = rowResize;
   const { t } = useI18n();
   const label = t('sprintPlanner.swimlane.resizeRowHeight');
   const isActive = isResizing || isBorderHovered;
@@ -78,9 +74,9 @@ export function SwimlaneRowBorderResizeHandle({
         data-swimlane-row-border-resize
         role="separator"
         tabIndex={-1}
-        onMouseDown={onMouseDown}
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}
+        onMouseDown={rowResize.handleResizeStart}
+        onMouseEnter={rowResize.handleBorderMouseEnter}
+        onMouseLeave={rowResize.handleBorderMouseLeave}
       >
         <div className={resolveSwimlaneRowResizeHighlightStripClass(isResizing, isBorderHovered)} />
         <div className="pointer-events-none absolute bottom-0.5 left-1/2 flex -translate-x-1/2 flex-row gap-0.5">

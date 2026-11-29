@@ -1,5 +1,7 @@
 'use client';
 
+import type { SwimlanePointTotals } from '@/features/swimlane/hooks/useSwimlaneLayoutHelpers';
+
 import { Fragment } from 'react';
 
 import { TextTooltip } from '@/components/TextTooltip';
@@ -7,19 +9,12 @@ import { useI18n } from '@/contexts/LanguageContext';
 import { UnestimatedTasksCount } from '@/features/sprint/components/UnestimatedTasksCount';
 import { formatPointsForDisplay, roundPointsForDisplay } from '@/lib/pointsUtils';
 
-export interface DeveloperHeaderVelocityReadout {
+interface DeveloperHeaderVelocityReadout {
   points: number;
   sprintCount: number;
   unit: 'sp' | 'tp';
 }
 
-interface DeveloperHeaderPointsProps {
-  showProgress: boolean;
-  showSP: boolean;
-  showTP: boolean;
-  spContent: string;
-  tpContent: string;
-}
 
 export function resolveDeveloperHeaderPointsVisibility(
   role: 'developer' | 'other' | 'tester' | undefined,
@@ -129,34 +124,59 @@ function renderVelocityLine(
   );
 }
 
+/** Строка итогов в шапке дорожки: сделано/всего по SP и TP, неоценённые, средний велосити. */
 export function DeveloperHeaderPoints({
-  hasPoints,
-  showProgress,
-  showSP,
-  showTP,
-  spContent,
-  tpContent,
-  unestimated,
+  points,
+  role,
+  showBothPointKinds,
   velocity,
-}: DeveloperHeaderPointsProps & {
-  hasPoints: boolean;
-  /** Задачи без оценки; `onlyUnestimated` — оценённого объёма нет, вместо «0/0» только счётчик. */
-  unestimated: { count: number; onlyUnestimated: boolean };
-  velocity?: DeveloperHeaderVelocityReadout | null;
+}: {
+  /** Итоги строки: объём, сделано, неоценённые; режим отдельных QA-задач — только SP. */
+  points: SwimlanePointTotals;
+  /** Разработчику показываем SP, тестировщику — TP. */
+  role?: 'developer' | 'other' | 'tester';
+  /** Строка фичи: сразу SP и TP. */
+  showBothPointKinds: boolean;
+  /** Средний велосити за последние закрытые спринты. */
+  velocity: DeveloperHeaderVelocityReadout | null;
 }) {
   const { t } = useI18n();
-  const showPoints = !(unestimated.count > 0 && unestimated.onlyUnestimated);
+  const showProgress = true;
+  const { hasPoints, showSP, showTP } = resolveDeveloperHeaderPointsVisibility(
+    role,
+    points.totalSP,
+    points.totalTP,
+    showBothPointKinds,
+    points.hasVolumeTasks,
+    points.hideTestPoints
+  );
+  const { spContent, tpContent } = formatDeveloperHeaderPointsContent(
+    showProgress,
+    points.completedSP,
+    points.totalSP,
+    points.percentSP,
+    points.completedTP,
+    points.totalTP,
+    points.percentTP,
+    showSP && showTP
+  );
+  // Неоценённые — того вида очков, что показан (строка фичи с SP и TP — по SP).
+  const unestimatedCount = showSP ? points.unestimatedSP : points.unestimatedTP;
+  const shownTotal = showSP ? points.totalSP : points.totalTP;
+  // Оценённого объёма нет — вместо «0/0» только счётчик неоценённых.
+  const onlyUnestimated = !(showSP && showTP) && roundPointsForDisplay(shownTotal) <= 0;
+  const showPoints = !(unestimatedCount > 0 && onlyUnestimated);
   const parts = [
     showPoints && showSP ? { content: spContent, kind: 'sp' as const } : null,
     showPoints && showTP ? { content: tpContent, kind: 'tp' as const } : null,
-    unestimated.count > 0 ? { content: '', kind: 'unestimated' as const } : null,
+    unestimatedCount > 0 ? { content: '', kind: 'unestimated' as const } : null,
   ].filter((part) => part != null);
   const sprintLine = hasPoints
     ? parts.map((part, index) => (
         <Fragment key={part.kind}>
           {index > 0 ? <span aria-hidden> · </span> : null}
           {part.kind === 'unestimated' ? (
-            <UnestimatedTasksCount count={unestimated.count} />
+            <UnestimatedTasksCount count={unestimatedCount} />
           ) : (
             <TextTooltip content={t(developerHeaderPointTitleKey(showProgress, part.kind))}>
               <span>{part.content}</span>

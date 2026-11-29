@@ -167,7 +167,7 @@
 
 **Компоненты:**
 - `DevelopersManagement` — управление участниками в сайдбаре
-- `DeveloperHeader` — заголовок дорожки
+- `SwimlaneDeveloperHeader` — заголовок дорожки
 
 ### 12. Выбор доски
 
