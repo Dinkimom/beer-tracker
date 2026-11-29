@@ -72,13 +72,15 @@ export const BurndownChart = observer(function BurndownChart({
   const tooltipContextValue = useMemo(
     () => ({
       changelogTypeLabels,
+      clearPinned,
       locale,
       pinnedMetricType,
       pinnedPoint,
+      pinnedPosition,
       t,
       theme,
     }),
-    [changelogTypeLabels, locale, pinnedMetricType, pinnedPoint, t, theme]
+    [changelogTypeLabels, clearPinned, locale, pinnedMetricType, pinnedPoint, pinnedPosition, t, theme]
   );
 
   const selectedSprint = useMemo(() => {
@@ -155,17 +157,10 @@ export const BurndownChart = observer(function BurndownChart({
     content = (
       <BurndownChartTooltipContext.Provider value={tooltipContextValue}>
         <BurndownChartLoadedBody
-          changelogTypeLabels={changelogTypeLabels}
           chartData={chartData}
-          clearPinned={clearPinned}
-          handlePointClick={handlePointClick}
           hideTpInBurndown={hideTpInBurndown}
-          locale={locale}
           metrics={tileMetrics}
-          pinnedMetricType={pinnedMetricType}
-          pinnedPoint={pinnedPoint}
-          pinnedPosition={pinnedPosition}
-          theme={theme}
+          onPointClick={handlePointClick}
         />
       </BurndownChartTooltipContext.Provider>
     );

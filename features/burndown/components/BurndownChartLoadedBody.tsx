@@ -9,39 +9,24 @@ import { BurndownAreaChart } from './BurndownAreaChart';
 import { BurndownChartMetricsPanel } from './BurndownChartMetricsPanel';
 import { BurndownChartPinnedTooltipOverlay } from './BurndownChartPinnedTooltipOverlay';
 import { BurndownChartSeriesLegend } from './BurndownChartSeriesLegend';
+import { useBurndownChartTooltipContext } from './burndownChartTooltipContext';
 
 interface BurndownChartLoadedBodyProps {
-  changelogTypeLabels: Record<string, string>;
   chartData: BurndownChartDataPoint[];
   hideTpInBurndown: boolean;
-  locale: string;
   metrics: BurndownTileMetrics;
-  pinnedMetricType: 'SP' | 'TP';
-  pinnedPoint: BurndownChartDataPoint | null;
-  pinnedPosition: { x: number; y: number } | null;
-  theme: 'dark' | 'light';
-  clearPinned: () => void;
-  handlePointClick: (
-    payload: BurndownChartDataPoint,
-    metricType: 'SP' | 'TP',
-    event: React.MouseEvent
-  ) => void;
+  onPointClick: (payload: BurndownChartDataPoint, metricType: 'SP' | 'TP', event: React.MouseEvent) => void;
 }
 
+/** Загруженная диаграмма: плитки, легенда и графики SP и TP. Тему и закреплённую точку графики берут из контекста тултипов. */
 export function BurndownChartLoadedBody({
-  changelogTypeLabels,
   chartData,
-  clearPinned,
-  handlePointClick,
   hideTpInBurndown,
-  locale,
   metrics,
-  pinnedMetricType,
-  pinnedPoint,
-  pinnedPosition,
-  theme,
+  onPointClick,
 }: BurndownChartLoadedBodyProps) {
   const { t } = useI18n();
+  const { pinnedMetricType, pinnedPoint, theme } = useBurndownChartTooltipContext();
 
   return (
     <>
@@ -49,17 +34,7 @@ export function BurndownChartLoadedBody({
       <BurndownChartSeriesLegend hideTpInBurndown={hideTpInBurndown} />
 
       <div className="relative flex flex-1 flex-col gap-3">
-        {pinnedPoint && pinnedPosition ? (
-          <BurndownChartPinnedTooltipOverlay
-            changelogTypeLabels={changelogTypeLabels}
-            clearPinned={clearPinned}
-            locale={locale}
-            pinnedMetricType={pinnedMetricType}
-            pinnedPoint={pinnedPoint}
-            pinnedPosition={pinnedPosition}
-            theme={theme}
-          />
-        ) : null}
+        <BurndownChartPinnedTooltipOverlay />
         <BurndownAreaChart
           chartData={chartData}
           idealSeriesName={t('burndown.chart.idealLine')}
@@ -68,7 +43,7 @@ export function BurndownChartLoadedBody({
           theme={theme}
           title={t('burndown.metrics.storyPointsTitle')}
           type="SP"
-          onPointClick={handlePointClick}
+          onPointClick={onPointClick}
         />
         {!hideTpInBurndown && (
           <BurndownAreaChart
@@ -79,7 +54,7 @@ export function BurndownChartLoadedBody({
             theme={theme}
             title={t('burndown.metrics.testPointsTitle')}
             type="TP"
-            onPointClick={handlePointClick}
+            onPointClick={onPointClick}
           />
         )}
       </div>

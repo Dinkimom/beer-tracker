@@ -1,34 +1,20 @@
 'use client';
 
-import type { BurndownChartDataPoint } from './BurndownAreaChart';
-
 import { createPortal } from 'react-dom';
 
 import { Button } from '@/components/Button';
 import { useI18n } from '@/contexts/LanguageContext';
 
 import { BurndownChartCustomTooltip } from './BurndownChartCustomTooltip';
+import { useBurndownChartTooltipContext } from './burndownChartTooltipContext';
 
-export function BurndownChartPinnedTooltipOverlay({
-  changelogTypeLabels,
-  clearPinned,
-  locale,
-  pinnedMetricType,
-  pinnedPoint,
-  pinnedPosition,
-  theme,
-}: {
-  changelogTypeLabels: Record<string, string>;
-  clearPinned: () => void;
-  locale: string;
-  pinnedMetricType: 'SP' | 'TP';
-  pinnedPoint: BurndownChartDataPoint;
-  pinnedPosition: { x: number; y: number };
-  theme: 'dark' | 'light';
-}) {
+/** Тултип закреплённой точки: стоит у места клика, закрывается кликом мимо. Всё берёт из контекста тултипов. */
+export function BurndownChartPinnedTooltipOverlay() {
   const { t } = useI18n();
+  const { changelogTypeLabels, clearPinned, locale, pinnedMetricType, pinnedPoint, pinnedPosition, theme } =
+    useBurndownChartTooltipContext();
 
-  if (typeof document === 'undefined') {
+  if (!pinnedPoint || !pinnedPosition || typeof document === 'undefined') {
     return null;
   }
 

@@ -467,10 +467,10 @@
 
 ### TC-072: Тултип дня
 - Контур: демо
-- Код: features/burndown/components/BurndownChartPinnedTooltipOverlay.tsx, features/burndown/components/BurndownChartCustomTooltip.tsx
-- Шаги: навести на точку графика, кликнуть.
-- Ожидаемо: тултип с метриками дня и ченжлогом закрепляется; закрывается кнопкой «Закрыть тултип».
-- Автотест: нет — очередь автоматизации
+- Код: features/burndown/components/BurndownChartPinnedTooltipOverlay.tsx, features/burndown/components/BurndownChartCustomTooltip.tsx, features/burndown/components/burndownChartTooltipContext.tsx, features/burndown/components/BurndownChartLoadedBody.tsx
+- Шаги: навести на точку графика, кликнуть; кликнуть мимо тултипа.
+- Ожидаемо: тултип с метриками дня и ченжлогом закрепляется у места клика; клик мимо (кнопка «Закрыть тултип» на весь экран) его закрывает.
+- Автотест: e2e/functional/burndownTooltip.spec.ts
 
 ## 8. Ретро
 
