@@ -13,7 +13,6 @@ import {
   buildSwimlaneTaskLayerSpanById,
   buildSwimlaneTaskVerticalLayoutById,
   calculateBaselines,
-  distributeBaselinesToLayers,
   placeSwimlaneLayerItems,
   swimlaneLayerMapFromPlaced,
 } from '@/features/swimlane/utils/layerUtils';
@@ -270,9 +269,7 @@ export function useSwimlaneLayout({
     previews: positionsStore.planPatchPreviews.values(),
     taskLayerMap,
   });
-  const baselineLayerMap = distributeBaselinesToLayers(packingBaselines);
   const layoutInputBase = {
-    baselineLayerMap,
     showParent: reserveEyebrow,
     taskLayerMap,
     taskLayerSpanById,
@@ -297,13 +294,9 @@ export function useSwimlaneLayout({
     extraPreviewSpanLayers > contentLayout.contentMaxTaskLayers;
 
   const {
-    baseHeight,
-    baselineLayerHeight,
     contentMaxTaskLayers,
-    hasBaselineOverlaps,
     hasTaskOverlaps,
     layerHeight,
-    maxBaselineLayers,
     maxTaskLayers,
     taskBandTotalHeight,
     taskBandVisualHeight,
@@ -321,20 +314,14 @@ export function useSwimlaneLayout({
     stickyNoteCardRowById,
     points,
     currentCell,
-    baselines,
     taskLayerMap,
-    baselineLayerMap,
     contentMaxTaskLayers,
     maxTaskLayers,
-    maxBaselineLayers,
-    hasBaselineOverlaps,
     hasTaskOverlaps,
-    baseHeight,
     layerHeight,
     totalHeight,
     taskBandTotalHeight,
     taskBandVisualHeight,
-    baselineLayerHeight,
     baselineLayoutMode,
     autoArrange,
     computeAutoLayerItems,

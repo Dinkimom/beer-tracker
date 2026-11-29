@@ -4,7 +4,6 @@ import type { Task, TaskPosition } from '@/types';
 
 import { getPartsPerDay } from '@/constants';
 import {
-  distributeIntervalsToLayers,
   findSpannedLayerForItem,
   placeSpannedLayerItems,
   swimlaneLayerItemsConflict,
@@ -396,29 +395,5 @@ export function calculateBaselines(
   });
 
   return baselines;
-}
-
-/**
- * Распределяет бейзлайны по слоям
- */
-export function distributeBaselinesToLayers(
-  baselines: Array<{ end: number, start: number; taskId: string; }>
-): Map<string, number> {
-  const intervals = baselines.map((baseline) => ({
-    id: baseline.taskId,
-    start: baseline.start,
-    end: baseline.end,
-  }));
-
-  const layers = distributeIntervalsToLayers(intervals);
-  const layerMap = new Map<string, number>();
-
-  layers.forEach((layer, layerIndex) => {
-    layer.forEach(({ id }) => {
-      layerMap.set(id, layerIndex);
-    });
-  });
-
-  return layerMap;
 }
 

@@ -255,7 +255,6 @@ describe('computeSwimlanePointTotals', () => {
 describe('computeSwimlaneLayoutDimensions', () => {
   it('uses the default row height without extra bottom padding', () => {
     const layout = computeSwimlaneLayoutDimensions({
-      baselineLayerMap: new Map(),
       showParent: false,
       taskLayerMap: new Map([['QUEUE-1', 0]]),
     });
@@ -269,7 +268,6 @@ describe('computeSwimlaneLayoutDimensions', () => {
 
   it('grows the row to two card heights for a two-slot photo without stacking', () => {
     const layout = computeSwimlaneLayoutDimensions({
-      baselineLayerMap: new Map(),
       showParent: false,
       taskLayerMap: new Map([['local-image:1', 0]]),
       taskLayerSpanById: new Map([['local-image:1', 2]]),
@@ -287,7 +285,6 @@ describe('computeSwimlaneLayoutDimensions', () => {
 
   it('grows the row to two card heights for a two-row sticky note without stacking', () => {
     const layout = computeSwimlaneLayoutDimensions({
-      baselineLayerMap: new Map(),
       showParent: false,
       taskLayerMap: new Map([['comment:1', 0]]),
       taskVerticalLayoutById: new Map([['comment:1', { layerShiftUp: 0, span: 2 }]]),
@@ -305,7 +302,6 @@ describe('computeSwimlaneLayoutDimensions', () => {
 
   it('grows the row to two card heights for a photo with local vertical override', () => {
     const layout = computeSwimlaneLayoutDimensions({
-      baselineLayerMap: new Map(),
       showParent: false,
       taskLayerMap: new Map([['local-image:1', 0]]),
       taskVerticalLayoutById: new Map([['local-image:1', { layerShiftUp: 0, span: 2 }]]),
@@ -323,7 +319,6 @@ describe('computeSwimlaneLayoutDimensions', () => {
 
   it('grows the row to three card heights for a three-slot photo without stacking', () => {
     const layout = computeSwimlaneLayoutDimensions({
-      baselineLayerMap: new Map(),
       showParent: false,
       taskLayerMap: new Map([['local-image:1', 0]]),
       taskLayerSpanById: new Map([['local-image:1', 3]]),
@@ -341,7 +336,6 @@ describe('computeSwimlaneLayoutDimensions', () => {
 
   it('includes photo span and stacked cards in the row height', () => {
     const layout = computeSwimlaneLayoutDimensions({
-      baselineLayerMap: new Map(),
       showParent: false,
       taskLayerMap: new Map([
         ['QUEUE-1', 0],
@@ -365,7 +359,6 @@ describe('computeSwimlaneLayoutDimensions', () => {
 
   it('grows a single-row lane like a photo when hover needs two card rows', () => {
     const layout = computeSwimlaneLayoutDimensions({
-      baselineLayerMap: new Map(),
       previewSpanLayers: 2,
       showParent: false,
       taskLayerMap: new Map([['QUEUE-1', 0]]),
@@ -380,7 +373,6 @@ describe('computeSwimlaneLayoutDimensions', () => {
 
   it('uses stacked height when hover plus starts below a two-row photo lane', () => {
     const layout = computeSwimlaneLayoutDimensions({
-      baselineLayerMap: new Map(),
       minTaskLayers: 3,
       showParent: false,
       taskLayerMap: new Map([['local-image:1', 0]]),
@@ -395,7 +387,6 @@ describe('computeSwimlaneLayoutDimensions', () => {
 
   it('grows the row when the user reserved extra empty task layers', () => {
     const layout = computeSwimlaneLayoutDimensions({
-      baselineLayerMap: new Map(),
       minTaskLayers: 3,
       showParent: false,
       taskLayerMap: new Map([['QUEUE-1', 0]]),
@@ -409,12 +400,10 @@ describe('computeSwimlaneLayoutDimensions', () => {
 
   it('keeps the first-layer card height when a second layer is added', () => {
     const single = computeSwimlaneLayoutDimensions({
-      baselineLayerMap: new Map(),
       showParent: false,
       taskLayerMap: new Map([['QUEUE-1', 0]]),
     });
     const stacked = computeSwimlaneLayoutDimensions({
-      baselineLayerMap: new Map(),
       showParent: false,
       taskLayerMap: new Map([
         ['QUEUE-1', 0],

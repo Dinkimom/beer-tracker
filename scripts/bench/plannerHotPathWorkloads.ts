@@ -12,7 +12,6 @@ import {
 import {
   buildSwimlaneTaskLayerSpanById,
   calculateBaselines,
-  distributeBaselinesToLayers,
   placeSwimlaneLayerItems,
   swimlaneLayerMapFromPlaced,
 } from '@/features/swimlane/utils/layerUtils';
@@ -56,10 +55,8 @@ export function recomputeSwimlaneLayouts(sprint: PlannerHotPathSprint): number {
     const taskLayerSpanById = buildSwimlaneTaskLayerSpanById(positionedTasks);
     const placedLayerItems = placeSwimlaneLayerItems(positionedTasks, baselines);
     const taskLayerMap = swimlaneLayerMapFromPlaced(placedLayerItems);
-    const baselineLayerMap = distributeBaselinesToLayers(baselines);
     fingerprint += placedLayerItems.length;
     fingerprint += computeSwimlaneLayoutDimensions({
-      baselineLayerMap,
       showParent: false,
       taskLayerMap,
       taskLayerSpanById,

@@ -260,7 +260,6 @@ export function computeSwimlanePointTotals(
 }
 
 export function computeSwimlaneLayoutDimensions(input: {
-  baselineLayerMap: Map<string, number>;
   minTaskLayers?: number;
   /** Доп. слои как у фото/диаграммы (без stacked-зазора), например hover «+» 2×2. */
   previewSpanLayers?: number;
@@ -269,13 +268,9 @@ export function computeSwimlaneLayoutDimensions(input: {
   taskLayerSpanById?: Map<string, number>;
   taskVerticalLayoutById?: Map<string, { layerShiftUp: number; span: number }>;
 }): {
-  baseHeight: number;
-  baselineLayerHeight: number;
   contentMaxTaskLayers: number;
-  hasBaselineOverlaps: boolean;
   hasTaskOverlaps: boolean;
   layerHeight: number;
-  maxBaselineLayers: number;
   maxTaskLayers: number;
   taskBandTotalHeight: number;
   taskBandVisualHeight: number;
@@ -299,12 +294,9 @@ export function computeSwimlaneLayoutDimensions(input: {
     input.previewSpanLayers ?? 1
   );
   const userReservedExtraLayers = (input.minTaskLayers ?? 1) > contentMaxTaskLayers;
-  const maxBaselineLayers = Math.max(...Array.from(input.baselineLayerMap.values()), -1) + 1 || 0;
-  const hasBaselineOverlaps = maxBaselineLayers > 1;
   const singleRowHeight = input.showParent ? 97 : 82;
   const oneCardHeightPx = resolveSwimlaneOneCardHeightPx(input.showParent);
   const layerHeight = hasTaskOverlaps ? oneCardHeightPx : singleRowHeight;
-  const baseHeight = layerHeight;
   const stackedBandHeight = resolveSwimlaneStackedTaskBandHeightPx(maxTaskLayers, oneCardHeightPx);
   const taskBandTotalHeight = hasTaskOverlaps ? stackedBandHeight : singleRowHeight;
   const photoRowHeight =
@@ -315,17 +307,11 @@ export function computeSwimlaneLayoutDimensions(input: {
     userReservedExtraLayers && !hasTaskOverlaps ? stackedBandHeight : 0;
   const taskBandVisualHeight = Math.max(taskBandTotalHeight, photoRowHeight, reservedRowHeight);
   const totalHeight = taskBandVisualHeight;
-  const baselineLayerHeight =
-    hasBaselineOverlaps && maxBaselineLayers > 0 ? totalHeight / maxBaselineLayers : totalHeight;
 
   return {
-    baseHeight,
-    baselineLayerHeight,
     contentMaxTaskLayers,
-    hasBaselineOverlaps,
     hasTaskOverlaps,
     layerHeight,
-    maxBaselineLayers,
     maxTaskLayers,
     taskBandTotalHeight,
     taskBandVisualHeight,

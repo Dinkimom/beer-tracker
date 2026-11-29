@@ -94,12 +94,6 @@ export function swimlaneLayerItemsConflict(
   return false;
 }
 
-interface LayerInterval {
-  end: number;
-  id: string;
-  start: number;
-}
-
 interface Interval {
   end: number;
   start: number;
@@ -107,26 +101,6 @@ interface Interval {
 
 function intersects(a: Interval, b: Interval): boolean {
   return a.start < b.end && a.end > b.start;
-}
-
-function findOpenLayerIndex<T>(
-  item: T,
-  layers: T[][],
-  hasConflict: (item: T, other: T) => boolean
-): number {
-  return layers.findIndex((layer) => !layer.some((other) => hasConflict(item, other)));
-}
-
-function placeItemInLayers<T>(
-  item: T,
-  layers: T[][],
-  hasConflict: (item: T, other: T) => boolean
-): T[][] {
-  const layerIndex = findOpenLayerIndex(item, layers, hasConflict);
-  if (layerIndex < 0) {
-    return [...layers, [item]];
-  }
-  return layers.map((layer, index) => (index === layerIndex ? [...layer, item] : layer));
 }
 
 function verticalLayerRangesOverlap(
@@ -199,17 +173,4 @@ export function placeSpannedLayerItems<T extends { layerShiftUp?: number; span: 
     placed.push(findSpannedLayerForItem(item, placed, hasTimeConflict));
   }
   return placed;
-}
-
-export function distributeIntervalsToLayers(
-  intervals: LayerInterval[]
-): LayerInterval[][] {
-  return intervals.reduce<LayerInterval[][]>((layers, interval) => {
-    return placeItemInLayers(interval, layers, (item, other) =>
-      intersects(
-        { start: item.start, end: item.end },
-        { start: other.start, end: other.end }
-      )
-    );
-  }, []);
 }
