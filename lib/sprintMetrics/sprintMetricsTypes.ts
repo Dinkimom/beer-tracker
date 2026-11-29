@@ -5,7 +5,7 @@
 import type { RetroQueueStage } from '@/lib/retro/retroFacts';
 
 /** Версия формулы фактов. При изменении расчёта поднять — сохранённые спринты пересчитаются. */
-export const SPRINT_METRICS_FORMULA_VERSION = 1;
+export const SPRINT_METRICS_FORMULA_VERSION = 2;
 
 export type SprintWorkCategory = 'bug' | 'feature' | 'other' | 'tech';
 
@@ -24,6 +24,8 @@ export interface SprintIssueFact {
   declined: boolean;
   /** Закрыта в окне спринта и к его концу числится в спринте. */
   done: boolean;
+  /** Когда закрыта: доля длительности спринта (0–1); null — не закрыта или закрытия нет в истории. */
+  doneShare: number | null;
   dwell: Partial<Record<RetroQueueStage, number>>;
   key: string;
   /** Сняли со спринта по ходу (не перенос и не закрытие). */

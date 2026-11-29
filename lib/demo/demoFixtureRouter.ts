@@ -4,7 +4,8 @@ import type { InternalAxiosRequestConfig } from 'axios';
 
 import { randomUuid } from '@/lib/randomUuid';
 import { defaultRetroColumnTemplate } from '@/lib/retro/retroBoard';
-import { sprintScoreGoalsMark } from '@/lib/sprints/sprintScoreHelpers';
+import { DEFAULT_METRICS_QUARTERS } from '@/lib/sprintMetrics/aggregateSprintMetrics';
+import { buildSprintBeerScoreResponse } from '@/lib/sprintMetrics/beerScore';
 
 import { buildDemoBurndownPayload } from './demoFixtureBurndown';
 import { demoSprintHistory } from './demoFixtureHistory';
@@ -308,26 +309,18 @@ function handleFeatureLanes(path: string, method: string, body: unknown): DemoFi
 }
 
 /**
- * Скор демо: SP и TP — из сида, цели — из целей спринта демо (delivery и discovery), как сервер берёт их
- * из `sprint_goals`. Иначе счётчик целей не сходился с вкладкой «Спринт» и не менялся от отметок.
+ * Скор демо считается той же формулой, что на сервере: факты — из демо-истории метрик, цели — из целей
+ * спринта демо (delivery и discovery), поэтому счётчик сходится с вкладкой «Спринт» и меняется от отметок.
  */
 function demoScoreWithGoals(store: ReturnType<typeof getDemoFixtureStore>) {
   const goals = [...store.goals.delivery, ...store.goals.discovery];
-  const goalsTotal = goals.length;
-  const goalsDone = goals.filter((goal) => goal.checked).length;
-  const goalsPercent = goalsTotal > 0 ? Math.round((100 * goalsDone) / goalsTotal) : 0;
-  const markGoals = sprintScoreGoalsMark(goalsPercent);
-  return {
-    ...store.score,
-    rows: store.score.rows.map((row) => ({
-      ...row,
-      goals_done: goalsDone,
-      goals_percent: goalsPercent,
-      goals_total: goalsTotal,
-      mark: row.mark - row.mark_goals + markGoals,
-      mark_goals: markGoals,
-    })),
-  };
+  const metrics = buildDemoBoardSprintMetrics(DEFAULT_METRICS_QUARTERS);
+  const records = metrics.records.map((record) =>
+    record.sprintId === DEMO_SPRINT_ID
+      ? { ...record, goals: { done: goals.filter((goal) => goal.checked).length, total: goals.length } }
+      : record
+  );
+  return buildSprintBeerScoreResponse({ ...metrics, records }, DEMO_SPRINT_ID, true);
 }
 
 function handleSprintExtras(path: string, method: string): DemoFixtureResult | null {

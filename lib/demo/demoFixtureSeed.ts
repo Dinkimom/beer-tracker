@@ -1,6 +1,6 @@
 import type { DemoQuarterlyPlanVersion } from './demoFixtureRouterQuarterlyPlanVersions';
 import type { SprintPlanAnchor } from '@/lib/api/sprints';
-import type { BoardListItem, SprintScoreResponse } from '@/lib/api/types';
+import type { BoardListItem } from '@/lib/api/types';
 import type { QuarterlyPlanContent } from '@/lib/quarterlyPlans/quarterlyPlanTypes';
 import type { RetroBoard } from '@/lib/retro/retroBoardShared';
 import type { SprintGoalPlanRow } from '@/lib/sprintGoals/sprintGoalPlanRow';
@@ -123,7 +123,6 @@ export interface DemoFixtureState {
   /** История версий квартальных планов по тому же ключу, старые первыми (QH1). */
   quarterlyPlanVersions: Record<string, DemoQuarterlyPlanVersion[]>;
   retroBoards: Record<string, RetroBoard>;
-  score: SprintScoreResponse;
   sprintInfo: NonNullable<SprintTasksResponse['sprintInfo']>;
   sprints: SprintListItem[];
   tasks: Task[];
@@ -462,34 +461,6 @@ export function createDemoFixtureSeed(): DemoFixtureState {
       ],
     },
     retroBoards: buildDemoRetroBoards(),
-    score: {
-      testingFlowMode: 'embedded_in_dev',
-      rows: [
-        {
-          team: 'Demo Team',
-          sprint_id: DEMO_SPRINT_ID,
-          sname: 'Sprint 15 — Checkout',
-          goals_done: 1,
-          goals_total: 3,
-          goals_percent: 33,
-          sp_done: 3,
-          sp_left: 23,
-          sp_total: 26,
-          sp_done_percent: 12,
-          sp_drop: 0,
-          qa_done: 1,
-          qa_left: 15,
-          qa_total: 16,
-          tp_done_percent: 6,
-          tp_drop: 0,
-          mark: 3,
-          mark_emoji: '🍺',
-          mark_goals: 1,
-          mark_sp: 1,
-          mark_tp: 1,
-        },
-      ],
-    },
     sprintInfo: {
       id: DEMO_SPRINT_ID,
       name: 'Sprint 15 — Checkout',

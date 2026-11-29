@@ -1,125 +1,37 @@
 'use client';
 
-import type { SprintScoreRow } from '@/lib/sprints/sprintScoreHelpers';
-import type { SprintTaskCompletionRules } from '@/lib/sprints/sprintTaskCompletion';
 import type { Task } from '@/types';
 
-import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useI18n } from '@/contexts/LanguageContext';
-import { useDemoPlannerBoardsQueryScope } from '@/features/board/demoPlannerBoardsQueryScope';
+import { SprintScoreComponentRow } from '@/features/sprint/components/SprintScoreComponentRow';
 import {
-  SprintScoreMetricsPanel,
-} from '@/features/sprint/components/SprintScoreMetricsPanel';
+  formatSprintScoreGlasses,
+  SprintScoreMarkInline,
+} from '@/features/sprint/components/SprintScoreMarkInline';
 import { UnestimatedTasksCount } from '@/features/sprint/components/UnestimatedTasksCount';
-import { computeBurndownTilesFromTasks } from '@/features/sprint/utils/sprintMetrics';
-import { fetchSprintScore } from '@/lib/api/sprints';
+import { useSprintBeerScore } from '@/features/sprint/hooks/useSprintBeerScore';
 import { countUnestimatedTasks } from '@/lib/pointsUtils';
 
-import { SprintScoreBadge } from './SprintScoreBadge';
 import { SprintScoreInfoButton } from './SprintScoreInfoButton';
 
 interface SprintScoreBlockProps {
-  completionRules?: SprintTaskCompletionRules | null;
-  goalTaskIds?: string[] | string;
-  /** Задачи спринта из планера — SP/TP считаем из них (как разбивка по статусам), goals — из API. */
+  boardId: number | null | undefined;
+  /** Задачи спринта из планера — для счётчика задач без оценки. */
   localTasks?: Task[];
   sprintId: number;
 }
 
-function withLocalSpTp(row: SprintScoreRow, tiles: {
-  completedSP: number;
-  completedTP: number;
-  completionPercentSP: number;
-  completionPercentTP: number;
-  totalScopeSP: number;
-  totalScopeTP: number;
-}): SprintScoreRow {
-  const spTotal = tiles.totalScopeSP;
-  const qaTotal = tiles.totalScopeTP;
-  const spDone = tiles.completedSP;
-  const qaDone = tiles.completedTP;
-  return {
-    ...row,
-    qa_done: qaDone,
-    qa_left: Math.max(0, qaTotal - qaDone),
-    qa_total: qaTotal,
-    sp_done: spDone,
-    sp_done_percent: tiles.completionPercentSP,
-    sp_drop: spTotal > 0 ? Math.round((100 * Math.max(0, spTotal - spDone)) / spTotal) : 0,
-    sp_left: Math.max(0, spTotal - spDone),
-    sp_total: spTotal,
-    tp_done_percent: tiles.completionPercentTP,
-    tp_drop: qaTotal > 0 ? Math.round((100 * Math.max(0, qaTotal - qaDone)) / qaTotal) : 0,
-  };
-}
-
-export function SprintScoreBlock({
-  completionRules,
-  goalTaskIds,
-  localTasks,
-  sprintId,
-}: SprintScoreBlockProps) {
-  const { t } = useI18n();
-  const forDemoPlanner = useDemoPlannerBoardsQueryScope();
-  const { data, isLoading, isError } = useQuery({
-    queryKey: forDemoPlanner
-      ? (['sprintScore', 'demo', sprintId] as const)
-      : (['sprintScore', sprintId] as const),
-    queryFn: () => fetchSprintScore(sprintId),
-    staleTime: 5 * 60 * 1000,
-    enabled: sprintId > 0,
-  });
-
-  const apiRows = useMemo(() => data?.rows ?? [], [data?.rows]);
-  const hideTp =
-    data?.testingFlowMode === 'standalone_qa_tasks' ||
-    (localTasks?.some((task) => task.hideTestPointsByIntegration === true) ?? false);
-
-  const localTiles = useMemo(() => {
-    if (!localTasks?.length) return null;
-    return computeBurndownTilesFromTasks(localTasks, goalTaskIds, completionRules);
-  }, [localTasks, goalTaskIds, completionRules]);
-
+export function SprintScoreBlock({ boardId, localTasks, sprintId }: SprintScoreBlockProps) {
+  const { language, t } = useI18n();
+  const { data, isError, isLoading } = useSprintBeerScore(boardId, sprintId);
   const unestimatedCount = useMemo(() => countUnestimatedTasks(localTasks ?? []), [localTasks]);
 
-  const rows = useMemo(() => {
-    if (!localTiles || localTiles.totalScopeSP + localTiles.totalScopeTP <= 0) {
-      return apiRows;
-    }
-    if (apiRows.length === 0) {
-      return [
-        withLocalSpTp(
-          {
-            goals_done: 0,
-            goals_percent: 0,
-            goals_total: 0,
-            mark: 0,
-            mark_emoji: '🔴',
-            mark_goals: 0,
-            mark_sp: 0,
-            mark_tp: 0,
-            qa_done: 0,
-            qa_left: 0,
-            qa_total: 0,
-            sname: '',
-            sp_done: 0,
-            sp_done_percent: 0,
-            sp_drop: 0,
-            sp_left: 0,
-            sp_total: 0,
-            sprint_id: sprintId,
-            team: '',
-            tp_done_percent: 0,
-            tp_drop: 0,
-          },
-          localTiles
-        ),
-      ];
-    }
-    return apiRows.map((row) => withLocalSpTp(row, localTiles));
-  }, [apiRows, localTiles, sprintId]);
+  const score = data?.score ?? null;
+  const forecast = score?.status === 'forecast';
+  const glassesText = formatSprintScoreGlasses(score?.glasses ?? 0, language);
+  const scored = score != null && score.status !== 'tooEarly';
 
   return (
     <div className="px-4 pt-4 pb-3 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
@@ -130,30 +42,58 @@ export function SprintScoreBlock({
           </h2>
           <SprintScoreInfoButton />
         </div>
-        {rows[0] ? <SprintScoreBadge mark={rows[0].mark} /> : null}
+        {score ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <SprintScoreMarkInline
+              ariaLabel={t(
+                forecast ? 'sidebar.sprintScoreBlock.scoreForecastAria' : 'sidebar.sprintScoreBlock.scoreMarkAria',
+                { mark: glassesText }
+              )}
+              forecast={forecast}
+              glasses={score.glasses}
+              size="lg"
+            />
+            {scored ? (
+              <div className="flex flex-col" data-score-total={score.total}>
+                <span className="text-sm font-semibold tabular-nums text-gray-800 dark:text-gray-100">
+                  {t('sidebar.sprintScoreBlock.totalPoints', { total: String(score.total) })}
+                </span>
+                {forecast ? (
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                    {t('sidebar.sprintScoreBlock.forecastHint')}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
-      {isLoading && apiRows.length === 0 && !localTiles && (
-        <div className="text-sm text-gray-400 dark:text-gray-500">{t('sidebar.sprintScoreBlock.loading')}</div>
+      {isLoading && (
+        <div className="text-sm text-gray-500 dark:text-gray-400">{t('sidebar.sprintScoreBlock.loading')}</div>
       )}
-
-      {isError && apiRows.length === 0 && !localTiles && (
+      {isError && (
         <div className="text-sm text-red-500 dark:text-red-400">{t('sidebar.sprintScoreBlock.loadError')}</div>
       )}
-
-      {!isLoading && !isError && rows.length === 0 && (
-        <div className="text-xs text-gray-400 dark:text-gray-500">
+      {data?.state === 'pending' && (
+        <div className="text-xs text-gray-500 dark:text-gray-400">{t('sidebar.sprintScoreBlock.pending')}</div>
+      )}
+      {data?.state === 'unavailable' && (
+        <div className="text-xs text-gray-500 dark:text-gray-400">
           {t('sidebar.sprintScoreBlock.emptyNotStarted')}
         </div>
       )}
-
-      {rows.length > 0 && (
-        <SprintScoreMetricsPanel
-          goalsLabel={t('sidebar.sprintScoreBlock.goalsMetricLabel')}
-          hideTp={hideTp}
-          rows={rows}
-        />
+      {score?.status === 'tooEarly' && (
+        <div className="text-xs text-gray-500 dark:text-gray-400">{t('sidebar.sprintScoreBlock.tooEarly')}</div>
       )}
+
+      {scored ? (
+        <div className="space-y-4">
+          {score.components.map((component) => (
+            <SprintScoreComponentRow key={component.key} component={component} />
+          ))}
+        </div>
+      ) : null}
       {unestimatedCount > 0 ? (
         <p className="mt-2 text-xs">
           <UnestimatedTasksCount count={unestimatedCount} />

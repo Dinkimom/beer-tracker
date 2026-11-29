@@ -2,9 +2,7 @@
 
 import { BeerMugIcon } from '@/components/BeerMugIcon';
 import { TextTooltip } from '@/components/TextTooltip';
-import { SPRINT_SCORE_MAX_MARK } from '@/lib/sprints/sprintScoreHelpers';
-
-export { SPRINT_SCORE_MAX_MARK };
+import { BEER_SCORE_MAX_GLASSES } from '@/lib/sprintMetrics/beerScore';
 
 const SIZE_CLASS = {
   bar: {
@@ -17,23 +15,21 @@ const SIZE_CLASS = {
     icon: 'lg',
     shell: 'rounded-xl px-2.5 py-2',
   },
-  md: {
-    gap: 'gap-1',
-    icon: 'md',
-    shell: 'rounded-lg px-2.5 py-2',
-  },
-  sm: {
-    gap: 'gap-0.5',
-    icon: 'sm',
-    shell: 'rounded-md px-1.5 py-1',
-  },
 } as const;
 
-export function clampSprintScoreMark(mark: number): number {
-  if (!Number.isFinite(mark)) {
+/** Насколько налита кружка `index` (0–1) при скоре `glasses` из пяти. */
+export function sprintScoreMugFill(glasses: number, index: number): number {
+  if (!Number.isFinite(glasses)) {
     return 0;
   }
-  return Math.max(0, Math.min(SPRINT_SCORE_MAX_MARK, Math.round(mark)));
+  return Math.max(0, Math.min(1, glasses - index));
+}
+
+/** Скор для подписи: «3,6» в русском и казахском, «3.6» в английском. */
+export function formatSprintScoreGlasses(glasses: number, language: string): string {
+  const clamped = Math.max(0, Math.min(BEER_SCORE_MAX_GLASSES, Number.isFinite(glasses) ? glasses : 0));
+  const text = String(Math.round(clamped * 10) / 10);
+  return language === 'en' ? text : text.replace('.', ',');
 }
 
 const STATIC_SHELL =
@@ -44,41 +40,60 @@ const BUTTON_SHELL =
 
 export function SprintScoreMarkInline({
   ariaLabel,
-  mark,
-  size = 'sm',
+  forecast = false,
+  glasses,
+  size,
   onClick,
 }: {
-  ariaLabel?: string;
-  mark: number;
-  size?: keyof typeof SIZE_CLASS;
+  ariaLabel: string;
+  /** Спринт идёт: перед кружками «≈» — это прогноз, а не итог. */
+  forecast?: boolean;
+  glasses: number;
+  size: keyof typeof SIZE_CLASS;
   onClick?: () => void;
 }) {
-  const filled = clampSprintScoreMark(mark);
-  const label = ariaLabel ?? `${filled}/${SPRINT_SCORE_MAX_MARK}`;
   const styles = SIZE_CLASS[size];
   const className = `${onClick ? BUTTON_SHELL : STATIC_SHELL} ${styles.gap} ${styles.shell}`;
-  const icons = Array.from({ length: SPRINT_SCORE_MAX_MARK }, (_, index) => (
-    <BeerMugIcon
-      key={index}
-      size={styles.icon}
-      tone={index < filled ? 'color' : 'solid'}
-    />
-  ));
+  const icons = Array.from({ length: BEER_SCORE_MAX_GLASSES }, (_, index) => {
+    const fill = sprintScoreMugFill(glasses, index);
+    if (fill <= 0 || fill >= 1) {
+      return <BeerMugIcon key={index} size={styles.icon} tone={fill >= 1 ? 'color' : 'solid'} />;
+    }
+    // Неполная кружка: цветная поверх серой, обрезанная снизу вверх по доле налива.
+    return (
+      <span key={index} className="relative inline-flex shrink-0" data-mug-fill={Math.round(fill * 100)}>
+        <BeerMugIcon size={styles.icon} tone="solid" />
+        <span className="absolute inset-x-0 bottom-0 overflow-hidden" style={{ height: `${fill * 100}%` }}>
+          <BeerMugIcon className="absolute bottom-0 left-0 max-w-none" size={styles.icon} tone="color" />
+        </span>
+      </span>
+    );
+  });
+  const content = (
+    <>
+      {forecast ? (
+        <span aria-hidden className="text-sm font-semibold text-gray-500 dark:text-gray-400">
+          ≈
+        </span>
+      ) : null}
+      {icons}
+    </>
+  );
 
   return (
-    <TextTooltip content={label}>
+    <TextTooltip content={ariaLabel}>
       {onClick ? (
         <button
-          aria-label={label}
+          aria-label={ariaLabel}
           className={className}
           type="button"
           onClick={onClick}
         >
-          {icons}
+          {content}
         </button>
       ) : (
-        <span aria-label={label} className={className} role="img">
-          {icons}
+        <span aria-label={ariaLabel} className={className} role="img">
+          {content}
         </span>
       )}
     </TextTooltip>

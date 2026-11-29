@@ -88,6 +88,22 @@ describe('buildSprintIssueFact', () => {
       tpEnd: 2,
     });
     expect(fact?.cycleDays).toBeCloseTo(2, 5);
+    // Закрыта через 3 суток и 2 часа от старта при длине спринта 11,5 суток.
+    expect(fact?.doneShare).toBeCloseTo(74 / 276, 5);
+  });
+
+  it('takes the last closing when the task was reopened', () => {
+    const fact = buildSprintIssueFact(
+      trackerIssue(),
+      burndownIssue([
+        plannedIntoSprint,
+        statusMove('2025-06-03T06:00:00.000Z', 'open', 'closed'),
+        statusMove('2025-06-04T06:00:00.000Z', 'closed', 'inProgress'),
+        statusMove('2025-06-13T06:00:00.000Z', 'inProgress', 'closed'),
+      ]),
+      window
+    );
+    expect(fact?.doneShare).toBeCloseTo(264 / 276, 5);
   });
 
   it('treats a task added on day one as part of the plan', () => {

@@ -1,4 +1,3 @@
-import type { Task } from '@/types';
 import type { TrackerIssue } from '@/types/tracker';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,13 +8,11 @@ import {
   BURNDOWN_API_RESPONSE_KEYS,
   buildComputedBurndownApiResponse,
   buildCreateSprintApiResponse,
-  buildSprintScoreApiResponse,
 } from '@/lib/sprints/sprintTrackerRouteJson';
 import { resolveTrackerTestingFlowMode } from '@/lib/sprints/testingFlowMode';
 import { createTrackerAxiosInstance } from '@/lib/trackerAxiosFactory';
 
 import yandexChangelogLogs from './fixtures/yandexChangelogLogs.json';
-import yandexIssueExpectedTask from './fixtures/yandexIssueExpectedTask.json';
 import yandexIssueFull from './fixtures/yandexIssueFull.json';
 
 vi.mock('@/lib/trackerAxiosFactory', () => ({
@@ -68,37 +65,8 @@ describe('GET /api/boards/[boardId] JSON', () => {
   });
 });
 
-describe('GET/POST /api/sprints JSON', () => {
-  it('wraps a created Yandex sprint as { success, sprint }', () => {
-    expect(buildCreateSprintApiResponse({ id: 12, name: 'Sprint 12' })).toEqual({
-      sprint: { id: 12, name: 'Sprint 12' },
-      success: true,
-    });
-  });
-});
-
-describe('GET /api/sprints/[sprintId]/score JSON', () => {
-  it('returns rows plus testingFlowMode from Yandex-mapped tasks', () => {
-    const body = buildSprintScoreApiResponse({
-      goalsByTeam: [],
-      snapshotTasks: [yandexIssueExpectedTask as Task],
-      sprintId: 12,
-      sprintName: 'Sprint 12',
-      testingFlowMode: resolveTrackerTestingFlowMode(null),
-    });
-
-    expect(body.testingFlowMode).toBe('unknown');
-    expect(body.rows).toHaveLength(1);
-    expect(body.rows[0]).toMatchObject({
-      sname: 'Sprint 12',
-      sp_done: 0,
-      sp_left: 5,
-      sprint_id: 12,
-      team: '',
-    });
-  });
-
-  it('maps tracker integration modes for the score envelope', () => {
+describe('testing flow mode of the tracker integration', () => {
+  it('maps tracker integration modes for sprint route envelopes', () => {
     expect(resolveTrackerTestingFlowMode(null)).toBe('unknown');
     expect(resolveTrackerTestingFlowMode({ testingFlow: { mode: 'embedded_in_dev' } })).toBe(
       'embedded_in_dev'
@@ -106,6 +74,15 @@ describe('GET /api/sprints/[sprintId]/score JSON', () => {
     expect(
       resolveTrackerTestingFlowMode({ testingFlow: { mode: 'standalone_qa_tasks' } })
     ).toBe('standalone_qa_tasks');
+  });
+});
+
+describe('GET/POST /api/sprints JSON', () => {
+  it('wraps a created Yandex sprint as { success, sprint }', () => {
+    expect(buildCreateSprintApiResponse({ id: 12, name: 'Sprint 12' })).toEqual({
+      sprint: { id: 12, name: 'Sprint 12' },
+      success: true,
+    });
   });
 });
 

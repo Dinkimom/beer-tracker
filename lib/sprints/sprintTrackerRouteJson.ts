@@ -1,9 +1,7 @@
-import type { SprintScoreResponse } from './sprintScoreHelpers';
 import type { TrackerTestingFlowMode } from './testingFlowMode';
 import type { BurndownDayChangelogItem } from '@/lib/api/types';
 import type { IssueTrackerBurndownIssue } from '@/lib/issueTrackerProvider/changelogTypes';
 import type { SprintTaskCompletionRules } from '@/lib/sprints/sprintTaskCompletion';
-import type { Task } from '@/types';
 
 import {
   computeBurndownFromChangelog,
@@ -12,7 +10,6 @@ import {
   type SprintTimelineTotals,
 } from '@/lib/burndown/computeBurndownFromChangelog';
 
-import { aggregateSprintScoreFromTasks, buildSprintScoreRows } from './sprintScoreHelpers';
 
 export function buildCreateSprintApiResponse(sprint: unknown): {
   sprint: unknown;
@@ -21,32 +18,6 @@ export function buildCreateSprintApiResponse(sprint: unknown): {
   return {
     sprint,
     success: true,
-  };
-}
-
-export function buildSprintScoreApiResponse(input: {
-  completionRules?: SprintTaskCompletionRules | null;
-  goalsByTeam: Array<{ goals_done: number; goals_total: number; team: string }>;
-  snapshotTasks: Task[];
-  sprintId: number;
-  sprintName: string;
-  testingFlowMode: TrackerTestingFlowMode;
-}): SprintScoreResponse {
-  const { qa_done: qaDone, qa_left: qaLeft, sp_done: spDone, sp_left: spLeft } =
-    aggregateSprintScoreFromTasks(input.snapshotTasks, input.completionRules);
-  const rows = buildSprintScoreRows({
-    goalsByTeam: input.goalsByTeam,
-    qaDone,
-    qaLeft,
-    sname: input.sprintName,
-    spDone,
-    spLeft,
-    sprintId: input.sprintId,
-  });
-  rows.sort((left, right) => right.mark - left.mark || left.sname.localeCompare(right.sname, 'ru'));
-  return {
-    rows,
-    testingFlowMode: input.testingFlowMode,
   };
 }
 

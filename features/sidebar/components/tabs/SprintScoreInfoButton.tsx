@@ -14,14 +14,13 @@ export function SprintScoreInfoButton() {
   return (
     <TextTooltip
       content={
-        <div className="space-y-2 text-sm leading-snug">
+        <div className="max-w-[17rem] space-y-2 text-sm leading-snug">
           <p className="font-semibold">{t('sidebar.sprintScoreBlock.scoreInfoTitle')}</p>
-          <p>{t('sidebar.sprintScoreBlock.scoreInfoGoals')}</p>
-          <p>{t('sidebar.sprintScoreBlock.scoreInfoSp')}</p>
-          <p>{t('sidebar.sprintScoreBlock.scoreInfoTp')}</p>
+          <p>{t('sidebar.sprintScoreBlock.scoreInfoWeights')}</p>
+          <p>{t('sidebar.sprintScoreBlock.scoreInfoProcess')}</p>
           <p>{t('sidebar.sprintScoreBlock.scoreInfoNoData')}</p>
           <p className="text-gray-500 dark:text-gray-400">
-            {t('sidebar.sprintScoreBlock.scoreInfoTotal')}
+            {t('sidebar.sprintScoreBlock.scoreInfoForecast')}
           </p>
         </div>
       }

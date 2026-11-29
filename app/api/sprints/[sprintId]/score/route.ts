@@ -5,78 +5,33 @@ import {
   handleApiError,
 } from '@/lib/api-error-handler';
 import { getIssueTrackerProviderClientFromRequest } from '@/lib/issueTrackerProvider/clientFactory';
-import { issueTrackerClientWebContext } from '@/lib/issueTrackerProvider/types';
-import { queryIssueSnapshotsMatchingSprint } from '@/lib/snapshots';
-import { aggregateSprintGoalsByTeam } from '@/lib/sprintGoals';
-import { loadSprintTaskCompletionRules } from '@/lib/sprints/loadSprintTaskCompletionRules';
+import { loadSprintBeerScore } from '@/lib/sprintMetrics/sprintMetricsService';
 import { requireSprintRouteContext } from '@/lib/sprints/sprintRouteContext';
-import { buildSprintScoreApiResponse } from '@/lib/sprints/sprintTrackerRouteJson';
-import { resolveTrackerTestingFlowMode } from '@/lib/sprints/testingFlowMode';
-import { mapTrackerIssueToTask } from '@/lib/trackerApi/issues';
-import { isTrackerSprintIssuesFrozen } from '@/lib/trackerApi/sprintIssuesCache';
-import { loadTrackerIntegrationForOrganization } from '@/lib/trackerIntegration';
 
-async function queryIssueSnapshotsMatchingSprintSafe(
-  organizationId: string,
-  args: { sprintId: string; sprintName: string }
-) {
+/**
+ * GET /api/sprints/[sprintId]/score?boardId=1
+ * Пивскор спринта из фактов метрик доски. `state: 'pending'` — факты ещё считаются, повторить запрос.
+ */
+export async function GET(request: NextRequest, route: { params: Promise<{ sprintId: string }> }) {
   try {
-    return await queryIssueSnapshotsMatchingSprint(organizationId, args);
-  } catch {
-    return [];
-  }
-}
-
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ sprintId: string }> | { sprintId: string } }
-) {
-  try {
-    const tenantResult = await requireSprintRouteContext(request, params);
-    if (!('ctx' in tenantResult)) {
-      return tenantResult.response;
+    const sprintContext = await requireSprintRouteContext(request, route.params);
+    if (!('ctx' in sprintContext)) {
+      return sprintContext.response;
     }
-    const organizationId = tenantResult.ctx.organizationId;
-    const sprintIdNum = tenantResult.sprintId;
+    const boardId = parseInt(request.nextUrl.searchParams.get('boardId') ?? '', 10);
+    if (Number.isNaN(boardId) || boardId <= 0) {
+      return NextResponse.json({ error: 'boardId must be a positive number' }, { status: 400 });
+    }
 
     const issueTracker = await getIssueTrackerProviderClientFromRequest(request);
-    const [sprintInfo, integration] = await Promise.all([
-      issueTracker.getSprint(sprintIdNum),
-      loadTrackerIntegrationForOrganization(organizationId),
-    ]);
-    const skipTrackerSearch = isTrackerSprintIssuesFrozen(sprintInfo.status);
-    const testingFlowMode = resolveTrackerTestingFlowMode(integration);
-
-    const [trackerIssues, pgGoals] = await Promise.all([
-      issueTracker.listSprintIssues(sprintIdNum, {
-        sprintStatus: sprintInfo.status,
-        cacheOnly: skipTrackerSearch,
-      }),
-      aggregateSprintGoalsByTeam({ organizationId, sprintId: sprintIdNum }),
-    ]);
-
-    const snapshotTasks =
-      trackerIssues.length > 0
-        ? trackerIssues.map((issue) => issueTracker.mapIssueToTask(issue, integration))
-        : (
-            await queryIssueSnapshotsMatchingSprintSafe(organizationId, {
-              sprintId: String(sprintIdNum),
-              sprintName: sprintInfo.name ?? '',
-            })
-          ).map((issue) =>
-            mapTrackerIssueToTask(issue, issueTrackerClientWebContext(issueTracker), integration)
-          );
-    const completionRules = await loadSprintTaskCompletionRules(organizationId, issueTracker);
-    return NextResponse.json(
-      buildSprintScoreApiResponse({
-        completionRules,
-        goalsByTeam: pgGoals,
-        snapshotTasks,
-        sprintId: sprintIdNum,
-        sprintName: sprintInfo.name ?? '',
-        testingFlowMode,
-      })
-    );
+    const data = await loadSprintBeerScore({
+      boardId,
+      issueTracker,
+      nowMs: Date.now(),
+      organizationId: sprintContext.ctx.organizationId,
+      sprintId: sprintContext.sprintId,
+    });
+    return NextResponse.json(data);
   } catch (error) {
     return handleApiError(error, 'fetch sprint score', {
       forwardStatuses: TRACKER_UPSTREAM_FORWARD_STATUSES,

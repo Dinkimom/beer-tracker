@@ -229,6 +229,13 @@
 - Ожидаемо: у человека, все задачи которого без оценки, в шапке строки — «Без оценки: N», а не «?sp»; у остальных рядом с «сделано/всего» — тот же счётчик, если неоценённые есть; скор, колонки канбана и плитки диаграммы сгорания показывают, сколько задач не оценено.
 - Автотест: e2e/functional/unestimatedTasks.spec.ts
 
+### TC-153: Пивскор — прогноз и разбор по компонентам
+- Контур: демо
+- Код: features/sidebar/components/tabs/SprintScoreBlock.tsx, features/sidebar/components/tabs/SprintScoreInfoButton.tsx, features/sprint/components/SprintScoreComponentRow.tsx, features/sprint/components/SprintScoreMarkInline.tsx, features/sprint/components/SprintPlanner/components/SprintPlannerScoreMark.tsx, features/sprint/hooks/useSprintBeerScore.ts, lib/sprintMetrics/beerScore.ts
+- Шаги: на «Доске» нажать кружки скора в панели спринта; в сайдбаре на вкладке «Метрики» посмотреть блок «Скор»; на вкладке «Спринт» отметить цель и вернуться в «Метрики».
+- Ожидаемо: у идущего спринта кружки помечены «≈» и подписаны как прогноз; в блоке — очки из 100, пометка прогноза и шесть компонентов с очками из максимума и пояснением; после отметки цели строка «Цели» показывает на одну цель больше, очки растут.
+- Автотест: e2e/functional/sprintScore.spec.ts
+
 ### TC-142: Фильтр канбана по исполнителю — по строке доски
 - Контур: демо
 - Код: features/sprint/model/SprintBoard.ts, features/sprint/components/SprintPlanner/kanban/KanbanView.tsx, features/sprint/components/SprintPlanner/kanban/kanbanAssigneeLaneHelpers.ts, features/sprint/components/SprintPlanner/components/SprintPlannerControlsBar.tsx, features/backlog/utils/backlogFilterPeople.ts

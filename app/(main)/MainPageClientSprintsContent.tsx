@@ -109,7 +109,6 @@ export function MainPageClientSprintsContent({
       {activeTab === 'retro' && (
         <RetroPage
           boardId={selectedBoardId}
-          goalTaskIds={goalTaskIds}
           selectedSprintId={selectedSprintId}
           sprints={sprints}
           sprintsLoading={sprintsLoading}

@@ -141,6 +141,29 @@ function replayMembership(
   return replay;
 }
 
+/** Момент закрытия по истории статусов: первый переход в «сделано», после которого задача из него не выходила. */
+function doneAtMsOf(
+  rawChangelog: YtrackerBurndownChangelogEntry[],
+  window: SprintFactsWindow,
+  toMs: number
+): number | null {
+  let doneAtMs: number | null = null;
+  for (const entry of rawChangelog) {
+    const t = entryTime(entry);
+    if (t > toMs) break;
+    const toKey = extractStatusKey(statusFieldOf(entry)?.to);
+    if (!toKey) continue;
+    doneAtMs = isStatusKeyCompleted(toKey, window.completionRules) ? (doneAtMs ?? t) : null;
+  }
+  return doneAtMs;
+}
+
+function doneShareOf(doneAtMs: number | null, window: SprintFactsWindow): number | null {
+  const duration = window.endMs - window.startMs;
+  if (doneAtMs == null || duration <= 0) return null;
+  return Math.max(0, Math.min(1, (doneAtMs - window.startMs) / duration));
+}
+
 function createdAfter(issue: TrackerIssue, cutMs: number): boolean {
   if (!issue.createdAt) return false;
   const created = Date.parse(issue.createdAt);
@@ -251,6 +274,7 @@ export function buildSprintIssueFact(
     ...flags,
     ...flow,
     category: categorizeIssueType(issue.type?.key),
+    doneShare: flags.done ? doneShareOf(doneAtMsOf(yt.rawChangelog ?? [], window, windowEndMs), window) : null,
     key: issue.key,
     spEnd: replay.end.sp,
     spStart: flags.committed ? start.sp : replay.end.sp,

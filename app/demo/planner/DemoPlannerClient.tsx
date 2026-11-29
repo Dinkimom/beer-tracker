@@ -257,7 +257,6 @@ const DemoPlannerClient = observer(function DemoPlannerClient({ boardId, product
               {activeTab === 'retro' && (
                 <RetroPage
                   boardId={activeBoardId}
-                  goalTaskIds={goalTaskIds}
                   selectedSprintId={selectedSprintId}
                   sprints={sprints}
                   sprintsLoading={sprintsLoading}

@@ -17,7 +17,8 @@ import { getInitials } from '@/utils/displayUtils';
 
 export function MetricsTab() {
   const { t } = useI18n();
-  const { allSprintTasksForMetrics, developers, goalTaskIds, goalsTasks, selectedSprintId } = useTaskSidebar();
+  const { allSprintTasksForMetrics, developers, goalTaskIds, goalsTasks, selectedBoardId, selectedSprintId } =
+    useTaskSidebar();
   const completionRules = useSprintTaskCompletionRules();
   // Разбивка по исполнителям и итоги — по всем задачам спринта, а не только по запланированным
   const tasksForMetrics = allSprintTasksForMetrics ?? goalsTasks;
@@ -34,12 +35,7 @@ export function MetricsTab() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-14">
       {selectedSprintId != null && selectedSprintId > 0 && (
-        <SprintScoreBlock
-          completionRules={completionRules}
-          goalTaskIds={goalTaskIds}
-          localTasks={tasksForMetrics}
-          sprintId={selectedSprintId}
-        />
+        <SprintScoreBlock boardId={selectedBoardId} localTasks={tasksForMetrics} sprintId={selectedSprintId} />
       )}
 
       <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">

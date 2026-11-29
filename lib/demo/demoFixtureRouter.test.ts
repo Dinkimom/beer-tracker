@@ -1,3 +1,4 @@
+import type { SprintBeerScoreResponse } from '@/lib/sprintMetrics/beerScore';
 import type { InternalAxiosRequestConfig } from 'axios';
 
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -46,13 +47,16 @@ describe('handleDemoFixtureRequest', () => {
 
   it('counts every sprint goal in the score and follows goal checks', () => {
     const score = () =>
-      (handleDemoFixtureRequest(cfg('get', `/sprints/${DEMO_SPRINT_ID}/score`)).data as {
-        rows: Array<{ goals_done: number; goals_percent: number; goals_total: number }>;
-      }).rows[0];
-    expect(score()).toMatchObject({ goals_done: 1, goals_percent: 25, goals_total: 4 });
+      (handleDemoFixtureRequest(cfg('get', `/sprints/${DEMO_SPRINT_ID}/score`)).data as SprintBeerScoreResponse)
+        .score;
+    const goals = () => score()?.components.find((component) => component.key === 'goals')?.values;
+    expect(score()?.status).toBe('forecast');
+    expect(goals()).toEqual({ done: 1, total: 4 });
+    const before = score()?.total ?? 0;
 
     handleDemoFixtureRequest(cfg('patch', '/sprint-goals/goal-del-1', { data: { checked: true } }));
-    expect(score()).toMatchObject({ goals_done: 2, goals_percent: 50, goals_total: 4 });
+    expect(goals()).toEqual({ done: 2, total: 4 });
+    expect(score()?.total).toBeGreaterThan(before);
   });
 
   it('finds people outside the board team and adds the picked one to the team', () => {

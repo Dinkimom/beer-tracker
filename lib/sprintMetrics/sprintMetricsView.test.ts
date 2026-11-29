@@ -23,6 +23,7 @@ function fact(overrides: Partial<SprintIssueFact> = {}): SprintIssueFact {
     cycleDays: null,
     declined: false,
     done: true,
+    doneShare: null,
     dwell: {},
     key: 'CM-1',
     removed: false,

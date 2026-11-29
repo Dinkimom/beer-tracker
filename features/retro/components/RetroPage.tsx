@@ -30,7 +30,6 @@ import { RetroMetricsSidebar } from './RetroMetricsSidebar';
 
 interface RetroPageProps {
   boardId: number;
-  goalTaskIds: string[];
   selectedSprintId: number | null;
   sprints: SprintListItem[];
   sprintsLoading: boolean;
@@ -41,7 +40,6 @@ interface RetroPageProps {
 
 export function RetroPage({
   boardId,
-  goalTaskIds,
   selectedSprintId,
   sprints,
   sprintsLoading,
@@ -142,12 +140,7 @@ export function RetroPage({
           onOpenChange={setMetricsOpen}
           onWidthChange={setMetricsWidth}
         >
-          <SprintScoreBlock
-            completionRules={completionRules}
-            goalTaskIds={goalTaskIds}
-            localTasks={tasksForScore}
-            sprintId={selectedSprintId}
-          />
+          <SprintScoreBlock boardId={boardId} localTasks={tasksForScore} sprintId={selectedSprintId} />
           <RetroGoalsBlock boardId={boardId} sprintId={selectedSprintId} />
           <RetroFactsBlock
             key={selectedSprintId}

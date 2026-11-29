@@ -61,7 +61,7 @@ export function SprintPlannerControlsBarLeftSection({
           onSprintChange={onSprintChange}
         />
       </div>
-      <SprintPlannerScoreMark sprintId={selectedSprintId} />
+      <SprintPlannerScoreMark />
       <div className="min-w-[9rem] max-w-[16rem] flex-1 basis-[12rem]">
         <SearchInput
           className="min-w-0 max-w-full"

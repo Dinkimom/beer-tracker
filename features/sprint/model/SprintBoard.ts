@@ -116,6 +116,11 @@ export class SprintBoard {
     });
   }
 
+  /** Доска трекера, которой принадлежит спринт (null — доска не выбрана). */
+  get boardId(): number | null {
+    return this.deps.boardId;
+  }
+
   /** Спринт доски (null — спринт не выбран). */
   get sprintId(): number | null {
     return this.deps.sprintId;

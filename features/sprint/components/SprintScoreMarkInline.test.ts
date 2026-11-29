@@ -1,22 +1,31 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  clampSprintScoreMark,
-  SPRINT_SCORE_MAX_MARK,
-} from './SprintScoreMarkInline';
+import { formatSprintScoreGlasses, sprintScoreMugFill } from './SprintScoreMarkInline';
 
-describe('clampSprintScoreMark', () => {
-  it('clamps to 0..5 and rounds', () => {
-    expect(clampSprintScoreMark(-1)).toBe(0);
-    expect(clampSprintScoreMark(0)).toBe(0);
-    expect(clampSprintScoreMark(3.4)).toBe(3);
-    expect(clampSprintScoreMark(3.6)).toBe(4);
-    expect(clampSprintScoreMark(SPRINT_SCORE_MAX_MARK)).toBe(5);
-    expect(clampSprintScoreMark(99)).toBe(5);
+describe('sprintScoreMugFill', () => {
+  it('fills mugs one by one, the last one partially', () => {
+    const fills = [0, 1, 2, 3, 4].map((index) => sprintScoreMugFill(3.6, index));
+    expect(fills.slice(0, 3)).toEqual([1, 1, 1]);
+    expect(fills[3]).toBeCloseTo(0.6, 6);
+    expect(fills[4]).toBe(0);
   });
 
-  it('treats non-finite as 0', () => {
-    expect(clampSprintScoreMark(Number.NaN)).toBe(0);
-    expect(clampSprintScoreMark(Number.POSITIVE_INFINITY)).toBe(0);
+  it('stays within 0–1 for out-of-range and non-finite scores', () => {
+    expect(sprintScoreMugFill(-1, 0)).toBe(0);
+    expect(sprintScoreMugFill(99, 4)).toBe(1);
+    expect(sprintScoreMugFill(Number.NaN, 0)).toBe(0);
+  });
+});
+
+describe('formatSprintScoreGlasses', () => {
+  it('uses a decimal comma outside English', () => {
+    expect(formatSprintScoreGlasses(3.6, 'ru')).toBe('3,6');
+    expect(formatSprintScoreGlasses(3.6, 'en')).toBe('3.6');
+    expect(formatSprintScoreGlasses(4, 'ru')).toBe('4');
+  });
+
+  it('clamps to 0–5', () => {
+    expect(formatSprintScoreGlasses(7, 'en')).toBe('5');
+    expect(formatSprintScoreGlasses(Number.NaN, 'en')).toBe('0');
   });
 });

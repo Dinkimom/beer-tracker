@@ -56,6 +56,16 @@ interface DemoIssueInput {
   random: () => number;
 }
 
+/**
+ * Когда закрыта: в открытом спринте — в прошедшей части, в истории — ближе к концу у ранних спринтов.
+ * Разброс берётся из времени работы задачи, а не из генератора: его последовательность задаёт всю историю.
+ */
+function demoDoneShare(input: DemoIssueInput, codingDays: number): number {
+  const spread = (codingDays * 0.618 + input.index * 0.137) % 1;
+  if (input.open) return 0.1 + spread * 0.3;
+  return Math.min(1, 0.15 + spread * (0.95 - 0.2 * input.progress));
+}
+
 function demoFact(input: DemoIssueInput): SprintIssueFact {
   const { random, progress } = input;
   const sp = pick(random, ESTIMATES);
@@ -73,15 +83,16 @@ function demoFact(input: DemoIssueInput): SprintIssueFact {
     cycleDays: done ? coding + waiting : null,
     declined: false,
     done,
+    doneShare: done ? demoDoneShare(input, coding) : null,
     dwell: done
       ? { readyForTest: waiting * 0.45, review: waiting * 0.35, testing: waiting * 0.2 }
       : {},
     key: `DEMO-${input.sprintNumber}${String(input.index).padStart(2, '0')}`,
-    removed: !done && !carriedOver,
+    removed: !input.open && !done && !carriedOver,
     spEnd: sp,
     spStart: sp,
     team: pick(random, TEAMS),
-    tpEnd: done ? Math.round(sp / 2) : 0,
+    tpEnd: Math.round(sp / 2),
     waitingDays: waiting,
   };
 }

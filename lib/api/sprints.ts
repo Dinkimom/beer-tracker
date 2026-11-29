@@ -1,5 +1,5 @@
 import type { FeatureLanesDocument } from './types';
-import type { SprintScoreResponse } from './types';
+import type { SprintBeerScoreResponse } from './types';
 import type { RetroBoard } from '@/lib/retro/retroBoardShared';
 import type { AssigneeVelocityResponse } from '@/lib/sprints/assigneeVelocity';
 import type {
@@ -418,20 +418,18 @@ export async function clearSprintLinks(sprintId: number): Promise<boolean> {
 }
 
 /**
- * Получает оценку спринта по командам (цели, SP, QA, итоговая оценка)
+ * Пивскор спринта. Ошибка запроса — «недоступен», а не падение панели.
  */
-export async function fetchSprintScore(sprintId: number): Promise<SprintScoreResponse> {
+export async function fetchSprintScore(sprintId: number, boardId: number): Promise<SprintBeerScoreResponse> {
   try {
-    const { data } = await getPlannerBeerTrackerApi().get<SprintScoreResponse>(
-      `/sprints/${sprintId}/score`
+    const { data } = await getPlannerBeerTrackerApi().get<SprintBeerScoreResponse>(
+      `/sprints/${sprintId}/score`,
+      { params: { boardId } }
     );
-    return {
-      rows: data?.rows ?? [],
-      testingFlowMode: data?.testingFlowMode ?? 'unknown',
-    };
+    return { score: data?.score ?? null, state: data?.state ?? 'unavailable' };
   } catch (error) {
     console.error(`Failed to fetch sprint score for sprint ${sprintId}:`, error);
-    return { rows: [], testingFlowMode: 'unknown' };
+    return { score: null, state: 'unavailable' };
   }
 }
 

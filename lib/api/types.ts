@@ -103,7 +103,7 @@ export interface TrackerMyselfUser {
 }
 
 export type {
-  SprintScoreResponse,
-  SprintScoreRow,
-} from '@/lib/sprints/sprintScoreHelpers';
+  BeerScoreComponent,
+  SprintBeerScoreResponse,
+} from '@/lib/sprintMetrics/beerScore';
 

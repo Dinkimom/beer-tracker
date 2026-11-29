@@ -3,17 +3,20 @@
  * Закончившийся спринт считается один раз и замораживается; открытый — пересчитывается не чаще TTL.
  */
 
+import type { SprintBeerScoreResponse } from './beerScore';
 import type { StoredSprintMetrics } from './sprintMetricsRepository';
 import type { BoardSprintMetrics } from './sprintMetricsTypes';
 import type { IssueTrackerProviderClient } from '@/lib/issueTrackerProvider/types';
 import type { SprintListItem } from '@/types/tracker';
 
 import { loadSprintBurndownSource } from '@/lib/burndown/loadSprintBurndownSource';
+import { isJiraProviderKind } from '@/lib/issueTrackerProvider/types';
 import { listBoardSprintsCached } from '@/lib/sprints/listBoardSprintsCached';
 import { loadSprintTaskCompletionRules } from '@/lib/sprints/loadSprintTaskCompletionRules';
 import { loadTrackerIntegrationForOrganization } from '@/lib/trackerIntegration';
 
 import { DEFAULT_METRICS_QUARTERS, resolveMetricsWindowStartMs } from './aggregateSprintMetrics';
+import { buildSprintBeerScoreResponse } from './beerScore';
 import { buildSprintIssueFacts } from './sprintIssueFacts';
 import {
   listStoredSprintMetrics,
@@ -193,4 +196,19 @@ export async function loadBoardSprintMetrics(input: LoadBoardSprintMetricsInput)
     records,
     windowStart: new Date(windowStartMs).toISOString(),
   };
+}
+
+/**
+ * Пивскор спринта по тем же сохранённым фактам, что и дашборд метрик.
+ * Jira не отдаёт историю поля «спринт» — стабильность объёма для неё не считается.
+ */
+export async function loadSprintBeerScore(
+  input: LoadBoardSprintMetricsInput & { sprintId: number }
+): Promise<SprintBeerScoreResponse> {
+  const metrics = await loadBoardSprintMetrics(input);
+  return buildSprintBeerScoreResponse(
+    metrics,
+    input.sprintId,
+    !isJiraProviderKind(input.issueTracker.providerKind)
+  );
 }
