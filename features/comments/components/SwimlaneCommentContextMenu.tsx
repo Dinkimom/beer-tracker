@@ -2,10 +2,11 @@
 
 import type { SwimlaneAnnotationContextMenuVariant } from '@/features/comments/utils/swimlaneCommentTaskBridge';
 import type { StickyNoteColor } from '@/lib/comments/stickyNoteColor';
+import type { SprintPlannerContextMenuState } from '@/lib/layers';
 import type { Task, TaskParent } from '@/types';
 import type { SprintListItem } from '@/types/tracker';
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import { CardLinkIcon } from '@/components/CardLinkIcon';
 import { Icon } from '@/components/Icon';
@@ -53,26 +54,30 @@ function contextMenuDeleteLabel(
   return t('sprintPlanner.contextMenu.deleteNote');
 }
 
+/** У черновика агента «удалить» — это «отклонить». */
+function contextMenuDeleteIcon(variant: SwimlaneAnnotationContextMenuVariant): 'trash' | 'x' {
+  return variant === 'pending' ? 'x' : 'trash';
+}
+
 interface SwimlaneCommentContextMenuProps {
-  /** DOM id полосы свимлейна — меню следует за живым getBoundingClientRect */
-  anchorElementId?: string | null;
-  anchorRect?: Pick<DOMRect, 'bottom' | 'height' | 'left' | 'right' | 'top' | 'width'> | null;
-  assigneeOptions?: ContextMenuAssigneeOptions | null;
-  authorName?: string | null;
-  boardId?: number | null;
-  currentSprintId?: number | null;
-  noteColor?: StickyNoteColor;
-  parentOptions?: TaskParent[];
-  position: { x: number; y: number };
-  sprints?: SprintListItem[];
-  task?: Task | null;
+  /** Подменю исполнителя; нет среза — пункта нет. */
+  assignee?: { options: ContextMenuAssigneeOptions; onSelect: (assigneeId: string) => void };
+  /** Цвет стикера (только у заметки); нет среза — палитры нет. */
+  color?: { value: StickyNoteColor; onChange: (color: StickyNoteColor) => void };
+  /** Открытое меню: точка клика и якорь (DOM id полосы свимлейна — меню следует за живым getBoundingClientRect). */
+  menu: Pick<SprintPlannerContextMenuState, 'anchorElementId' | 'anchorRect' | 'position'>;
+  /** Подменю родителя; нет среза — пункта нет. */
+  parent?: { boardId: number | null; options: TaskParent[]; onSelect: (parent: TaskParent | null) => void };
+  /** Перенос в другой спринт: сразу с выбором места на его доске, без бэклога. */
+  sprint?: { currentSprintId: number | null; sprints: SprintListItem[]; onMove: (sprintId: number) => void };
+  /** Карточка аннотации: автор, текущие исполнитель и родитель. */
+  task: Task;
   /** `pending` — черновик агента: в меню только «Принять» и «Отклонить». */
   variant?: SwimlaneAnnotationContextMenuVariant;
   /** Принять черновик агента. */
   onApprove?: () => void;
   /** «Попросить агента» по заметке: её текст уходит агенту как контекст. */
   onAskAgent?: () => void;
-  onAssigneeSelect?: (assigneeId: string) => void;
   onClose: () => void;
   onConvertToTask?: () => void;
   onCopy?: () => void;
@@ -80,52 +85,37 @@ interface SwimlaneCommentContextMenuProps {
   onDelete?: () => void;
   /** Пункт «Редактировать» показывается, только если передан обработчик. */
   onEdit?: () => void;
-  /** Перенос в другой спринт: сразу с выбором места на его доске, без бэклога. */
-  onMoveToSprint?: (sprintId: number) => void;
-  onNoteColorChange?: (color: StickyNoteColor) => void;
-  onParentSelect?: (parent: TaskParent | null) => void;
   onStartLinking?: () => void;
 }
 
 export function SwimlaneCommentContextMenu({
-  anchorElementId = null,
-  anchorRect = null,
-  authorName = null,
-  boardId = null,
-  currentSprintId = null,
-  parentOptions = [],
-  position,
-  sprints = [],
-  assigneeOptions = null,
-  task = null,
-  noteColor,
+  assignee,
+  color,
+  menu,
   onApprove,
   onAskAgent,
-  onAssigneeSelect,
   onClose,
   onConvertToTask,
   onCopy,
   onDelete,
   onEdit,
-  onMoveToSprint,
-  onNoteColorChange,
-  onParentSelect,
   onStartLinking,
+  parent,
+  sprint,
+  task,
   variant = 'note',
 }: SwimlaneCommentContextMenuProps) {
   const { t } = useI18n();
+  const { anchorElementId = null, anchorRect = null, position } = menu;
   const isDiagram = variant === 'diagram';
-  const isPending = variant === 'pending';
-  const author = authorName?.trim();
-  const showLink = onStartLinking != null;
+  const author = task.stickyNoteAuthorName?.trim();
   const menuRef = useRef<HTMLDivElement>(null);
-  const [isParentMenuOpen, setIsParentMenuOpen] = useState(false);
-  const [isAssigneeMenuOpen, setIsAssigneeMenuOpen] = useState(false);
-  const [isSprintMenuOpen, setIsSprintMenuOpen] = useState(false);
+  // Открыто не больше одного подменю: новое закрывает прежнее.
+  const [openSubmenu, setOpenSubmenu] = useState<'assignee' | 'parent' | 'sprint' | null>(null);
+  const toggleSubmenu = (submenu: 'assignee' | 'parent' | 'sprint') => {
+    setOpenSubmenu((current) => (current === submenu ? null : submenu));
+  };
   const sprintButtonRef = useRef<HTMLButtonElement>(null);
-  const showSprint = onMoveToSprint != null;
-  const showParent = onParentSelect != null && task != null;
-  const showAssignee = onAssigneeSelect != null && assigneeOptions != null && task != null;
   const liveAnchorRect = useFollowAnchorRectByElementId(anchorElementId);
   const effectiveAnchorRect = liveAnchorRect ?? anchorRect;
   const overlay = useDeferredOverlayClose(onClose);
@@ -178,11 +168,14 @@ export function SwimlaneCommentContextMenu({
         onClick={(e) => e.stopPropagation()}
       >
         <ContextMenuGroup>
-          {renderContextMenuNoteColor({
-            noteColor,
-            variant,
-            onChange: onNoteColorChange,
-          })}
+          {color ? (
+            <StickyNoteColorSwatches
+              className="!justify-start !px-1"
+              framed={false}
+              value={color.value}
+              onChange={color.onChange}
+            />
+          ) : null}
         </ContextMenuGroup>
         <ContextMenuGroup>
           {author ? (
@@ -235,53 +228,49 @@ export function SwimlaneCommentContextMenu({
           ) : null}
         </ContextMenuGroup>
         <ContextMenuGroup>
-          {renderSwimlaneCommentAssigneeSubmenu({
-            assigneeOptions,
-            isOpen: isAssigneeMenuOpen,
-            onClose: requestClose,
-            onSelect: onAssigneeSelect,
-            onToggle: () => {
-              setIsParentMenuOpen(false);
-              setIsSprintMenuOpen(false);
-              setIsAssigneeMenuOpen((open) => !open);
-            },
-            show: showAssignee,
-            task,
-          })}
-          {renderSwimlaneCommentParentSubmenu({
-            boardId,
-            isOpen: isParentMenuOpen,
-            onSelect: onParentSelect,
-            onToggle: () => {
-              setIsAssigneeMenuOpen(false);
-              setIsSprintMenuOpen(false);
-              setIsParentMenuOpen((open) => !open);
-            },
-            parentOptions,
-            show: showParent,
-            task,
-          })}
-          {showSprint ? (
-            <SprintSubmenu
-              buttonRef={sprintButtonRef}
-              currentSprintId={currentSprintId}
-              isBacklogTask={false}
+          {assignee ? (
+            <AssigneeSubmenu
               isLoading={false}
-              isOpen={isSprintMenuOpen}
-              menuRef={menuRef}
-              sprints={sprints}
-              onSelect={(sprintId) => {
-                onMoveToSprint?.(sprintId);
+              isOpen={openSubmenu === 'assignee'}
+              options={assignee.options}
+              selectedAssigneeId={task.assignee ?? ''}
+              task={task}
+              onSelect={(assigneeId) => {
+                assignee.onSelect(assigneeId);
                 requestClose();
               }}
-              onToggle={() => {
-                setIsAssigneeMenuOpen(false);
-                setIsParentMenuOpen(false);
-                setIsSprintMenuOpen((open) => !open);
-              }}
+              onToggle={() => toggleSubmenu('assignee')}
             />
           ) : null}
-          {showLink ? (
+          {parent ? (
+            <ParentSubmenu
+              boardId={parent.boardId}
+              isLoading={false}
+              isOpen={openSubmenu === 'parent'}
+              parentOptions={parent.options}
+              task={task}
+              onSelect={parent.onSelect}
+              onToggle={() => toggleSubmenu('parent')}
+            />
+          ) : null}
+          {sprint ? (
+            <SprintSubmenu
+              buttonRef={sprintButtonRef}
+              currentSprintId={sprint.currentSprintId}
+              isBacklogTask={false}
+              isLoading={false}
+              isOpen={openSubmenu === 'sprint'}
+              menuRef={menuRef}
+              sprints={sprint.sprints}
+              onSelect={(sprintId) => {
+                sprint.onMove(sprintId);
+                requestClose();
+              }}
+              onToggle={() => toggleSubmenu('sprint')}
+            />
+          ) : null}
+          {onStartLinking ? (
+
             <ContextMenuRow
               icon={<CardLinkIcon className={MENU_ROW_ICON} />}
               label={t('sprintPlanner.contextMenu.linkCards')}
@@ -296,7 +285,7 @@ export function SwimlaneCommentContextMenu({
           <ContextMenuGroup>
             <ContextMenuRow
               destructive
-              icon={<Icon className="h-4 w-4 shrink-0" name={isPending ? 'x' : 'trash'} />}
+              icon={<Icon className="h-4 w-4 shrink-0" name={contextMenuDeleteIcon(variant)} />}
               label={contextMenuDeleteLabel(t, variant)}
               onClick={onDelete}
             />
@@ -304,76 +293,5 @@ export function SwimlaneCommentContextMenu({
         ) : null}
       </div>
     </>
-  );
-}
-
-function renderContextMenuNoteColor(input: {
-  noteColor?: StickyNoteColor;
-  variant: NonNullable<SwimlaneCommentContextMenuProps['variant']>;
-  onChange?: (color: StickyNoteColor) => void;
-}) {
-  if (input.variant !== 'note' || input.noteColor == null || input.onChange == null) {
-    return null;
-  }
-  return (
-    <StickyNoteColorSwatches
-      className="!justify-start !px-1"
-      framed={false}
-      value={input.noteColor}
-      onChange={input.onChange}
-    />
-  );
-}
-
-function renderSwimlaneCommentAssigneeSubmenu(input: {
-  assigneeOptions: ContextMenuAssigneeOptions | null;
-  isOpen: boolean;
-  show: boolean;
-  task: Task | null;
-  onClose: () => void;
-  onSelect?: (assigneeId: string) => void;
-  onToggle: () => void;
-}): ReactNode {
-  if (!input.show || !input.task || !input.assigneeOptions || !input.onSelect) {
-    return null;
-  }
-  return (
-    <AssigneeSubmenu
-      isLoading={false}
-      isOpen={input.isOpen}
-      options={input.assigneeOptions}
-      selectedAssigneeId={input.task.assignee ?? ''}
-      task={input.task}
-      onSelect={(assigneeId) => {
-        input.onSelect?.(assigneeId);
-        input.onClose();
-      }}
-      onToggle={input.onToggle}
-    />
-  );
-}
-
-function renderSwimlaneCommentParentSubmenu(input: {
-  boardId: number | null;
-  isOpen: boolean;
-  parentOptions: TaskParent[];
-  show: boolean;
-  task: Task | null;
-  onSelect?: (parent: TaskParent | null) => void;
-  onToggle: () => void;
-}): ReactNode {
-  if (!input.show || !input.task || !input.onSelect) {
-    return null;
-  }
-  return (
-    <ParentSubmenu
-      boardId={input.boardId}
-      isLoading={false}
-      isOpen={input.isOpen}
-      parentOptions={input.parentOptions}
-      task={input.task}
-      onSelect={input.onSelect}
-      onToggle={input.onToggle}
-    />
   );
 }

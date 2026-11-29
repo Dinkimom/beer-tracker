@@ -92,50 +92,51 @@ export const SprintPlannerAnnotationContextMenu = observer(
     });
     const commentId = parseSwimlaneCommentTaskId(taskId);
     const note = commentId ? comments.find((item) => item.id === commentId) : undefined;
+    const noteText = note?.text ?? menuTask.name;
     return (
       <SwimlaneCommentContextMenu
-        anchorElementId={contextMenu.anchorElementId}
-        anchorRect={contextMenu.anchorRect ?? null}
-        assigneeOptions={assigneeOptions}
-        authorName={contextMenu.task.stickyNoteAuthorName}
-        boardId={boardId}
-        currentSprintId={selectedSprintId}
-        noteColor={variant === 'note' ? parseStickyNoteColor(note?.color ?? menuTask.stickyNoteColor) : undefined}
-        parentOptions={parentOptions}
-        position={contextMenu.position}
-        sprints={sprints}
+        assignee={
+          actions.onAssigneeSelect && assigneeOptions
+            ? { options: assigneeOptions, onSelect: actions.onAssigneeSelect }
+            : undefined
+        }
+        color={
+          allowed.has('color') && commentId && onCommentUpdate
+            ? {
+                value: parseStickyNoteColor(note?.color ?? menuTask.stickyNoteColor),
+                onChange: (color) => onCommentUpdate(commentId, noteText, color),
+              }
+            : undefined
+        }
+        menu={contextMenu}
+        parent={
+          actions.onParentSelect ? { boardId, options: parentOptions, onSelect: actions.onParentSelect } : undefined
+        }
+        sprint={
+          allowed.has('moveToSprint') && commentId && onPlanCommentInSprint
+            ? {
+                currentSprintId: selectedSprintId,
+                sprints,
+                onMove: (sprintId) => onPlanCommentInSprint(commentId, sprintId),
+              }
+            : undefined
+        }
         task={menuTask}
         variant={variant}
         onApprove={actions.onApprove}
         onAskAgent={
           agentAvailable && allowed.has('askAgent') && commentId
             ? () => {
-                sprintPlannerUi.agentChat.setAgentRequestTarget({
-                  kind: 'note',
-                  noteId: commentId,
-                  text: note?.text ?? menuTask.name,
-                });
+                sprintPlannerUi.agentChat.setAgentRequestTarget({ kind: 'note', noteId: commentId, text: noteText });
                 sprintPlannerUi.overlays.closeContextMenu();
               }
             : undefined
         }
-        onAssigneeSelect={actions.onAssigneeSelect}
         onClose={sprintPlannerUi.overlays.closeContextMenu}
         onConvertToTask={actions.onConvertToTask}
         onCopy={actions.onCopy}
         onDelete={actions.onDelete}
         onEdit={actions.onEdit}
-        onMoveToSprint={
-          allowed.has('moveToSprint') && commentId && onPlanCommentInSprint
-            ? (sprintId) => onPlanCommentInSprint(commentId, sprintId)
-            : undefined
-        }
-        onNoteColorChange={
-          allowed.has('color') && commentId && onCommentUpdate
-            ? (color) => onCommentUpdate(commentId, note?.text ?? menuTask.name, color)
-            : undefined
-        }
-        onParentSelect={actions.onParentSelect}
         onStartLinking={actions.onStartLinking}
       />
     );

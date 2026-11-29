@@ -106,3 +106,35 @@ test('TC-131: список упоминаний — Escape закрывает е
   await expect(editor).toContainText('@Ken ThompsonZ');
 });
 
+/**
+ * TC-156: контекстное меню заметки. Подменю исполнителя и родителя приходят срезами — нет среза, нет пункта;
+ * открыто не больше одного подменю.
+ */
+test('TC-156: меню заметки показывает пункты, держит одно подменю и удаляет заметку', async ({ page }) => {
+  await openDemoPlanner(page);
+  const draft = await createNoteDraftInFreeCell(page);
+  const text = 'Заметка для контекстного меню';
+  await draft.locator('[contenteditable="true"], textarea').first().click();
+  await page.keyboard.type(text);
+  await page.locator('[data-swimlane-draft-save]').getByRole('button', { name: en.common.confirm }).click();
+  const note = page.locator('[id^="task-comment:"]').filter({ hasText: text });
+  await expect(note).toBeVisible();
+
+  const menu = en.sprintPlanner.contextMenu;
+  await note.click({ button: 'right' });
+  for (const label of [menu.editNote, menu.convertNoteToTask, menu.copyNote, menu.linkCards, menu.deleteNote]) {
+    await expect(page.getByRole('button', { exact: true, name: label })).toBeVisible();
+  }
+
+  const submenus = page.locator('[data-submenu="true"]');
+  await page.getByRole('button', { name: menu.changeAssignee }).click();
+  await expect(submenus).toHaveCount(1);
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.getByRole('button', { name: menu.parentIssue }).click();
+  await expect(submenus).toHaveCount(1);
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+
+  await page.getByRole('button', { exact: true, name: menu.deleteNote }).click();
+  await expect(note).toHaveCount(0);
+  await expect(page.getByRole('button', { exact: true, name: menu.editNote })).toHaveCount(0);
+});
