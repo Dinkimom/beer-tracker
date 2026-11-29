@@ -21,6 +21,6 @@ describe('toPlannerIntegrationRulesDto', () => {
           qaEstimateFieldId: '  ',
         },
       }, completion).estimateFields
-    ).toEqual({ devMapped: true, qaMapped: false });
+    ).toEqual({ devFieldId: 'customfield_10016', devMapped: true, qaMapped: false });
   });
 });

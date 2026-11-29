@@ -124,6 +124,18 @@ describe('SprintPlannerUiStore', () => {
     expect(store.overlays.contextMenuTaskId).toBeNull();
   });
 
+  it('openTaskInfoPanelFromCard открывает панель задаче трекера, но не черновику и не заметке', () => {
+    const store = new SprintPlannerUiStore();
+
+    store.overlays.openTaskInfoPanelFromCard(minimalTask({ id: 'draft-1', isLocalTask: true }));
+    store.overlays.openTaskInfoPanelFromCard(minimalTask({ id: 'comment:1' }));
+    expect(store.overlays.taskInfoPanelTask).toBeNull();
+
+    const task = minimalTask({ id: 'POG-721' });
+    store.overlays.openTaskInfoPanelFromCard(task);
+    expect(store.overlays.taskInfoPanelTask).toEqual(task);
+  });
+
   it('openNoteComposer discards an in-progress note preview', () => {
     const store = new SprintPlannerUiStore();
     store.tools.setNoteEditPreview('comment:1', { color: 'pink', text: 'Draft' });

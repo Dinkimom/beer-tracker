@@ -3,9 +3,11 @@
 import type { Task } from '@/types';
 
 import { useI18n } from '@/contexts/LanguageContext';
+import { TaskInfoSidebarChecklist } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarChecklist';
 import { TaskInfoSidebarDescriptionField } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarDescriptionField';
+import { TaskInfoSidebarFields } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarFields';
 import { TaskInfoSidebarHeader } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarHeader';
-import { TaskInfoSidebarMetaFields } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarMetaFields';
+import { TaskInfoSidebarSection } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarSection';
 import { TaskInfoSidebarTimestamps } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarTimestamps';
 import { TaskInfoSidebarTitleField } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarTitleField';
 import { TaskInfoSidebarTransitions } from '@/features/task/components/TaskInfoSidebar/TaskInfoSidebarTransitions';
@@ -31,7 +33,7 @@ export function TaskInfoSidebarPanel({
   onStatusChange,
 }: TaskInfoSidebarPanelProps) {
   const { t } = useI18n();
-  const { applySavedFields, isDescriptionLoading, task: detailTask } =
+  const { applySavedFields, checklistItems, isDescriptionLoading, task: detailTask } =
     useTaskInfoSidebarDetailTask(task);
 
   const handleFieldsSaved = (fields: { description?: string; name?: string }) => {
@@ -47,16 +49,18 @@ export function TaskInfoSidebarPanel({
       <TaskInfoSidebarHeader task={detailTask} onClose={onClose} />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-        <TaskInfoSidebarTransitions task={detailTask} onStatusChange={onStatusChange} />
-        <TaskInfoSidebarTimestamps task={detailTask} />
         <TaskInfoSidebarTitleField task={detailTask} onFieldsSaved={handleFieldsSaved} />
-        <TaskInfoSidebarMetaFields task={detailTask} />
-
-        <TaskInfoSidebarDescriptionField
-          isDescriptionLoading={isDescriptionLoading}
-          task={detailTask}
-          onFieldsSaved={handleFieldsSaved}
-        />
+        <TaskInfoSidebarTransitions task={detailTask} onStatusChange={onStatusChange} />
+        <TaskInfoSidebarFields task={detailTask} />
+        <TaskInfoSidebarSection title={t('sprintPlanner.taskInfo.description')}>
+          <TaskInfoSidebarDescriptionField
+            isDescriptionLoading={isDescriptionLoading}
+            task={detailTask}
+            onFieldsSaved={handleFieldsSaved}
+          />
+        </TaskInfoSidebarSection>
+        <TaskInfoSidebarChecklist items={checklistItems} />
+        <TaskInfoSidebarTimestamps task={detailTask} />
       </div>
     </aside>
   );

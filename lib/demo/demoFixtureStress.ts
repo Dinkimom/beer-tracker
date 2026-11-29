@@ -77,6 +77,14 @@ export function applyDemoStressVariant(state: DemoFixtureState): DemoFixtureStat
           ...task,
           name: `${task.name}${LONG_TASK_TAIL}`,
           parent: task.parent ? longParent : task.parent,
+          ...(task.customFieldValues?.releaseNotes
+            ? {
+                customFieldValues: {
+                  ...task.customFieldValues,
+                  releaseNotes: `${task.customFieldValues.releaseNotes}${LONG_TASK_TAIL}`,
+                },
+              }
+            : {}),
         }
   );
   const extra = stressTasks(people, state.tasks[0]);

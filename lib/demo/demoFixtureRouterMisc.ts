@@ -1,4 +1,6 @@
 import type { DemoFixtureResult } from './demoFixtureRouterTypes';
+import type { PlannerTrackerField } from '@/lib/tracker/plannerTrackerFieldOptions';
+import type { ChecklistItem } from '@/types/tracker';
 
 import { buildHolidayZeroString } from './demoFixtureBurndown';
 import { buildDemoIssueChangelogs } from './demoFixtureChangelog';
@@ -12,11 +14,34 @@ function notFound(message = 'Not found'): DemoFixtureResult {
   return { data: { error: message }, status: 404 };
 }
 
+/** Каталог полей трекера на демо: названия для карточки и панели задачи. */
+const DEMO_TRACKER_FIELDS: PlannerTrackerField[] = [
+  { id: 'approvers', name: 'Approvers', schemaType: 'array' },
+  { id: 'components', name: 'Components' },
+  { id: 'designLink', name: 'Design link' },
+  { id: 'needQaTest', name: 'Need QA test', options: ['Yes', 'No'] },
+  { id: 'releaseDate', name: 'Release date', schemaType: 'date' },
+  { id: 'releaseNotes', name: 'Release notes' },
+];
+
+/** То, что приходит только детальным запросом задачи: описание и чеклист. */
+const DEMO_ISSUE_DETAILS: Record<string, { checklistItems: ChecklistItem[]; description: string }> = {
+  'DEMO-107': {
+    checklistItems: [
+      { checked: true, checklistItemType: 'standard', id: 'demo-107-1', text: 'Layout for small screens' },
+      { checked: true, checklistItemType: 'standard', id: 'demo-107-2', text: 'Saved cards list' },
+      { checked: false, checklistItemType: 'standard', id: 'demo-107-3', text: 'Promo code field' },
+    ],
+    description:
+      'Replace the full-screen checkout with a bottom sheet.\n\n- keep the cart visible behind the sheet\n- support saved cards and promo codes',
+  },
+};
+
 function handleIssueByKey(path: string): DemoFixtureResult {
   const store = getDemoFixtureStore();
   const key = path.split('/')[2];
   const found = [...store.tasks, ...store.backlogTasks].find((t) => t.id === key);
-  if (found) return ok(found);
+  if (found) return ok({ ...found, ...DEMO_ISSUE_DETAILS[key] });
   return notFound();
 }
 
@@ -105,6 +130,7 @@ export function handleDemoMisc(
   }
   if (path === '/realtime/presence' && method === 'put') return ok({ applied: true });
   if (path === '/analytics/events' && method === 'post') return ok({ ok: true });
+  if (path === '/planner-tracker-fields' && method === 'get') return ok({ fields: DEMO_TRACKER_FIELDS });
 
   return handleIssues(path, method, body) ?? handleEmptyCollections(path, method);
 }

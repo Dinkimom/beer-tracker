@@ -21,11 +21,11 @@ import { getTaskTrackerDisplayKey } from '@/features/task/utils/taskUtils';
 import { updateIssueFields } from '@/lib/beerTrackerApi';
 
 const DESCRIPTION_VIEW_CLASS =
-  'mt-4 w-full rounded-lg border border-transparent px-0 py-0';
+  '-mx-3 mt-1 w-[calc(100%+1.5rem)] rounded-lg border border-transparent px-0 py-0';
 
 /** Та же поверхность, что у сайдбара (`dark:bg-gray-800`), чтобы редактор не выбивался островом. */
 const DESCRIPTION_EDIT_CLASS =
-  'mt-4 w-full overflow-hidden rounded-xl border border-ds-border-subtle bg-white focus-within:border-gray-300 dark:bg-gray-800 dark:focus-within:border-gray-600';
+  'mt-1 w-full overflow-hidden rounded-xl border border-ds-border-subtle bg-white focus-within:border-gray-300 dark:bg-gray-800 dark:focus-within:border-gray-600';
 
 interface TaskInfoSidebarDescriptionFieldProps {
   isDescriptionLoading?: boolean;
@@ -99,7 +99,7 @@ export function TaskInfoSidebarDescriptionField({
 
   if (isDescriptionLoading) {
     return (
-      <p className="mt-4 text-sm text-ds-text-muted">
+      <p className="mt-1 text-sm text-ds-text-muted">
         {t('sprintPlanner.taskInfo.descriptionLoading')}
       </p>
     );
@@ -109,7 +109,7 @@ export function TaskInfoSidebarDescriptionField({
     <div className="group relative">
       {canEdit && !isEditing ? (
         <HeaderIconButton
-          className="absolute right-0 top-4 z-10 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+          className="absolute right-0 top-1 z-10 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
           title={t('sprintPlanner.taskInfo.editDescription')}
           onClick={(event) => {
             event.stopPropagation();

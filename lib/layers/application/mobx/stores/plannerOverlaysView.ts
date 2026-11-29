@@ -5,6 +5,7 @@ import { action, computed, makeObservable, observable } from 'mobx';
 
 import { STORAGE_KEYS } from '@/hooks/localStorage/storageKeys';
 import { getFromStorage, saveToStorage } from '@/hooks/localStorage/storagePrimitives';
+import { isPlannerAnnotation } from '@/lib/planner/plannerCardKind';
 
 /** Меню глазами карточки: открыто на ней; открыто на другой и приглушает остальные. */
 export interface CardContextMenuState {
@@ -26,7 +27,7 @@ export class PlannerOverlaysView {
   /** Модалка «учёт работ» по задаче. */
   accountWorkModal: Task | null = null;
 
-  /** Правый сайдер с информацией о задаче (контекстное меню → «Информация о задаче»). */
+  /** Правый сайдер с информацией о задаче (двойной клик по карточке или контекстное меню). */
   taskInfoPanelTask: Task | null = null;
 
   constructor() {
@@ -39,6 +40,7 @@ export class PlannerOverlaysView {
       contextMenuBlurOtherCards: computed,
       contextMenuTaskId: observable,
       openTaskInfoPanel: action.bound,
+      openTaskInfoPanelFromCard: action.bound,
       patchTaskInfoPanelTask: action.bound,
       reset: action.bound,
       setAccountWorkModal: action.bound,
@@ -94,6 +96,14 @@ export class PlannerOverlaysView {
   openTaskInfoPanel(task: Task): void {
     this.taskInfoPanelTask = task;
     this.closeContextMenu();
+  }
+
+  /** Двойной клик по карточке: панель есть только у задачи трекера — не у черновика, заметки, фото или схемы. */
+  openTaskInfoPanelFromCard(task: Task): void {
+    if (task.isLocalTask === true || isPlannerAnnotation(task)) {
+      return;
+    }
+    this.openTaskInfoPanel(task);
   }
 
   closeTaskInfoPanel(): void {

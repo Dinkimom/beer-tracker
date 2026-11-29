@@ -9,6 +9,7 @@ import React, { useCallback } from 'react';
 
 import { useCardContextMenu } from '@/features/context-menu/hooks/useCardContextMenu';
 import { TaskCard } from '@/features/task/components/TaskCard/TaskCard';
+import { useRootStore } from '@/lib/layers';
 
 import { buildTaskBarMouseUpHandler } from './taskBarOpacityLayerHandlers';
 import { shouldOpenPhotoLightboxAfterPointerUp } from './taskBarPhotoGestureHelpers';
@@ -66,6 +67,7 @@ export const TaskBarOpacityLayerCard = observer(function TaskBarOpacityLayerCard
   task,
 }: TaskBarOpacityLayerCardProps) {
   const contextMenu = useCardContextMenu(task.id);
+  const { overlays } = useRootStore().sprintPlannerUi;
   const mergedCardRef = useCallback(
     (node: HTMLDivElement | null) => {
       cardElementRef.current = node;
@@ -101,6 +103,7 @@ export const TaskBarOpacityLayerCard = observer(function TaskBarOpacityLayerCard
             }
           : onContextMenu
       }
+      onDoubleClick={interactionDisabled || isLinking ? undefined : () => overlays.openTaskInfoPanelFromCard(task)}
       onMouseDown={(e) => {
         if (!resize.isResizing) {
           if (!isLinking) {

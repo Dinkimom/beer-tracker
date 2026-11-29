@@ -1,4 +1,5 @@
 import type { IssueResponse, Task } from '@/types';
+import type { ChecklistItem } from '@/types/tracker';
 import type { QueryClient } from '@tanstack/react-query';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +12,8 @@ interface TaskInfoSavedFields {
   description?: string;
   name?: string;
 }
+
+const NO_CHECKLIST: ChecklistItem[] = [];
 
 export function issueDetailQueryKey(issueKey: string) {
   return ['issue-detail', issueKey] as const;
@@ -48,6 +51,7 @@ export function applyTaskInfoSavedFields(task: Task, saved: TaskInfoSavedFields)
 
 export function useTaskInfoSidebarDetailTask(task: Task): {
   applySavedFields: (fields: TaskInfoSavedFields) => void;
+  checklistItems: ChecklistItem[];
   isDescriptionLoading: boolean;
   task: Task;
 } {
@@ -63,7 +67,8 @@ export function useTaskInfoSidebarDetailTask(task: Task): {
   const needsDetail =
     !task.isLocalTask && task.description === undefined && overlay.description === undefined;
   const { data, isFetched, isPending } = useQuery({
-    enabled: needsDetail && Boolean(task.id),
+    // Чеклист есть только в детальном ответе — запрос нужен и задаче с уже известным описанием.
+    enabled: !task.isLocalTask && Boolean(task.id),
     queryFn: () => getIssue(task.id),
     queryKey: issueDetailQueryKey(task.id),
     staleTime: 60 * 1000,
@@ -79,6 +84,7 @@ export function useTaskInfoSidebarDetailTask(task: Task): {
 
   return {
     applySavedFields,
+    checklistItems: data?.checklistItems ?? NO_CHECKLIST,
     isDescriptionLoading: needsDetail && isPending,
     task: applyTaskInfoSavedFields(mergeTaskInfoSidebarDetail(task, data, isFetched), overlay),
   };

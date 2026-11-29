@@ -37,6 +37,11 @@ function labelParts(field: PlannerTrackerField): string[] {
   return out;
 }
 
+/** Название поля для человека: имя из трекера, иначе его идентификатор. */
+export function plannerTrackerFieldName(field: PlannerTrackerField): string {
+  return labelParts(field)[0] ?? field.id.trim();
+}
+
 const FIXED_LIST_SUFFIXES = [
   ':cascadingselect',
   ':multicheckboxes',

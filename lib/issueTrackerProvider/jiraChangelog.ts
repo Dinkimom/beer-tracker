@@ -15,7 +15,7 @@ import {
 } from './changelogNormalizer';
 import { jiraAdfToMarkdown } from './jiraAdfToMarkdown';
 import { axiosErrorStatusAndDetails } from './jiraAgileAuthError';
-import { JIRA_START_DATE_FIELD_NAMES } from './jiraScheduleFields';
+import { JIRA_START_DATE_FIELD_NAMES } from './jiraStartDateFieldNames';
 import { yandexIssueFromProviderIssue } from './yandexTrackerProviderHelpers';
 
 const CHANGELOG_PAGE = 100;

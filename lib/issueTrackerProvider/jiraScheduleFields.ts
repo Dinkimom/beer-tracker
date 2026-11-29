@@ -4,9 +4,8 @@ import type { AxiosInstance } from 'axios';
 import { asRecord } from '@/lib/isRecord';
 
 import { clearJiraFieldCatalogCacheForTests, loadJiraFieldCatalog } from './jiraFieldCatalog';
+import { JIRA_START_DATE_FIELD_NAMES } from './jiraStartDateFieldNames';
 
-/** Имена поля «Дата начала» в Jira (каталог полей и changelog). */
-export const JIRA_START_DATE_FIELD_NAMES: ReadonlySet<string> = new Set(['start date', 'дата начала']);
 const TARGET_START_NAMES = new Set(['target start', 'целевое начало']);
 const END_DATE_NAMES = new Set([
   'due date',

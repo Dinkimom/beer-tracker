@@ -10,7 +10,11 @@ export interface PlannerIntegrationRulesDto {
   configRevision: number;
   /** Поля оценок из админки. Пока id пустой, карточки оценки не показывают. */
   estimateFields: {
+    /** Id поля трекера с оценкой разработки — панель задачи не показывает его вторым разом. */
+    devFieldId?: string;
     devMapped: boolean;
+    /** Id поля трекера с оценкой тестирования. */
+    qaFieldId?: string;
     qaMapped: boolean;
   };
   flags: {
@@ -41,12 +45,16 @@ export function toPlannerIntegrationRulesDto(
 
   const mode = config.testingFlow?.mode;
   const flow = config.testingFlow;
+  const devFieldId = flow?.devEstimateFieldId?.trim();
+  const qaFieldId = flow?.qaEstimateFieldId?.trim();
   return {
     completion,
     configRevision: config.configRevision,
     estimateFields: {
-      devMapped: Boolean(flow?.devEstimateFieldId?.trim()),
-      qaMapped: Boolean(flow?.qaEstimateFieldId?.trim()),
+      ...(devFieldId ? { devFieldId } : {}),
+      devMapped: Boolean(devFieldId),
+      ...(qaFieldId ? { qaFieldId } : {}),
+      qaMapped: Boolean(qaFieldId),
     },
     flags: {
       zeroDevPositiveQaRule: config.testingFlow?.zeroDevPositiveQaRule === true,

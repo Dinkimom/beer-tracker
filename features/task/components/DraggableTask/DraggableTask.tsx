@@ -70,6 +70,7 @@ export const DraggableTask = observer(function DraggableTask({
         widthPercent={widthPercent}
         onAutoAddToSwimlane={onAutoAddToSwimlane}
         onContextMenu={(e, menuTask) => openCardContextMenu(sprintPlannerUi, e, menuTask)}
+        onDoubleClick={() => sprintPlannerUi.overlays.openTaskInfoPanelFromCard(task)}
         onMouseDown={handleMouseDown}
         {...(presenceLocked && !isDragging ? {} : listeners)}
         {...attributes}

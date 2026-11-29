@@ -31,5 +31,5 @@ export function TaskInfoSidebarTimestamps({ task }: TaskInfoSidebarTimestampsPro
     return null;
   }
 
-  return <p className="mb-3 text-xs text-ds-text-muted">{line}</p>;
+  return <p className="border-t border-ds-border-subtle pt-3 text-xs text-ds-text-muted">{line}</p>;
 }

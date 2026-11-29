@@ -96,6 +96,7 @@ export const KanbanDraggableCard = observer(function KanbanDraggableCard({ task 
         }
         openCardContextMenu(sprintPlannerUi, e, task);
       }}
+      onDoubleClick={() => sprintPlannerUi.overlays.openTaskInfoPanelFromCard(task)}
       onMouseEnter={() => sprintPlannerUi.cards.setHoveredTaskId(task.id)}
       onMouseLeave={() => {
         if (sprintPlannerUi.cards.hoveredTaskId === task.id) {

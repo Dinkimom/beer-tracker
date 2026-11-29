@@ -59,8 +59,8 @@ export function TaskInfoSidebarTransitions({
   };
 
   return (
-    <div className="mb-3">
-      <p className="mb-1.5 text-xs font-medium text-ds-text-muted">{t('sprintPlanner.taskInfo.status')}</p>
+    <div className="mb-3 mt-2">
+      <p className="sr-only">{t('sprintPlanner.taskInfo.status')}</p>
       {canChangeStatus ? (
         <TaskStatusSelect
           className="w-fit max-w-full"

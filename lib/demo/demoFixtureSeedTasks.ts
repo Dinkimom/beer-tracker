@@ -206,6 +206,20 @@ export function buildDemoSprintTasks(): Task[] {
       team: 'Web',
       parent: parentStory,
       priority: 'major',
+      // Полный набор полей — на нём проверяется панель задачи: сведения, поля трекера, чеклист.
+      deadline: '2026-10-22',
+      trackerTags: ['mobile', 'checkout'],
+      customFieldValues: {
+        approvers: DEMO_DEV_DISPLAY.alice.name,
+        components: 'Mobile app, Payments',
+        designLink: 'https://demo.local/design/checkout-sheet',
+        needQaTest: 'Yes',
+        releaseDate: '2026-10-24',
+        releaseNotes: 'New bottom sheet for checkout on iOS and Android',
+      },
+      customFieldUsers: {
+        approvers: [{ id: DEMO_DEV_ALICE, name: DEMO_DEV_DISPLAY.alice.name }],
+      },
     }),
     task({
       id: 'DEMO-108',
