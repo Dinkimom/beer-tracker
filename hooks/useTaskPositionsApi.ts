@@ -1,8 +1,6 @@
 'use client';
 
-import type { PositionHistoryOptions } from '@/lib/layers/application/mobx/stores/taskPositionsStore';
 import type { GetTaskInfoFn } from '@/lib/layers/data/taskPositionsTypes';
-import type { TaskPosition } from '@/types';
 import type { MutableRefObject } from 'react';
 
 import { useEffect } from 'react';
@@ -13,32 +11,13 @@ import { useRootStore } from '@/lib/layers';
 export type { GetTaskInfoFn } from '@/lib/layers/data/taskPositionsTypes';
 
 /**
- * Позиции задач на спринте: источник правды — MobX `TaskPositionsStore`, синхронизация с API.
+ * Позиции задач на спринте живут в MobX `TaskPositionsStore` (`board.positions`): хук загружает спринт
+ * и передаёт стору настройку синхронизации исполнителей и сведения о задачах.
  */
 export function useTaskPositionsApi(
   sprintId: number | null,
   getTaskInfo?: GetTaskInfoFn | MutableRefObject<GetTaskInfoFn | undefined>
-): [
-  Map<string, TaskPosition>,
-  (
-    positions: Map<string, TaskPosition> | ((prev: Map<string, TaskPosition>) => Map<string, TaskPosition>),
-    options?: PositionHistoryOptions
-  ) => void,
-  (
-    position: TaskPosition,
-    isQa?: boolean,
-    devTaskKey?: string,
-    immediate?: boolean,
-    options?: PositionHistoryOptions
-  ) => Promise<void>,
-  (taskId: string, options?: PositionHistoryOptions) => Promise<void>,
-  {
-    canRedo: boolean;
-    canUndo: boolean;
-    redo: () => void;
-    undo: () => void;
-  }
-] {
+): void {
   const { taskPositions: positionsStore } = useRootStore();
   const [syncAssignees] = useDataSyncAssigneesStorage();
 
@@ -61,17 +40,4 @@ export function useTaskPositionsApi(
     });
   }, [positionsStore, sprintId]);
 
-  return [
-    positionsStore.positions as Map<string, TaskPosition>,
-    // Методы стора привязаны (`action.bound`) — ссылки стабильны между рендерами.
-    positionsStore.setPositionsWithSave,
-    positionsStore.savePosition,
-    positionsStore.deletePosition,
-    {
-      canRedo: positionsStore.canRedo,
-      canUndo: positionsStore.canUndo,
-      redo: positionsStore.redo,
-      undo: positionsStore.undo,
-    },
-  ];
 }

@@ -121,11 +121,8 @@ export function useSprintPlannerState({
 
   const getTaskInfoRef = useRef<GetTaskInfoFn | undefined>(undefined);
 
-  // Правки позиций — у `board.positions`; здесь — загрузка спринта и история плана.
-  const [, , , , positionHistory] = useTaskPositionsApi(
-    selectedSprintId,
-    getTaskInfoRef
-  );
+  // Правки позиций и история плана — у `board.positions`; здесь — загрузка спринта.
+  useTaskPositionsApi(selectedSprintId, getTaskInfoRef);
   const { reloadFromRemote: reloadLinks } = links;
   const { reloadFromRemote: reloadComments, setWithSave: setComments } = sprintComments;
   const [, setFeatureLanes] = useFeatureLanesApi(selectedSprintId);
@@ -233,7 +230,6 @@ export function useSprintPlannerState({
     viewMode,
     setViewMode,
     isMounted,
-    positionHistory,
     boardViewers,
     unassignedTasks,
     tasksByAssignee,

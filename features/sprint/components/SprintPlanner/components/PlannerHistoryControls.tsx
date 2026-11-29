@@ -15,23 +15,14 @@ import {
 } from './PlannerShortcutTooltip';
 import { usePlannerHistoryKeyboardShortcuts } from './usePlannerHistoryKeyboardShortcuts';
 
-interface PlannerHistoryControlsProps {
-  canRedo: boolean;
-  canUndo: boolean;
-  className?: string;
-  onRedo: () => void;
-  onUndo: () => void;
-}
-
+/** Отмена и повтор шага плана: состояние и действия — у стора позиций. */
 export const PlannerHistoryControls = observer(function PlannerHistoryControls({
-  canRedo,
-  canUndo,
   className = '',
-  onRedo,
-  onUndo,
-}: PlannerHistoryControlsProps) {
+}: {
+  className?: string;
+}) {
   const { t } = useI18n();
-  const { sprintPlannerUi } = useRootStore();
+  const { sprintPlannerUi, taskPositions: positionsStore } = useRootStore();
   const keyboardEnabled = sprintPlannerUi.tools.diagramEditorTaskId == null;
   const undoLabel = t('sprintPlanner.controls.undoPlanChange');
   const redoLabel = t('sprintPlanner.controls.redoPlanChange');
@@ -49,10 +40,10 @@ export const PlannerHistoryControls = observer(function PlannerHistoryControls({
           <Button
             aria-label={formatPlannerShortcutAria(undoLabel, undoShortcut)}
             className={`!min-h-0 !px-2 !py-1.5 hover:!text-gray-900 dark:hover:!text-white ${FLOATING_TOOLBAR_ITEM_IDLE}`}
-            disabled={!canUndo}
+            disabled={!positionsStore.canUndo}
             type="button"
             variant="ghost"
-            onClick={onUndo}
+            onClick={positionsStore.undo}
           >
             <Icon className="h-4 w-4" name="undo" />
           </Button>
@@ -63,10 +54,10 @@ export const PlannerHistoryControls = observer(function PlannerHistoryControls({
           <Button
             aria-label={formatPlannerShortcutAria(redoLabel, redoShortcut)}
             className={`!min-h-0 !px-2 !py-1.5 hover:!text-gray-900 dark:hover:!text-white ${FLOATING_TOOLBAR_ITEM_IDLE}`}
-            disabled={!canRedo}
+            disabled={!positionsStore.canRedo}
             type="button"
             variant="ghost"
-            onClick={onRedo}
+            onClick={positionsStore.redo}
           >
             <Icon className="h-4 w-4" name="redo" />
           </Button>

@@ -6,7 +6,7 @@
 
 | Что нужно | Что есть |
 |-------------------|-------------------|
-| Поле поиска с иконкой и «×» | [`components/SearchInput.tsx`](../components/SearchInput.tsx) (тест `SearchInput.test.tsx`). Используется в `TasksTabFilters`, `BacklogPageFilters`, `SprintPlannerControlsBarLeftSection`, `AdminMembersPageClient`, `QuickAddMenuExistingPanel`, `StickyNoteReactionPicker`. |
+| Поле поиска с иконкой и «×» | [`components/SearchInput.tsx`](../components/SearchInput.tsx) (тест `SearchInput.test.tsx`). Используется в `TasksTabFilters`, `BacklogPageFilters`, `SprintPlannerControlsBar`, `AdminMembersPageClient`, `QuickAddMenuExistingPanel`, `StickyNoteReactionPicker`. |
 | Бейджи SP/TP (`PointBadge`) | Компонент удалён как мёртвый код (`38220873`, 2026-03-27). Отдельного общего бейджа очков сейчас нет. |
 | Тег команды (`TeamTag`, `getTeamTagClasses`) | `TeamTag` удалён (`38220873`). Маппинг «команда → классы» остался в [`utils/teamColors.ts`](../utils/teamColors.ts) (`TEAM_TAG_BG`, `TEAM_TAG_BORDER`, `getTeamTagClasses`); единственный потребитель — `components/Avatar.tsx`. |
 | Тег статуса | [`components/StatusTag.tsx`](../components/StatusTag.tsx) — используется в карточке задачи (`TaskCardTagsSidebarRow`, `TaskCardSlotItem`), бэклоге, свимлейне, `TaskStatusSelect`, `SprintStatusTag`, `TransitionFieldsModal`, `TaskInfoSidebarTransitions`. |
