@@ -2,6 +2,44 @@
 
 Notable changes to Beer Tracker, newest first. English first, then Russian.
 
+## [1.41.0] — 2026-11-29
+
+### English
+
+- Beer score v2: the score is now 100 points, 20 points per mug, and mugs fill partially. Points come from sprint goals (30), say/do (30), testing, scope stability, flow efficiency and rhythm (10 each). The score block shows each component with the fact behind it. A part without data is left out and its weight goes to the others. The old score could give a mug to a sprint with nothing done; it no longer does.
+- Beer score of a running sprint is a forecast by pace, marked with «≈»; the final score is fixed when the sprint is closed. Past sprints are recalculated with the new formula, so their mugs may change. The first load after the update takes a little longer while the history is recalculated.
+- Sprint achievements: a closed sprint can earn «Bottoms up», «Dry law», «No foam», «Even pour», «Streak», «Flow record» and «Speed record». They are in the score block: earned ones show the fact, the rest show what it takes. Jira has no sprint scope history, so «Dry law» and the scope stability part are not available there.
+- Sprint results: after «Finish sprint» the person who closed it sees a window with the mugs, the points and the achievements earned. Anyone can open it again with «Sprint results» in the score block of a closed sprint.
+- A sprint closed before its end date counts as closed right away for metrics, the score and achievements.
+- Task panel: all tracker fields, description and a checklist you can tick, linked tasks grouped by link type, and activity — comments and change history in one feed with a field for a new comment. It opens with a double click on a task card on the swimlane, kanban or in the sidebar.
+- Task summary: hold the pointer over a task card on the swimlane and press «Details» under it to see the key, status, full title, assignee, QA, estimate, sprint, parent, due date and tags.
+- Paste from the clipboard into any swimlane cell with Ctrl+V, with any tool: a copied note, an image, plain text (becomes a note) or a video link.
+- Video cards: a link to YouTube, Rutube, VK Video, Vimeo, Loom or an mp4/webm file becomes a card that plays in place and can be expanded over the board.
+- Photo and video cards look like the rest of the board: rounded tile, thin border, caption in the interface font.
+- Kazakh interface language: «Қазақша» in settings.
+- Sign-in, first-time setup, team selection and MCP consent share one layout with the planner; if sign-in fails after returning from OAuth, the connect button is active again.
+- Demo planner: «Finish sprint» works.
+- Operators: one database migration (`0014_comment_video_url`). It applies on start with `DB_MIGRATIONS_AUTO=true`; otherwise run it before starting the new version.
+- Docker Hub images `dinkimom/beer-tracker` and `dinkimom/beer-tracker-sync-worker` tags `1.41.0` and `latest` (`linux/amd64`, `linux/arm64`).
+
+### Русский
+
+- Пивскор v2: скор теперь 100 очков, 20 очков — одна кружка, кружки наливаются частично. Очки дают цели спринта (30), «сказал — сделал» (30), тестирование, стабильность объёма, эффективность потока и ритм (по 10). В блоке скора виден каждый компонент и факт, из которого он посчитан. Компонент без данных не учитывается, его вес делится между остальными. Раньше кружку мог получить спринт, в котором ничего не сделано; теперь нет.
+- Скор идущего спринта — прогноз по темпу, помечен «≈»; итог фиксируется после закрытия спринта. Прошлые спринты пересчитаны по новой формуле, их кружки могли измениться. Первая загрузка после обновления идёт чуть дольше, пока пересчитывается история.
+- Ачивки спринта: закрытый спринт может получить «До дна», «Сухой закон», «Без пены», «Ровный налив», «Серию», «Рекорд потока» и «Рекорд скорости». Они в блоке скора: у полученных — факт, у остальных — что нужно сделать. В Jira нет истории состава спринта, поэтому «Сухого закона» и компонента «стабильность объёма» там нет.
+- Итоги спринта: после «Завершить спринт» тот, кто его закрыл, видит окно с кружками, очками и полученными ачивками. Открыть его снова может любой — ссылкой «Итоги спринта» в блоке скора закрытого спринта.
+- Спринт, закрытый раньше даты конца, для метрик, скора и ачивок считается закрытым сразу.
+- Панель задачи: все поля трекера, описание и чеклист с отметками, связанные задачи по типам связи и активность — комментарии и история изменений одной лентой с полем нового комментария. Открывается двойным кликом по карточке задачи на свимлейне, в канбане и в сайдбаре.
+- Сводка задачи: задержите указатель на карточке задачи на свимлейне и нажмите «Подробнее» под ней — ключ, статус, полное название, исполнитель, QA, оценка, спринт, родитель, срок и теги.
+- Вставка из буфера в любую ячейку свимлейна по Ctrl+V при любом инструменте: скопированная заметка, картинка, текст (станет заметкой) или ссылка на видео.
+- Видео-карточки: ссылка на YouTube, Rutube, VK Видео, Vimeo, Loom или файл mp4/webm становится карточкой, которая играет на месте и разворачивается поверх доски.
+- Фото- и видео-карточки выглядят как остальная доска: плитка со скруглением, тонкая рамка, подпись шрифтом интерфейса.
+- Казахский язык интерфейса: «Қазақша» в настройках.
+- Вход, первичная настройка, выбор команды и согласие MCP — в одном виде с планером; если вход после возврата с OAuth не удался, кнопка подключения снова активна.
+- Демо планера: «Завершить спринт» работает.
+- Операторам: одна миграция базы (`0014_comment_video_url`). С `DB_MIGRATIONS_AUTO=true` применяется при старте, иначе — применить до запуска новой версии.
+- Образы Docker Hub `dinkimom/beer-tracker` и `dinkimom/beer-tracker-sync-worker`, теги `1.41.0` и `latest` (`linux/amd64`, `linux/arm64`).
+
 ## [1.40.0] — 2026-11-28
 
 ### English
