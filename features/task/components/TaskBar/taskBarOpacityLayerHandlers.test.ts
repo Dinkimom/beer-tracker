@@ -2,8 +2,6 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { TASK_CARD_TITLE_DATA_ATTR, TASK_CARD_TITLE_OVERFLOW_DATA_ATTR } from '@/features/task/components/TaskCard/components/taskCardContentHelpers';
-
 import {
   buildTaskBarMouseEnterHandler,
   buildTaskBarMouseLeaveHandler,
@@ -12,12 +10,13 @@ import {
   runTaskBarMouseOver,
 } from './taskBarOpacityLayerHandlers';
 
-function createTaskCardWithTitleOverflow(overflows: boolean): HTMLDivElement {
-  const title = document.createElement('div');
-  title.setAttribute(TASK_CARD_TITLE_DATA_ATTR, '');
-  title.setAttribute(TASK_CARD_TITLE_OVERFLOW_DATA_ATTR, overflows ? 'true' : 'false');
+/** Заметка с текстом, который не поместился (или поместился): только такая карточка расширяется наведением. */
+function createNoteCardWithOverflow(overflows: boolean): HTMLDivElement {
+  const content = document.createElement('div');
+  content.setAttribute('data-sticky-note-content', '');
+  content.setAttribute('data-sticky-note-content-overflows', overflows ? 'true' : 'false');
   const card = document.createElement('div');
-  card.appendChild(title);
+  card.appendChild(content);
   return card;
 }
 
@@ -137,7 +136,7 @@ describe('buildTaskBarMouseEnterHandler', () => {
     const setIsExpandedByLongHover = vi.fn();
     const longHoverTimeoutRef: { current: ReturnType<typeof setTimeout> | null } = { current: null };
     const handler = buildTaskBarMouseEnterHandler({
-      cardElementRef: { current: createTaskCardWithTitleOverflow(true) },
+      cardElementRef: { current: createNoteCardWithOverflow(true) },
       effectiveIsDragging: false,
       isDraftTask: false,
       isLinking: true,
@@ -207,12 +206,13 @@ describe('buildTaskBarMouseEnterHandler', () => {
     vi.useRealTimers();
   });
 
-  it('does not start long-hover expand when the task title fits without clipping', () => {
+  it('does not start long-hover expand when the note text fits without clipping', () => {
     vi.useFakeTimers();
     const setIsExpandedByLongHover = vi.fn();
     const longHoverTimeoutRef: { current: ReturnType<typeof setTimeout> | null } = { current: null };
     runTaskBarMouseEnter({
-      cardElementRef: { current: createTaskCardWithTitleOverflow(false) },
+      cardElementRef: { current: createNoteCardWithOverflow(false) },
+      isCommentCard: true,
       effectiveIsDragging: false,
       isDraftTask: false,
       isNarrowForLongHoverExpand: true,
@@ -228,12 +228,13 @@ describe('buildTaskBarMouseEnterHandler', () => {
     vi.useRealTimers();
   });
 
-  it('starts long-hover expand when the task title is clipped', () => {
+  it('starts long-hover expand when the note text is clipped', () => {
     vi.useFakeTimers();
     const setIsExpandedByLongHover = vi.fn();
     const longHoverTimeoutRef: { current: ReturnType<typeof setTimeout> | null } = { current: null };
     runTaskBarMouseEnter({
-      cardElementRef: { current: createTaskCardWithTitleOverflow(true) },
+      cardElementRef: { current: createNoteCardWithOverflow(true) },
+      isCommentCard: true,
       effectiveIsDragging: false,
       isDraftTask: false,
       isNarrowForLongHoverExpand: true,
@@ -258,7 +259,8 @@ describe('buildTaskBarMouseEnterHandler', () => {
     handle.appendChild(grip);
 
     runTaskBarMouseEnter({
-      cardElementRef: { current: createTaskCardWithTitleOverflow(true) },
+      cardElementRef: { current: createNoteCardWithOverflow(true) },
+      isCommentCard: true,
       effectiveIsDragging: false,
       isDraftTask: false,
       isNarrowForLongHoverExpand: true,
@@ -289,7 +291,8 @@ describe('buildTaskBarMouseEnterHandler', () => {
     });
 
     runTaskBarMouseEnter({
-      cardElementRef: { current: createTaskCardWithTitleOverflow(true) },
+      cardElementRef: { current: createNoteCardWithOverflow(true) },
+      isCommentCard: true,
       effectiveIsDragging: false,
       isDraftTask: false,
       isNarrowForLongHoverExpand: true,
@@ -313,12 +316,13 @@ describe('buildTaskBarMouseEnterHandler', () => {
     vi.useFakeTimers();
     const setIsExpandedByLongHover = vi.fn();
     const longHoverTimeoutRef: { current: ReturnType<typeof setTimeout> | null } = { current: null };
-    const card = createTaskCardWithTitleOverflow(true);
+    const card = createNoteCardWithOverflow(true);
     const handle = document.createElement('div');
     handle.className = 'task-bar-resize-handle-hit';
 
     runTaskBarMouseEnter({
       cardElementRef: { current: card },
+      isCommentCard: true,
       effectiveIsDragging: false,
       isDraftTask: false,
       isNarrowForLongHoverExpand: true,
@@ -345,13 +349,14 @@ describe('buildTaskBarMouseEnterHandler', () => {
     const longHoverTimeoutRef: { current: ReturnType<typeof setTimeout> | null } = { current: null };
     const taskRoot = document.createElement('div');
     taskRoot.setAttribute('data-task-id', 'task-1');
-    const card = createTaskCardWithTitleOverflow(true);
+    const card = createNoteCardWithOverflow(true);
     const handle = document.createElement('div');
     handle.className = 'task-bar-resize-handle-hit';
     taskRoot.append(card, handle);
 
     runTaskBarMouseOut({
       cardElementRef: { current: card },
+      isCommentCard: true,
       effectiveIsDragging: false,
       eventTarget: handle,
       isDraftTask: false,
@@ -365,6 +370,33 @@ describe('buildTaskBarMouseEnterHandler', () => {
     vi.runAllTimers();
 
     expect(setIsExpandedByLongHover).toHaveBeenCalledWith(true);
+    vi.useRealTimers();
+  });
+
+  it('never starts long-hover expand for a task card: its full title is in the hover passport', () => {
+    vi.useFakeTimers();
+    const setIsExpandedByLongHover = vi.fn();
+    const longHoverTimeoutRef: { current: ReturnType<typeof setTimeout> | null } = { current: null };
+    const title = document.createElement('span');
+    title.setAttribute('data-task-card-title', '');
+    title.setAttribute('data-task-card-title-overflows', 'true');
+    const card = document.createElement('div');
+    card.appendChild(title);
+
+    runTaskBarMouseEnter({
+      cardElementRef: { current: card },
+      effectiveIsDragging: false,
+      isDraftTask: false,
+      isNarrowForLongHoverExpand: true,
+      isResizing: false,
+      longHoverTimeoutRef,
+      setIsExpandedByLongHover,
+      taskId: 'task-1',
+    });
+    vi.runAllTimers();
+
+    expect(longHoverTimeoutRef.current).toBeNull();
+    expect(setIsExpandedByLongHover).not.toHaveBeenCalled();
     vi.useRealTimers();
   });
 });

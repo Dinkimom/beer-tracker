@@ -7,10 +7,6 @@ import {
   isEventTargetInsideTask,
   isLinkDeleteHandleEventTarget,
 } from '@/features/swimlane/utils/task-arrows/linkArrowDeleteHandleHelpers';
-import {
-  isTaskCardTitleOverflowFlagSet,
-  TASK_CARD_TITLE_DATA_ATTR,
-} from '@/features/task/components/TaskCard/components/taskCardContentHelpers';
 
 import {
   shouldCollapseTaskBarLongHoverExpand,
@@ -67,18 +63,19 @@ function clearLongHoverTimeout(
   }
 }
 
+/**
+ * Расширяется только заметка с непоместившимся текстом. У карточки задачи полное название и остальные
+ * поля — в сводке при наведении (`TaskCardPassport`): два ответа на одно наведение мешали бы друг другу.
+ */
 function resolveCardLongHoverExpandAllowed(
   cardElement: HTMLElement | null | undefined,
   isCommentCard?: boolean
 ): boolean {
-  const selector = isCommentCard
-    ? `[${STICKY_NOTE_CONTENT_DATA_ATTR}]`
-    : `[${TASK_CARD_TITLE_DATA_ATTR}]`;
-  const contentRoot = cardElement?.querySelector(selector);
-  const root = contentRoot instanceof HTMLElement ? contentRoot : null;
-  return isCommentCard
-    ? isStickyNoteCommentContentOverflowFlagSet(root)
-    : isTaskCardTitleOverflowFlagSet(root);
+  if (!isCommentCard) {
+    return false;
+  }
+  const contentRoot = cardElement?.querySelector(`[${STICKY_NOTE_CONTENT_DATA_ATTR}]`);
+  return isStickyNoteCommentContentOverflowFlagSet(contentRoot instanceof HTMLElement ? contentRoot : null);
 }
 
 function collapseTaskBarHoverExpand(input: {

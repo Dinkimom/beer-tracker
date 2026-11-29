@@ -136,6 +136,26 @@ describe('SprintPlannerUiStore', () => {
     expect(store.overlays.taskInfoPanelTask).toEqual(task);
   });
 
+  it('cardPassportAllowed: сводка при наведении — только задаче трекера, с курсором и без открытого меню', () => {
+    const store = new SprintPlannerUiStore();
+    const task = minimalTask({ id: 'POG-721' });
+
+    expect(store.tools.cardPassportAllowed(task)).toBe(true);
+    expect(store.tools.cardPassportAllowed(minimalTask({ id: 'comment:1' }))).toBe(false);
+    expect(store.tools.cardPassportAllowed(minimalTask({ id: 'draft-1', isLocalTask: true }))).toBe(false);
+
+    store.overlays.setContextMenu({ position: { x: 1, y: 2 }, task });
+    expect(store.tools.cardPassportAllowed(task)).toBe(false);
+    store.overlays.closeContextMenu();
+
+    store.tools.setLinkingFromTaskId('POG-1');
+    expect(store.tools.cardPassportAllowed(task)).toBe(false);
+    store.tools.setLinkingFromTaskId(null);
+
+    store.tools.setPlacementTool('diagram');
+    expect(store.tools.cardPassportAllowed(task)).toBe(false);
+  });
+
   it('openNoteComposer discards an in-progress note preview', () => {
     const store = new SprintPlannerUiStore();
     store.tools.setNoteEditPreview('comment:1', { color: 'pink', text: 'Draft' });

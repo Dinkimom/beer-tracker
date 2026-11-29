@@ -1199,6 +1199,9 @@ export const kkMessages = {
     noAssignee: 'Тағайындалмаған',
     loading: 'Тапсырма жүктелуде…',
     notFound: '{key} тапсырмасы табылмады',
+    openHint: 'Екі рет басу — тапсырманы ашу',
+    tags: 'Тегтер',
+    show: 'Толығырақ',
   },
   sprintPlanner: {
     controls: {

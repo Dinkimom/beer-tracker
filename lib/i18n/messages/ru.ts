@@ -1199,6 +1199,9 @@ export const ruMessages = {
     noAssignee: 'Не назначен',
     loading: 'Загружаем задачу…',
     notFound: 'Задача {key} не найдена',
+    openHint: 'Двойной клик — открыть задачу',
+    tags: 'Теги',
+    show: 'Подробнее',
   },
   sprintPlanner: {
     controls: {

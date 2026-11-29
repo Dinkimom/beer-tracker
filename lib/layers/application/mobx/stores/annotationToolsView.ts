@@ -5,6 +5,7 @@ import type {
   SwimlanePlacementTool,
 } from '../sprintPlannerUiTypes';
 import type { PlannerOverlaysView } from './plannerOverlaysView';
+import type { Task } from '@/types';
 
 import { action, makeObservable, observable } from 'mobx';
 
@@ -15,6 +16,7 @@ import {
   parseStickyNoteColor,
   type StickyNoteColor,
 } from '@/lib/comments/stickyNoteColor';
+import { isPlannerAnnotation } from '@/lib/planner/plannerCardKind';
 
 /**
  * Инструменты доски и режимы правки карточки: инструмент капсулы, цвет и буфер заметок, окна
@@ -84,6 +86,22 @@ export class AnnotationToolsView {
       stickyNoteColor: observable,
       stopVideo: action.bound,
     });
+  }
+
+  /**
+   * Показывать ли сводку задачи при наведении на карточку: только задаче трекера, только с инструментом
+   * «Курсор», и пока не открыто меню, не тянется связь и не правятся отрезки — иначе сводка лезет под руку.
+   */
+  cardPassportAllowed(task: Pick<Task, 'id' | 'isLocalTask' | 'localDraftKind'>): boolean {
+    if (task.isLocalTask === true || isPlannerAnnotation(task)) {
+      return false;
+    }
+    return (
+      this.placementTool === 'cursor' &&
+      this.linkingFromTaskId === null &&
+      this.segmentEditTaskId === null &&
+      this.overlays.contextMenu === null
+    );
   }
 
   openNoteComposer(state: SprintPlannerNoteComposerState): void {

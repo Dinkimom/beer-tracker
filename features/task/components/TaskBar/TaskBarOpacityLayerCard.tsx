@@ -9,6 +9,7 @@ import React, { useCallback } from 'react';
 
 import { useCardContextMenu } from '@/features/context-menu/hooks/useCardContextMenu';
 import { TaskCard } from '@/features/task/components/TaskCard/TaskCard';
+import { TaskCardPassport } from '@/features/task/components/TaskPassport/TaskCardPassport';
 import { useRootStore } from '@/lib/layers';
 
 import { buildTaskBarMouseUpHandler } from './taskBarOpacityLayerHandlers';
@@ -77,56 +78,61 @@ export const TaskBarOpacityLayerCard = observer(function TaskBarOpacityLayerCard
   );
 
   return (
-    <TaskCard
-      ref={mergedCardRef}
-      {...taskCard}
-      className={`${interactionDisabled ? 'pointer-events-none ' : ''}relative z-[1]`}
-      dimmedByContextMenu={contextMenu.dimmed}
-      isContextMenuOpen={contextMenu.open}
-      isDragging={hideSourceForOverlay ? false : effectiveIsDragging}
-      isLocalTask={isDraftTask}
-      isQATask={isQATask}
-      isResizing={resize.isResizing}
-      swimlane={{
-        ...taskCard.swimlane,
-        linkingActive: isLinking,
-        resizePreviewDuration: resize.resizePreviewDuration,
-      }}
+    <TaskCardPassport
+      enabled={!interactionDisabled && !isLinking && !effectiveIsDragging && !resize.isResizing}
       task={task}
-      variant="swimlane"
-      {...dragActivationProps}
-      onContextMenu={
-        interactionDisabled || isLinking
-          ? (e) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }
-          : onContextMenu
-      }
-      onDoubleClick={interactionDisabled || isLinking ? undefined : () => overlays.openTaskInfoPanelFromCard(task)}
-      onMouseDown={(e) => {
-        if (!resize.isResizing) {
-          if (!isLinking) {
-            onPhotoGestureStart?.(e.clientX, e.clientY);
-          }
-          setClickStartPos({ x: e.clientX, y: e.clientY });
+    >
+      <TaskCard
+        ref={mergedCardRef}
+        {...taskCard}
+        className={`${interactionDisabled ? 'pointer-events-none ' : ''}relative z-[1]`}
+        dimmedByContextMenu={contextMenu.dimmed}
+        isContextMenuOpen={contextMenu.open}
+        isDragging={hideSourceForOverlay ? false : effectiveIsDragging}
+        isLocalTask={isDraftTask}
+        isQATask={isQATask}
+        isResizing={resize.isResizing}
+        swimlane={{
+          ...taskCard.swimlane,
+          linkingActive: isLinking,
+          resizePreviewDuration: resize.resizePreviewDuration,
+        }}
+        task={task}
+        variant="swimlane"
+        {...dragActivationProps}
+        onContextMenu={
+          interactionDisabled || isLinking
+            ? (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            : onContextMenu
         }
-      }}
-      onMouseUp={buildTaskBarMouseUpHandler({
-        clickStartPos,
-        effectiveIsDragging,
-        isResizing: resize.isResizing,
-        onClick,
-        setClickStartPos,
-        shouldHandleClick: getPhotoClickSuppress
-          ? (params) =>
-              shouldOpenPhotoLightboxAfterPointerUp({
-                ...params,
-                suppressOpen: getPhotoClickSuppress(),
-              })
-          : undefined,
-        taskId: task.id,
-      })}
-    />
+        onDoubleClick={interactionDisabled || isLinking ? undefined : () => overlays.openTaskInfoPanelFromCard(task)}
+        onMouseDown={(e) => {
+          if (!resize.isResizing) {
+            if (!isLinking) {
+              onPhotoGestureStart?.(e.clientX, e.clientY);
+            }
+            setClickStartPos({ x: e.clientX, y: e.clientY });
+          }
+        }}
+        onMouseUp={buildTaskBarMouseUpHandler({
+          clickStartPos,
+          effectiveIsDragging,
+          isResizing: resize.isResizing,
+          onClick,
+          setClickStartPos,
+          shouldHandleClick: getPhotoClickSuppress
+            ? (params) =>
+                shouldOpenPhotoLightboxAfterPointerUp({
+                  ...params,
+                  suppressOpen: getPhotoClickSuppress(),
+                })
+            : undefined,
+          taskId: task.id,
+        })}
+      />
+    </TaskCardPassport>
   );
 });

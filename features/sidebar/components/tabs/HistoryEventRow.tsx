@@ -7,8 +7,8 @@ import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { OverflowTooltip } from '@/components/OverflowTooltip';
 import { useI18n } from '@/contexts/LanguageContext';
-import { HistoryTaskPassportTooltip } from '@/features/sidebar/components/tabs/HistoryTaskPassportTooltip';
 import { describeSprintHistoryEvent, sprintHistoryActorLabel } from '@/features/sidebar/utils/sprintHistoryText';
+import { TaskPassportTooltip } from '@/features/task/components/TaskPassport/TaskPassportTooltip';
 import { getInitials } from '@/utils/displayUtils';
 
 interface HistoryEventRowProps {
@@ -63,7 +63,7 @@ export function HistoryEventRow({ avatarUrl, event, linkText, onSelect, task, ti
         </div>
         <p className="mt-0.5 text-xs text-gray-700 dark:text-gray-300">{describeSprintHistoryEvent(event, t)}</p>
         {event.source === 'tracker' && (
-          <HistoryTaskPassportTooltip issueKey={event.issueKey} knownTask={task}>
+          <TaskPassportTooltip delayMs={400} issueKey={event.issueKey} knownTask={task} side="left">
             {/* Ключ — не ссылка (клик по строке ведёт на доску): пунктир говорит «наведи — покажу задачу». */}
             <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400" data-testid="sprint-history-issue">
               <span className="font-medium text-gray-700 underline decoration-gray-400 decoration-dotted underline-offset-2 dark:text-gray-200 dark:decoration-gray-500">
@@ -71,7 +71,7 @@ export function HistoryEventRow({ avatarUrl, event, linkText, onSelect, task, ti
               </span>
               {issueTitle ? ` · ${issueTitle}` : ''}
             </p>
-          </HistoryTaskPassportTooltip>
+          </TaskPassportTooltip>
         )}
         {boardText && (
           <OverflowTooltip content={boardText}>

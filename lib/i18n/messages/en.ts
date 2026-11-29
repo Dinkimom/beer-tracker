@@ -1197,6 +1197,9 @@ export const enMessages = {
     noAssignee: 'Not assigned',
     loading: 'Loading the task…',
     notFound: 'Task {key} not found',
+    openHint: 'Double-click to open the task',
+    tags: 'Tags',
+    show: 'Details',
   },
   sprintPlanner: {
     controls: {

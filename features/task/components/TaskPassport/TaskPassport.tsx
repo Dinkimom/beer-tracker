@@ -32,19 +32,29 @@ function sprintText(task: Task): string | null {
 
 /**
  * Паспорт задачи: компактная сводка для всплывающих подсказок — ключ, статус, название,
- * исполнители, оценка, спринт, родитель и срок. Только чтение, без действий.
+ * исполнители, оценка, спринт, родитель, срок и теги. Только чтение, без действий.
  */
-export function TaskPassport({ task }: { task: Task }) {
+type TaskPassportRowId = 'assignee' | 'deadline' | 'estimate' | 'parent' | 'qa' | 'sprint' | 'tags';
+
+interface TaskPassportProps {
+  /** Строка под сводкой: что сделать, чтобы открыть задачу. */
+  hint?: string;
+  task: Task;
+}
+
+export function TaskPassport({ hint, task }: TaskPassportProps) {
   const { t } = useI18n();
   const parent = task.parent ?? task.epic;
-  const rows: Array<{ label: string; value: string | null }> = [
-    { label: t('taskPassport.assignee'), value: task.assigneeName?.trim() || t('taskPassport.noAssignee') },
-    { label: t('taskPassport.qa'), value: task.qaEngineerName?.trim() || null },
-    { label: t('taskPassport.estimate'), value: estimateText(task) },
-    { label: t('taskPassport.sprint'), value: sprintText(task) },
-    { label: t('taskPassport.parent'), value: parent ? `${parent.key} · ${parent.display}` : null },
-    { label: t('taskPassport.deadline'), value: shortDate(task.deadline) },
+  const rows: Array<{ id: TaskPassportRowId; label: string; value: string | null }> = [
+    { id: 'assignee', label: t('taskPassport.assignee'), value: task.assigneeName?.trim() || t('taskPassport.noAssignee') },
+    { id: 'qa', label: t('taskPassport.qa'), value: task.qaEngineerName?.trim() || null },
+    { id: 'estimate', label: t('taskPassport.estimate'), value: estimateText(task) },
+    { id: 'sprint', label: t('taskPassport.sprint'), value: sprintText(task) },
+    { id: 'parent', label: t('taskPassport.parent'), value: parent ? `${parent.key} · ${parent.display}` : null },
+    { id: 'deadline', label: t('taskPassport.deadline'), value: shortDate(task.deadline) },
+    { id: 'tags', label: t('taskPassport.tags'), value: task.trackerTags?.join(', ') || null },
   ];
+  const shownRows = rows.filter((row) => row.value);
 
   return (
     <div className="w-72 px-3 py-2.5 text-left" data-testid="task-passport">
@@ -56,16 +66,17 @@ export function TaskPassport({ task }: { task: Task }) {
         </span>
       </div>
       <p className="mt-1.5 line-clamp-3 text-sm font-medium leading-snug text-gray-900 dark:text-gray-100">{task.name}</p>
-      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-        {rows
-          .filter((row) => row.value)
-          .map((row) => (
-            <div key={row.label} className="contents">
+      {shownRows.length > 0 ? (
+        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+          {shownRows.map((row) => (
+            <div key={row.id} className="contents">
               <dt className="text-gray-500 dark:text-gray-400">{row.label}</dt>
               <dd className="min-w-0 truncate text-gray-800 dark:text-gray-200">{row.value}</dd>
             </div>
           ))}
-      </dl>
+        </dl>
+      ) : null}
+      {hint ? <p className="mt-2 border-t border-ds-border-subtle pt-1.5 text-[11px] text-ds-text-muted">{hint}</p> : null}
     </div>
   );
 }
