@@ -19,7 +19,7 @@
 
 ## Как обновить скрины
 
-Скилл [`landing-docs`](../../.claude/skills/landing-docs/SKILL.md) (`/landing-docs` в Claude Code) снимает скрины (`capture.cjs`) и записывает анимации (`record.cjs`) скриптами, сверяет текст посадочной с продуктом и прогоняет его через humanizer. Вручную:
+Скилл `landing-docs` (шаги — [scripts/landing/README.md](../../scripts/landing/README.md); `/landing-docs` в Claude Code) снимает скрины (`capture.cjs`) и записывает анимации (`record.cjs`) скриптами, сверяет текст посадочной с продуктом и прогоняет его через humanizer. Вручную:
 
 1. `pnpm docker:dev` → [http://localhost:3000/demo/planner](http://localhost:3000/demo/planner)
 2. Язык интерфейса — английский (кадры на посадочной в одном языке). Светлая / тёмная тема в шапке; вкладки Board / Backlog / Burndown / Retro

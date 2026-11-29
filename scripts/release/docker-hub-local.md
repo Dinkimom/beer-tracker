@@ -1,4 +1,4 @@
-# Docker Hub publish (Beer Tracker) — local fallback
+# Docker Hub: local build (last resort)
 
 Normally images are published by CI (`.github/workflows/docker-hub.yml`, native amd64/arm64 runners).
 Use this recipe only when CI is unavailable. On Apple Silicon amd64 builds under QEMU: slow, and the

@@ -1,5 +1,5 @@
 // Снимает кадры посадочной (README) с /demo/planner в docs/media/<slot>-<theme>.webp.
-// Запуск — см. SKILL.md (playwright подтягивается через npx, в зависимости проекта не входит).
+// Запуск — см. scripts/landing/README.md (playwright подтягивается через npx, в зависимости проекта не входит).
 //
 //   node capture.cjs [--base http://localhost:3000] [--out docs/media] [--only backlog,metrics] [--themes light,dark]
 

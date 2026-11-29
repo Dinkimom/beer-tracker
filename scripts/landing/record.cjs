@@ -1,5 +1,5 @@
 // Записывает анимации посадочной (README) с /demo/planner в docs/media/<clip>-<theme>.webp.
-// Кадры — цикл CDP-скриншотов @2x, сборка — img2webp (libwebp). Запуск — см. SKILL.md.
+// Кадры — цикл CDP-скриншотов @2x, сборка — img2webp (libwebp). Запуск — см. scripts/landing/README.md.
 //
 //   node record.cjs [--base http://localhost:3000] [--out docs/media] [--only drag-resize,retro] [--themes light,dark]
 //                   [--frames <dir>]   — ещё и полные JPEG-кадры в <dir>/<clip>-<theme>/ для проверки глазами
