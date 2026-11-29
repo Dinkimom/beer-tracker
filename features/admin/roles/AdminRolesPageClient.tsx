@@ -35,40 +35,10 @@ export function AdminRolesPageClient({ organizationId, roles }: AdminRolesPageCl
       />
       <AdminSystemRolesPanel hidden={activeRolesTab !== "system"} systemRoles={systemRoles} />
       <AdminOrganizationRolesPanel
-        form={{
-          createBusy: r.createBusy,
-          newDomainRole: r.newDomainRole,
-          newPlatforms: r.newPlatforms,
-          newSlug: r.newSlug,
-          newTitle: r.newTitle,
-          setNewDomainRoleSafe: r.setNewDomainRoleSafe,
-          setNewSlug: r.setNewSlug,
-          setNewTitle: r.setNewTitle,
-          setSlugLocked: r.setSlugLocked,
-          slugLocked: r.slugLocked,
-          submitCreate: r.submitCreate,
-          toggleNewPlatform: r.toggleNewPlatform,
-        }}
+        form={r.form}
         hidden={activeRolesTab !== "organization"}
         orgRoles={r.orgRoles}
-        table={{
-          beginEdit: r.beginEdit,
-          cancelDelete: r.cancelDelete,
-          cancelEdit: r.cancelEdit,
-          confirmDelete: r.confirmDelete,
-          deleteBusy: r.deleteBusy,
-          deletingSlug: r.deletingSlug,
-          editBusy: r.editBusy,
-          editDomainRole: r.editDomainRole,
-          editingSlug: r.editingSlug,
-          editPlatforms: r.editPlatforms,
-          editTitle: r.editTitle,
-          setEditDomainRoleSafe: r.setEditDomainRoleSafe,
-          setEditTitle: r.setEditTitle,
-          startDelete: r.startDelete,
-          submitEdit: r.submitEdit,
-          toggleEditPlatform: r.toggleEditPlatform,
-        }}
+        table={r.table}
       />
     </div>
   );
