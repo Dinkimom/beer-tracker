@@ -141,6 +141,11 @@ export const SPRINT_TABS = Object.keys(SCREEN_MARKERS) as SprintTabKey[];
 /** Переходит на вкладку шапки и ждёт её экран. */
 export async function openSprintTab(page: Page, key: SprintTabKey): Promise<void> {
   await sprintTab(page, key).click();
+  await expectSprintTabOpen(page, key);
+}
+
+/** Вкладка отмечена текущей и её экран загрузился — после клика по вкладке или открытия по ссылке с `?tab=`. */
+export async function expectSprintTabOpen(page: Page, key: SprintTabKey): Promise<void> {
   await expect(sprintTab(page, key)).toHaveAttribute('aria-current', 'page');
   await expect(SCREEN_MARKERS[key](page)).toBeVisible();
   await expectNoLoadingOverlay(page);

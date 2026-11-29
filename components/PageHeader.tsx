@@ -17,7 +17,10 @@ const SettingsModal = dynamic(
   { ssr: false }
 );
 
-export type SprintTab = 'backlog' | 'board' | 'burndown' | 'metrics' | 'quarter' | 'retro';
+/** Вкладки планера — значения `?tab=` (доска — по умолчанию, в адрес не пишется). */
+export const SPRINT_TABS = ['backlog', 'board', 'burndown', 'metrics', 'quarter', 'retro'] as const;
+
+export type SprintTab = (typeof SPRINT_TABS)[number];
 
 function buildSprintTabItems(t: (key: string) => string): Array<PageHeaderMainPageTabItem<SprintTab>> {
   return [

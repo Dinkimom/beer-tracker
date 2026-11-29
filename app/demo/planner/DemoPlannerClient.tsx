@@ -1,6 +1,5 @@
 'use client';
 
-import type { SprintTab } from '@/components/PageHeader';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { reaction } from 'mobx';
@@ -28,6 +27,8 @@ import { useRootStore } from '@/lib/layers';
 import { resolveValidatedSprintId } from '@/lib/planner/resolveValidatedSprintId';
 import { setPlannerBeerTrackerApiOverride } from '@/lib/plannerBeerTrackerApiOverride';
 import { setPlannerNowOverride } from '@/utils/plannerClock';
+
+import { useDemoPlannerTab } from './demoPlannerTab';
 
 function isDemoPositionsGatePending(params: {
   positionsLoadPending: boolean;
@@ -93,7 +94,7 @@ const DemoPlannerClient = observer(function DemoPlannerClient({ boardId, product
 
   const { getBoardSelectorLabel, isLoading: boardsLoading } = useBoards();
   const [activeBoardId, setActiveBoardId] = useState(boardId);
-  const [activeTab, setActiveTab] = useState<SprintTab>('board');
+  const [activeTab, setActiveTab] = useDemoPlannerTab();
   const [selectedSprintId, setSelectedSprintId] = useState<number | null>(null);
   const [shellReady, setShellReady] = useState(false);
 
@@ -158,10 +159,6 @@ const DemoPlannerClient = observer(function DemoPlannerClient({ boardId, product
     setSelectedSprintId(null);
   }, []);
 
-  const handleTabChange = useCallback((tab: SprintTab) => {
-    setActiveTab(tab);
-  }, []);
-
   const boardName = useMemo(
     () => getBoardSelectorLabel(activeBoardId),
     [activeBoardId, getBoardSelectorLabel]
@@ -207,7 +204,7 @@ const DemoPlannerClient = observer(function DemoPlannerClient({ boardId, product
             boardName={boardName}
             selectedBoardId={activeBoardId}
             onBoardChange={handleBoardChange}
-            onTabChange={handleTabChange}
+            onTabChange={setActiveTab}
           />
           {/* Same shell as MainPageClient: canvas + padded content frame under the header. */}
           <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 pt-0">

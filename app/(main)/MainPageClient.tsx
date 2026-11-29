@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { LoadingOverlay } from '@/components/LoadingOverlay';
-import { PageHeader } from '@/components/PageHeader';
+import { PageHeader, SPRINT_TABS } from '@/components/PageHeader';
 import { PhaseCardColorSchemeProvider } from '@/components/PhaseCardColorSchemeContext';
 import { Snow } from '@/components/Snow';
 import { useI18n } from '@/contexts/LanguageContext';
@@ -58,7 +58,7 @@ function buildBoardChangeReplacePath(params: {
   return appendQuery(pathBase, params.searchParamsKey);
 }
 
-const sprintTabParser = parseAsStringLiteral(['backlog', 'board', 'burndown', 'metrics', 'quarter', 'retro']).withDefault('board');
+const sprintTabParser = parseAsStringLiteral(SPRINT_TABS).withDefault('board');
 
 /**
  * После первого подъёма MainPageClient в этой вкладке не показываем полноэкранный лоадер при remount
