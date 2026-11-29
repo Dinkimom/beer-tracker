@@ -11,9 +11,9 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { useIssueTrackerIssueWebUrl } from '@/contexts/IssueTrackerProviderKindContext';
 import { useI18n } from '@/contexts/LanguageContext';
+import { StickyNoteRichEditor } from '@/features/comments/components/StickyNoteRichEditor';
 import { syncStickyNoteCommentContentOverflowFlag } from '@/features/comments/utils/stickyNoteCommentContentOverflow';
 import {
-  getStickyNoteTextClass,
   resolveStickyNoteDisplayModes,
 } from '@/features/comments/utils/stickyNoteSurfaceClasses';
 import { parseSwimlaneCommentTaskId } from '@/features/comments/utils/swimlaneCommentTaskBridge';
@@ -147,9 +147,7 @@ export function TaskCardContent({
   const isImageCard = task.localDraftKind === 'image';
   const isWidgetCard = task.localDraftKind === 'widget';
   const isChooserDraft = isQuickAddChooserDraft(task);
-  const titleFontClass =
-    isCommentCard ? getStickyNoteTextClass() : 'font-bold';
-  const titleEditorClassName = `pointer-events-auto block w-full min-w-0 resize-none overflow-y-auto bg-transparent outline-none ${titleFontClass} ${textSize} ${lineHeightClass} ${teamTextColor}`;
+  const textClassName = `${textSize} ${lineHeightClass} ${teamTextColor}`;
 
   let contentEl: React.ReactNode;
   if (isChooserDraft) {
@@ -198,17 +196,25 @@ export function TaskCardContent({
         onPhotoClick={onPhotoClick}
       />
     );
+  } else if (inlineTitleEditor && isCommentCard) {
+    contentEl = (
+      <StickyNoteRichEditor
+        className={textClassName}
+        developers={developers}
+        placeholder={inlineTitleEditor.placeholder}
+        value={inlineTitleEditor.value}
+        onCancel={inlineTitleEditor.onCancel}
+        onChange={inlineTitleEditor.onChange}
+        onSubmit={inlineTitleEditor.onSubmit}
+      />
+    );
   } else {
     contentEl = inlineTitleEditor ? (
       <TaskCardSwimlaneInlineEditor
-        developers={developers}
         inlineTitleEditor={inlineTitleEditor}
-        lineHeightClass={lineHeightClass}
         slotContext={slotContext}
         task={task}
-        teamTextColor={teamTextColor}
-        textSize={textSize}
-        titleEditorClassName={titleEditorClassName}
+        textClassName={textClassName}
         titleInputRef={titleInputRef}
         titleLeadItems={titleLeadItems ?? NO_TITLE_LEAD_ITEMS}
         onTitleChange={(value, selection) => {

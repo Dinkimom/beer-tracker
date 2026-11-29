@@ -13,6 +13,5 @@
   "features/admin/teams/hooks/useAdminTeamsPage.ts::hook-outputs::useAdminTeamsPage": 25,
   "features/burndown/components/BurndownChartLoadedBody.tsx::pass-through": 59,
   "features/sidebar/components/GoalItemBody.tsx::pass-through": 79,
-  "features/sidebar/components/SprintGoalsSection.tsx::pass-through": 59,
-  "features/task/components/TaskCard/components/TaskCardSwimlaneInlineEditor.tsx::pass-through": 61
+  "features/sidebar/components/SprintGoalsSection.tsx::pass-through": 59
 }

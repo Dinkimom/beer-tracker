@@ -2,15 +2,12 @@
 
 import type { TaskCardSlotItemContext } from '@/features/task/components/TaskCard/slots/taskCardSlotItemContext';
 import type { ResolvedTaskCardSlotItem } from '@/lib/taskCard/taskCardSlots';
-import type { Developer, Task } from '@/types';
+import type { Task } from '@/types';
 import type { KeyboardEvent } from 'react';
-
-import { StickyNoteRichEditor } from '@/features/comments/components/StickyNoteRichEditor';
 
 import { TaskCardSlotItems } from '../slots/TaskCardSlotItems';
 
 interface TaskCardSwimlaneInlineEditorProps {
-  developers?: readonly Developer[];
   inlineTitleEditor: {
     placeholder?: string;
     value: string;
@@ -18,12 +15,10 @@ interface TaskCardSwimlaneInlineEditorProps {
     onChange: (value: string) => void;
     onSubmit?: () => void;
   };
-  lineHeightClass: string;
   slotContext?: TaskCardSlotItemContext;
   task: Task;
-  teamTextColor: string;
-  textSize: string;
-  titleEditorClassName: string;
+  /** Размер, интерлиньяж и цвет текста карточки. */
+  textClassName: string;
   titleInputRef: React.RefObject<HTMLTextAreaElement | null>;
   titleLeadItems?: readonly ResolvedTaskCardSlotItem[];
   onTitleChange: (value: string, selection: { end: number; start: number }) => void;
@@ -50,36 +45,18 @@ export function handleInlineNoteEditorKeyDown(input: {
   }
 }
 
+/** Название задачи-черновика на дорожке: поле ввода под ведущими слотами карточки. Заметку правит `StickyNoteRichEditor`. */
 export function TaskCardSwimlaneInlineEditor({
-  developers = [],
-  textSize,
-  lineHeightClass,
-  teamTextColor,
-  task,
-  titleInputRef,
-  slotContext,
-  titleEditorClassName,
-  titleLeadItems = [],
   inlineTitleEditor,
   onTitleChange,
+  slotContext,
+  task,
+  textClassName,
+  titleInputRef,
+  titleLeadItems = [],
 }: TaskCardSwimlaneInlineEditorProps) {
-  const isCommentCard = task.localDraftKind === 'comment';
-  if (isCommentCard) {
-    return (
-      <StickyNoteRichEditor
-        className={`${textSize} ${lineHeightClass} ${teamTextColor}`}
-        developers={developers}
-        placeholder={inlineTitleEditor.placeholder}
-        value={inlineTitleEditor.value}
-        onCancel={inlineTitleEditor.onCancel}
-        onChange={inlineTitleEditor.onChange}
-        onSubmit={inlineTitleEditor.onSubmit}
-      />
-    );
-  }
-
   return (
-    <div className={`${textSize} ${lineHeightClass} ${teamTextColor} flex min-h-0 w-full flex-col`}>
+    <div className={`${textClassName} flex min-h-0 w-full flex-col`}>
       {titleLeadItems.length > 0 && slotContext ? (
         <div className="mb-0.5 shrink-0">
           <TaskCardSlotItems context={slotContext} items={titleLeadItems} task={task} />
@@ -88,7 +65,7 @@ export function TaskCardSwimlaneInlineEditor({
       <textarea
         ref={titleInputRef}
         aria-label={inlineTitleEditor.placeholder}
-        className={titleEditorClassName}
+        className={`pointer-events-auto block w-full min-w-0 resize-none overflow-y-auto bg-transparent font-bold outline-none ${textClassName}`}
         placeholder={inlineTitleEditor.placeholder}
         rows={1}
         value={inlineTitleEditor.value}

@@ -27,8 +27,10 @@ import { useTaskCardVisualState } from './useTaskCardVisualState';
 /** Что лист карточки дорожки правит или открывает сам: заголовок черновика, текст заметки, фото. */
 export interface TaskCardEditing {
   inlineTitleEditor?: {
+    onCancel?: () => void;
     onChange: (value: string) => void;
     onSubmit?: () => void;
+    placeholder?: string;
     value: string;
   };
   onCommentUpdate?: (commentId: string, text: string) => void;
