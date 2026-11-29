@@ -1,6 +1,1 @@
-{
-  "features/admin/components/AdminTrackerIntegrationSection/components/AdminTrackerIntegrationProcessSetupPanel.tsx::props-width::AdminTrackerIntegrationProcessSetupPanelProps": 34,
-  "features/admin/components/AdminTrackerIntegrationSection/hooks/useTrackerIntegrationFormAutoDefaults.ts::hook-inputs::useTrackerIntegrationFormAutoDefaults": 23,
-  "features/admin/components/AdminTrackerIntegrationSection/hooks/useTrackerIntegrationFormState.ts::hook-outputs::useTrackerIntegrationFormState": 35,
-  "features/admin/components/AdminTrackerSection.tsx::props-width::AdminTrackerSectionProps": 22
-}
+{}

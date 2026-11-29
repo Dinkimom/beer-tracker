@@ -9,7 +9,6 @@ import {
   cardHeader,
   cardShell,
   hCard,
-  label,
   muted,
   tabBtnActive,
   tabBtnBase,
@@ -63,9 +62,9 @@ export function AdminTrackerIntegrationSection({
 
   const { load, loading, saveTrackerIntegration, saving } =
     useTrackerIntegrationLoadSave({
-      applyLoadedConfig: form.applyLoadedConfig,
-      onAfterIntegrationLoad: form.bumpIntegrationLoadNonce,
-      onSaveSuccess: form.applySaveSuccessRevision,
+      applyLoadedConfig: form.persistence.applyLoadedConfig,
+      onAfterIntegrationLoad: form.persistence.bumpIntegrationLoadNonce,
+      onSaveSuccess: form.persistence.applySaveSuccessRevision,
       organizationId,
     });
 
@@ -74,7 +73,7 @@ export function AdminTrackerIntegrationSection({
   }, [load]);
 
   useTrackerMetadataPolling(organizationId, loadMetadata);
-  const leaveConfirmDialog = useUnsavedIntegrationLeaveGuard(form.hasUserUnsavedChanges, {
+  const leaveConfirmDialog = useUnsavedIntegrationLeaveGuard(form.persistence.hasUserUnsavedChanges, {
     confirmText: t("admin.plannerIntegration.footer.leaveConfirmAction"),
     message: t("admin.plannerIntegration.footer.leaveConfirm"),
   });
@@ -84,7 +83,7 @@ export function AdminTrackerIntegrationSection({
       toast.error(t("admin.plannerIntegration.pickOrganization"));
       return;
     }
-    await saveTrackerIntegration(form.draftConfig);
+    await saveTrackerIntegration(form.persistence.draftConfig);
   }
 
   async function reloadConfigAndCatalog() {
@@ -92,46 +91,8 @@ export function AdminTrackerIntegrationSection({
     await loadMetadata({ refresh: true });
   }
 
-  const {
-    activeSubtab,
-    allFieldSelectOptions,
-    devAssigneeFieldId,
-    devEstimateFieldId,
-    embeddedTestingOnlyJoins,
-    embeddedTestingOnlyRules,
-    fieldSelectOptions,
-    hasUnsavedChanges,
-    numericFieldSelectOptions,
-    platformFieldId,
-    platformFieldValues,
-    platformFieldValuesLoading,
-    platformMappingFilter,
-    platformMappingStats,
-    platformValueMap,
-    qaEngineerFieldId,
-    qaEstimateFieldId,
-    releaseMrFieldId,
-    reloadConfirmArmed,
-    setActiveSubtab,
-    setDevAssigneeFieldId,
-    setDevEstimateFieldId,
-    setEmbeddedTestingOnlyJoins,
-    setEmbeddedTestingOnlyRules,
-    setPlatformFieldId,
-    setPlatformMappingFilter,
-    setPlatformValueMap,
-    setQaEngineerFieldId,
-    setQaEstimateFieldId,
-    setReleaseMrFieldId,
-    setReloadConfirmArmed,
-    setStatusPaletteByKey,
-    setTestingFlowMode,
-    statusPaletteByKey,
-    statusRowsByCategory,
-    statusTableRows,
-    testingFlowMode,
-    visiblePlatformMappingRows,
-  } = form;
+  const { persistence, statuses } = form;
+  const activeSubtab = form.subtab.active;
 
   return (
     <section className={`${cardShell} flex flex-col overflow-hidden`}>
@@ -157,7 +118,7 @@ export function AdminTrackerIntegrationSection({
               id={`ti-subtab-${tab.id}`}
               role="tab"
               type="button"
-              onClick={() => setActiveSubtab(tab.id)}
+              onClick={() => form.subtab.setActive(tab.id)}
             >
               {tab.label}
             </button>
@@ -171,52 +132,23 @@ export function AdminTrackerIntegrationSection({
         >
           {activeSubtab === "process-setup" ? (
             <AdminTrackerIntegrationProcessSetupPanel
-              allFieldSelectOptions={allFieldSelectOptions}
-              devAssigneeFieldId={devAssigneeFieldId}
-              devEstimateFieldId={devEstimateFieldId}
-              embeddedTestingOnlyJoins={embeddedTestingOnlyJoins}
-              embeddedTestingOnlyRules={embeddedTestingOnlyRules}
               fieldRows={fieldRows}
-              fieldSelectOptions={fieldSelectOptions}
-              label={label}
-              muted={muted}
-              numericFieldSelectOptions={numericFieldSelectOptions}
-              platformFieldId={platformFieldId}
-              platformFieldValues={platformFieldValues}
-              platformFieldValuesLoading={platformFieldValuesLoading}
-              platformMappingFilter={platformMappingFilter}
-              platformMappingStats={platformMappingStats}
-              platformValueMap={platformValueMap}
-              qaEngineerFieldId={qaEngineerFieldId}
-              qaEstimateFieldId={qaEstimateFieldId}
-              releaseMrFieldId={releaseMrFieldId}
-              setDevAssigneeFieldId={setDevAssigneeFieldId}
-              setDevEstimateFieldId={setDevEstimateFieldId}
-              setEmbeddedTestingOnlyJoins={setEmbeddedTestingOnlyJoins}
-              setEmbeddedTestingOnlyRules={setEmbeddedTestingOnlyRules}
-              setPlatformFieldId={setPlatformFieldId}
-              setPlatformMappingFilter={setPlatformMappingFilter}
-              setPlatformValueMap={setPlatformValueMap}
-              setQaEngineerFieldId={setQaEngineerFieldId}
-              setQaEstimateFieldId={setQaEstimateFieldId}
-              setReleaseMrFieldId={setReleaseMrFieldId}
-              setTestingFlowMode={setTestingFlowMode}
-              tabBtnBase={tabBtnBase}
-              tabBtnIdle={tabBtnIdle}
-              testingFlowMode={testingFlowMode}
-              visiblePlatformMappingRows={visiblePlatformMappingRows}
+              fields={form.fields}
+              platform={form.platform}
+              selectOptions={form.selectOptions}
+              testing={form.testing}
             />
           ) : null}
 
           {activeSubtab === "statuses-mapping" ? (
             <TrackerStatusMappingPanel
-              getStoredPaletteKey={(k) => statusPaletteByKey[k] ?? ""}
-              isEmpty={statusTableRows.length === 0}
+              getStoredPaletteKey={(k) => statuses.paletteByKey[k] ?? ""}
+              isEmpty={statuses.tableRows.length === 0}
               metaLoading={metaLoading}
               mutedClass={muted}
-              sections={statusRowsByCategory}
+              sections={statuses.rowsByCategory}
               onPaletteChange={(statusKey, next) =>
-                setStatusPaletteByKey((p) => nextPaletteMap(p, statusKey, next))
+                statuses.setPaletteByKey((p) => nextPaletteMap(p, statusKey, next))
               }
             />
           ) : null}
@@ -225,11 +157,11 @@ export function AdminTrackerIntegrationSection({
       </div>
 
       <AdminTrackerIntegrationFooter
-        hasUnsavedChanges={hasUnsavedChanges}
+        hasUnsavedChanges={persistence.hasUnsavedChanges}
         loading={loading || metaLoading}
-        reloadConfirmArmed={reloadConfirmArmed}
+        reloadConfirmArmed={form.reload.confirmArmed}
         saving={saving}
-        setReloadConfirmArmed={setReloadConfirmArmed}
+        setReloadConfirmArmed={form.reload.setConfirmArmed}
         onReload={() => void reloadConfigAndCatalog()}
         onSave={() => void save()}
       />

@@ -1,18 +1,13 @@
 'use client';
 
-import type { TrackerIntegrationFieldRow } from '../hooks/useTrackerIntegrationFormState';
-import type { TrackerPlatformMappingRow } from '../trackerPlatformMappingHelpers';
+import type { TrackerIntegrationFieldRow, TrackerIntegrationFormState } from '../hooks/useTrackerIntegrationFormState';
 import type {
-  EmbeddedTestingOnlyJoin,
-  EmbeddedTestingOnlyRuleForm,
-  PlatformMappingFilter,
   PlatformValueMapFormRow,
 } from '../types';
-import type { CustomSelectOption } from '@/components/CustomSelect';
-import type { Dispatch, SetStateAction } from 'react';
 
 import { CustomSelect } from '@/components/CustomSelect';
 import { useI18n } from '@/contexts/LanguageContext';
+import { label, muted, tabBtnBase, tabBtnIdle } from '@/features/admin/adminUiTokens';
 
 import {
   embeddedProcessSetupFieldRows,
@@ -41,131 +36,50 @@ function updatePlatformValueMapRow(
   ];
 }
 
-interface AdminTrackerIntegrationProcessSetupPanelProps {
-  allFieldSelectOptions: CustomSelectOption<string>[];
-  devAssigneeFieldId: string;
-  devEstimateFieldId: string;
-  embeddedTestingOnlyJoins: EmbeddedTestingOnlyJoin[];
-  embeddedTestingOnlyRules: EmbeddedTestingOnlyRuleForm[];
+type AdminTrackerIntegrationProcessSetupPanelProps = Pick<
+  TrackerIntegrationFormState,
+  'fields' | 'platform' | 'selectOptions' | 'testing'
+> & {
   fieldRows: TrackerIntegrationFieldRow[];
-  fieldSelectOptions: CustomSelectOption<string>[];
-  label: string;
-  muted: string;
-  numericFieldSelectOptions: CustomSelectOption<string>[];
-  platformFieldId: string;
-  platformFieldValues: string[];
-  platformFieldValuesLoading: boolean;
-  platformMappingFilter: PlatformMappingFilter;
-  platformMappingStats: { changed: number; unmapped: number };
-  platformValueMap: PlatformValueMapFormRow[];
-  qaEngineerFieldId: string;
-  qaEstimateFieldId: string;
-  releaseMrFieldId: string;
-  setDevAssigneeFieldId: Dispatch<SetStateAction<string>>;
-  setDevEstimateFieldId: Dispatch<SetStateAction<string>>;
-  setEmbeddedTestingOnlyJoins: Dispatch<SetStateAction<EmbeddedTestingOnlyJoin[]>>;
-  setEmbeddedTestingOnlyRules: Dispatch<SetStateAction<EmbeddedTestingOnlyRuleForm[]>>;
-  setPlatformFieldId: Dispatch<SetStateAction<string>>;
-  setPlatformMappingFilter: Dispatch<SetStateAction<PlatformMappingFilter>>;
-  setPlatformValueMap: Dispatch<SetStateAction<PlatformValueMapFormRow[]>>;
-  setQaEngineerFieldId: Dispatch<SetStateAction<string>>;
-  setQaEstimateFieldId: Dispatch<SetStateAction<string>>;
-  setReleaseMrFieldId: Dispatch<SetStateAction<string>>;
-  setTestingFlowMode: Dispatch<SetStateAction<'embedded' | 'standalone'>>;
-  tabBtnBase: string;
-  tabBtnIdle: string;
-  testingFlowMode: 'embedded' | 'standalone';
-  visiblePlatformMappingRows: TrackerPlatformMappingRow[];
-}
+};
 
+/** Вкладка «Процесс»: поле платформы, режим тестирования, сопоставление полей и правила «только тестирование». */
 export function AdminTrackerIntegrationProcessSetupPanel({
-  allFieldSelectOptions,
-  devAssigneeFieldId,
-  devEstimateFieldId,
-  embeddedTestingOnlyJoins,
-  embeddedTestingOnlyRules,
   fieldRows,
-  fieldSelectOptions,
-  label,
-  muted,
-  numericFieldSelectOptions,
-  platformFieldId,
-  platformFieldValues,
-  platformFieldValuesLoading,
-  platformMappingFilter,
-  platformMappingStats,
-  platformValueMap,
-  qaEngineerFieldId,
-  qaEstimateFieldId,
-  releaseMrFieldId,
-  setDevAssigneeFieldId,
-  setDevEstimateFieldId,
-  setEmbeddedTestingOnlyJoins,
-  setEmbeddedTestingOnlyRules,
-  setPlatformFieldId,
-  setPlatformMappingFilter,
-  setPlatformValueMap,
-  setQaEngineerFieldId,
-  setQaEstimateFieldId,
-  setReleaseMrFieldId,
-  setTestingFlowMode,
-  tabBtnBase,
-  tabBtnIdle,
-  testingFlowMode,
-  visiblePlatformMappingRows,
+  fields,
+  platform,
+  selectOptions,
+  testing,
 }: AdminTrackerIntegrationProcessSetupPanelProps) {
   const { t } = useI18n();
+  const testingFlowMode = testing.flowMode;
   const fieldMappingRows =
     testingFlowMode === 'embedded'
-      ? embeddedProcessSetupFieldRows(
-          t,
-          {
-            setDevAssigneeFieldId,
-            setDevEstimateFieldId,
-            setQaEngineerFieldId,
-            setQaEstimateFieldId,
-            setReleaseMrFieldId,
-          },
-          {
-            devAssigneeFieldId,
-            devEstimateFieldId,
-            qaEngineerFieldId,
-            qaEstimateFieldId,
-            releaseMrFieldId,
-          }
-        )
-      : standaloneProcessSetupFieldRows(
-          t,
-          { setDevAssigneeFieldId, setDevEstimateFieldId, setReleaseMrFieldId },
-          { devAssigneeFieldId, devEstimateFieldId, releaseMrFieldId }
-        );
-  const fieldMappingOptionLists = {
-    any: fieldSelectOptions,
-    numeric: numericFieldSelectOptions,
-  };
+      ? embeddedProcessSetupFieldRows(t, fields.setters, fields.values)
+      : standaloneProcessSetupFieldRows(t, fields.setters, fields.values);
 
   return (
     <>
       <TrackerPlatformMappingPanel
-        fieldSelectOptions={fieldSelectOptions}
+        fieldSelectOptions={selectOptions.any}
         labelClass={label}
         mutedClass={muted}
-        platformFieldId={platformFieldId}
-        platformFieldValues={platformFieldValues}
-        platformFieldValuesLoading={platformFieldValuesLoading}
-        platformMappingFilter={platformMappingFilter}
-        platformValueMap={platformValueMap}
-        stats={platformMappingStats}
+        platformFieldId={platform.fieldId}
+        platformFieldValues={platform.fieldValues}
+        platformFieldValuesLoading={platform.fieldValuesLoading}
+        platformMappingFilter={platform.mappingFilter}
+        platformValueMap={platform.valueMap}
+        stats={platform.mappingStats}
         tabBtnBase={tabBtnBase}
         tabBtnIdle={tabBtnIdle}
-        visibleRows={visiblePlatformMappingRows}
+        visibleRows={platform.visibleRows}
         onPlatformFieldChange={(v) => {
-          setPlatformFieldId(v);
-          setPlatformValueMap([]);
+          platform.setFieldId(v);
+          platform.setValueMap([]);
         }}
-        onPlatformMappingFilterChange={setPlatformMappingFilter}
+        onPlatformMappingFilterChange={platform.setMappingFilter}
         onRowPlatformChange={(trackerValue, next) => {
-          setPlatformValueMap((prev) => updatePlatformValueMapRow(prev, trackerValue, next));
+          platform.setValueMap((prev) => updatePlatformValueMapRow(prev, trackerValue, next));
         }}
       />
 
@@ -192,7 +106,7 @@ export function AdminTrackerIntegrationProcessSetupPanel({
               }`}
               role="radio"
               type="button"
-              onClick={() => setTestingFlowMode(mode)}
+              onClick={() => testing.setFlowMode(mode)}
             >
               <span className="font-medium">
                 {mode === 'embedded'
@@ -214,7 +128,7 @@ export function AdminTrackerIntegrationProcessSetupPanel({
               <div className={label}>{row.label}</div>
               <CustomSelect
                 className="w-full"
-                options={processSetupFieldMappingSelectOptions(row.optionsKind, fieldMappingOptionLists)}
+                options={processSetupFieldMappingSelectOptions(row.optionsKind, selectOptions)}
                 searchPlaceholder={t('admin.plannerIntegration.searchField')}
                 searchable
                 title={row.label}
@@ -228,13 +142,13 @@ export function AdminTrackerIntegrationProcessSetupPanel({
 
       {testingFlowMode === 'embedded' ? (
         <TrackerEmbeddedTestingRulesPanel
-          allFieldSelectOptions={allFieldSelectOptions}
-          embeddedTestingOnlyJoins={embeddedTestingOnlyJoins}
-          embeddedTestingOnlyRules={embeddedTestingOnlyRules}
+          allFieldSelectOptions={selectOptions.all}
+          embeddedTestingOnlyJoins={testing.onlyJoins}
+          embeddedTestingOnlyRules={testing.onlyRules}
           fieldRows={fieldRows}
           mutedClass={muted}
-          setEmbeddedTestingOnlyJoins={setEmbeddedTestingOnlyJoins}
-          setEmbeddedTestingOnlyRules={setEmbeddedTestingOnlyRules}
+          setEmbeddedTestingOnlyJoins={testing.setOnlyJoins}
+          setEmbeddedTestingOnlyRules={testing.setOnlyRules}
         />
       ) : null}
     </>

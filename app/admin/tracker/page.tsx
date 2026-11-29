@@ -291,23 +291,26 @@ export default function TrackerPage() {
             connectLoading={connectLoading}
             connectOrgId={connectOrgId}
             jiraCloudSavedApiUrl={savedTracker?.kind === 'jira-cloud' ? savedTracker.apiUrl : ''}
+            token={{
+              editOpen: trackerTokenEditOpen,
+              hasStored: orgApiTokenReady,
+              value: trackerToken,
+              onChange: setTrackerToken,
+              onEditCancel: () => {
+                setTrackerTokenEditOpen(false);
+                setTrackerToken('');
+              },
+              onEditOpen: () => {
+                setTrackerTokenEditOpen(true);
+                setTrackerToken('');
+              },
+            }}
             trackerApiUrl={trackerApiUrl}
             trackerEmail={trackerEmail}
-            trackerHasStoredToken={orgApiTokenReady}
             trackerOrgId={trackerOrgId}
             trackerProviderLocked={trackerProviderLocked}
-            trackerToken={trackerToken}
-            trackerTokenEditOpen={trackerTokenEditOpen}
             trackerVerifyLoading={trackerVerifyLoading}
             onSubmit={(e) => void connectTracker(e)}
-            onTokenEditCancel={() => {
-              setTrackerTokenEditOpen(false);
-              setTrackerToken('');
-            }}
-            onTokenEditOpen={() => {
-              setTrackerTokenEditOpen(true);
-              setTrackerToken('');
-            }}
             onTrackerApiUrlChange={setTrackerApiUrl}
             onTrackerEmailChange={setTrackerEmail}
             onTrackerOrgIdChange={setTrackerOrgId}
@@ -315,7 +318,6 @@ export default function TrackerPage() {
               setTrackerProvider(kind);
               setTrackerApiUrl(kind === savedTracker?.kind ? savedTracker.apiUrl : '');
             }}
-            onTrackerTokenChange={setTrackerToken}
             onVerify={() => void verifyTrackerToken()}
           />
         </IssueTrackerProviderOverride>

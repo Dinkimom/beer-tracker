@@ -40,48 +40,54 @@ function defaultReleaseMrFieldId(
   return resolveMergeRequestFieldId(fieldRows) || current;
 }
 
+/**
+ * Автозаполнение формы интеграции по каталогу трекера. Пишет сырыми сеттерами — мимо отметки
+ * «пользователь правил форму».
+ */
 export function useTrackerIntegrationFormAutoDefaults(options: {
-  devEstimateFieldId: string;
-  embeddedTestingOnlyJoins: EmbeddedTestingOnlyJoin[];
-  embeddedTestingOnlyRules: EmbeddedTestingOnlyRuleForm[];
-  fieldRows: TrackerIntegrationFieldRow[];
-  initialIntegrationSnapshotRef: MutableRefObject<{
-    hadEmbeddedTestingOnlyExtraRules: boolean;
-    hadPlatformField: boolean;
-    hadPlatformMap: boolean;
-  } | null>;
-  integrationLoadNonce: number;
-  lastReleaseDefaultsForLoadNonceRef: MutableRefObject<number>;
-  platformFieldId: string;
-  platformFieldValues: string[];
-  platformValueMap: PlatformValueMapFormRow[];
-  qaEstimateFieldId: string;
-  revision: number | null;
-  setDevAssigneeFieldId: Dispatch<SetStateAction<string>>;
-  setDevEstimateFieldId: Dispatch<SetStateAction<string>>;
-  setEmbeddedTestingOnlyJoins: Dispatch<SetStateAction<EmbeddedTestingOnlyJoin[]>>;
-  setEmbeddedTestingOnlyRules: Dispatch<SetStateAction<EmbeddedTestingOnlyRuleForm[]>>;
-  setPlatformFieldId: Dispatch<SetStateAction<string>>;
-  setPlatformValueMap: Dispatch<SetStateAction<PlatformValueMapFormRow[]>>;
-  setQaEngineerFieldId: Dispatch<SetStateAction<string>>;
-  setQaEstimateFieldId: Dispatch<SetStateAction<string>>;
-  setReleaseMrFieldId: Dispatch<SetStateAction<string>>;
-  testingFlowMode: "embedded" | "standalone";
-  trackerStatusesList: TrackerStatusRowMeta[];
+  /** Что известно о трекере: поля, значения поля платформы, статусы. */
+  catalog: {
+    fieldRows: TrackerIntegrationFieldRow[];
+    platformFieldValues: string[];
+    trackerStatusesList: TrackerStatusRowMeta[];
+  };
+  /** Состояние загрузки конфига: что было сохранено, номер загрузки и ревизия. */
+  load: {
+    initialIntegrationSnapshotRef: MutableRefObject<{
+      hadEmbeddedTestingOnlyExtraRules: boolean;
+      hadPlatformField: boolean;
+      hadPlatformMap: boolean;
+    } | null>;
+    integrationLoadNonce: number;
+    lastReleaseDefaultsForLoadNonceRef: MutableRefObject<number>;
+    revision: number | null;
+  };
+  setters: {
+    setDevAssigneeFieldId: Dispatch<SetStateAction<string>>;
+    setDevEstimateFieldId: Dispatch<SetStateAction<string>>;
+    setEmbeddedTestingOnlyJoins: Dispatch<SetStateAction<EmbeddedTestingOnlyJoin[]>>;
+    setEmbeddedTestingOnlyRules: Dispatch<SetStateAction<EmbeddedTestingOnlyRuleForm[]>>;
+    setPlatformFieldId: Dispatch<SetStateAction<string>>;
+    setPlatformValueMap: Dispatch<SetStateAction<PlatformValueMapFormRow[]>>;
+    setQaEngineerFieldId: Dispatch<SetStateAction<string>>;
+    setQaEstimateFieldId: Dispatch<SetStateAction<string>>;
+    setReleaseMrFieldId: Dispatch<SetStateAction<string>>;
+  };
+  values: {
+    devEstimateFieldId: string;
+    embeddedTestingOnlyJoins: EmbeddedTestingOnlyJoin[];
+    embeddedTestingOnlyRules: EmbeddedTestingOnlyRuleForm[];
+    platformFieldId: string;
+    platformValueMap: PlatformValueMapFormRow[];
+    qaEstimateFieldId: string;
+    testingFlowMode: "embedded" | "standalone";
+  };
 }) {
+  // Эффекты зависят от самих значений: объекты групп пересоздаются на каждом рендере.
+  const { fieldRows, platformFieldValues, trackerStatusesList } = options.catalog;
+  const { initialIntegrationSnapshotRef, integrationLoadNonce, lastReleaseDefaultsForLoadNonceRef, revision } =
+    options.load;
   const {
-    devEstimateFieldId,
-    embeddedTestingOnlyJoins,
-    embeddedTestingOnlyRules,
-    fieldRows,
-    initialIntegrationSnapshotRef,
-    integrationLoadNonce,
-    lastReleaseDefaultsForLoadNonceRef,
-    platformFieldId,
-    platformFieldValues,
-    platformValueMap,
-    qaEstimateFieldId,
-    revision,
     setDevAssigneeFieldId,
     setDevEstimateFieldId,
     setEmbeddedTestingOnlyJoins,
@@ -91,9 +97,16 @@ export function useTrackerIntegrationFormAutoDefaults(options: {
     setQaEngineerFieldId,
     setQaEstimateFieldId,
     setReleaseMrFieldId,
+  } = options.setters;
+  const {
+    devEstimateFieldId,
+    embeddedTestingOnlyJoins,
+    embeddedTestingOnlyRules,
+    platformFieldId,
+    platformValueMap,
+    qaEstimateFieldId,
     testingFlowMode,
-    trackerStatusesList,
-  } = options;
+  } = options.values;
 
   useEffect(() => {
     if (fieldRows.length === 0) {

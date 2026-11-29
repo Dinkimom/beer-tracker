@@ -17,7 +17,10 @@ import {
   label,
   muted,
 } from '@/features/admin/adminUiTokens';
-import { AdminTrackerSectionTokenFields } from '@/features/admin/components/AdminTrackerSectionTokenFields';
+import {
+  AdminTrackerSectionTokenFields,
+  type AdminTrackerTokenField,
+} from '@/features/admin/components/AdminTrackerSectionTokenFields';
 import { jiraCloudSiteHost } from '@/lib/atlassianOAuth/jiraCloudApiUrl';
 import {
   issueTrackerRequiresExternalOrgId,
@@ -50,25 +53,19 @@ interface AdminTrackerSectionProps {
   'aria-labelledby'?: string;
   connectLoading: boolean;
   connectOrgId: string;
-  id?: string;
   /** Сохранённый URL сайта Jira Cloud (из онбординга); пусто — сайт ещё не известен. */
   jiraCloudSavedApiUrl: string;
+  token: AdminTrackerTokenField;
   trackerApiUrl: string;
   trackerEmail: string;
-  trackerHasStoredToken: boolean;
   trackerOrgId: string;
   trackerProviderLocked: boolean;
-  trackerToken: string;
-  trackerTokenEditOpen: boolean;
   trackerVerifyLoading: boolean;
   onSubmit: (e: FormEvent) => void;
-  onTokenEditCancel: () => void;
-  onTokenEditOpen: () => void;
   onTrackerApiUrlChange: (value: string) => void;
   onTrackerEmailChange: (value: string) => void;
   onTrackerOrgIdChange: (value: string) => void;
   onTrackerProviderChange: (value: IssueTrackerProviderKind) => void;
-  onTrackerTokenChange: (value: string) => void;
   onVerify: () => void;
 }
 
@@ -76,36 +73,30 @@ export function AdminTrackerSection({
   'aria-labelledby': ariaLabelledBy,
   connectLoading,
   connectOrgId,
-  id,
   jiraCloudSavedApiUrl,
+  token,
   trackerEmail,
-  trackerHasStoredToken,
   trackerApiUrl,
   trackerOrgId,
-  trackerToken,
-  trackerTokenEditOpen,
   trackerVerifyLoading,
   trackerProviderLocked,
   onSubmit,
-  onTokenEditCancel,
-  onTokenEditOpen,
   onTrackerApiUrlChange,
   onTrackerEmailChange,
   onTrackerOrgIdChange,
   onTrackerProviderChange,
-  onTrackerTokenChange,
   onVerify,
 }: AdminTrackerSectionProps) {
   const { t } = useI18n();
   const issueTrackerProviderKind = useIssueTrackerProviderKind();
   const tokenHelpUrl = useIssueTrackerTokenHelpUrl();
   const isJiraCloud = issueTrackerProviderKind === 'jira-cloud';
-  const storedTokenOnly = trackerHasStoredToken && !trackerTokenEditOpen;
+  const trackerHasStoredToken = token.hasStored;
   const requiresExternalOrgId = issueTrackerRequiresExternalOrgId(issueTrackerProviderKind);
   const jiraCloudSiteKnown = isJiraCloud && jiraCloudSavedApiUrl !== '';
 
   return (
-    <section aria-labelledby={ariaLabelledBy} className={cardShell} id={id}>
+    <section aria-labelledby={ariaLabelledBy} className={cardShell}>
       <div className={`${cardHeader} flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between`}>
         <div className="min-w-0">
           <p className={muted}>
@@ -187,15 +178,7 @@ export function AdminTrackerSection({
               </div>
             ) : null}
 
-            <AdminTrackerSectionTokenFields
-              storedTokenOnly={storedTokenOnly}
-              trackerHasStoredToken={trackerHasStoredToken}
-              trackerToken={trackerToken}
-              trackerTokenEditOpen={trackerTokenEditOpen}
-              onTokenEditCancel={onTokenEditCancel}
-              onTokenEditOpen={onTokenEditOpen}
-              onTrackerTokenChange={onTrackerTokenChange}
-            />
+            <AdminTrackerSectionTokenFields token={token} />
 
             <Button
               className="h-9 w-full shrink-0 px-3.5 sm:w-auto"
@@ -204,7 +187,7 @@ export function AdminTrackerSection({
                 trackerVerifyLoading,
                 trackerOrgId,
                 trackerHasStoredToken,
-                trackerToken,
+                token.value,
                 requiresExternalOrgId,
                 isJiraCloud,
                 trackerEmail

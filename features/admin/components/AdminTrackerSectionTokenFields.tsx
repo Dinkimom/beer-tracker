@@ -7,25 +7,28 @@ import { useI18n } from '@/contexts/LanguageContext';
 import { label } from '@/features/admin/adminUiTokens';
 import { translateIssueTrackerProviderMessage } from '@/lib/issueTrackerProvider/issueTrackerUi';
 
-interface AdminTrackerSectionTokenFieldsProps {
-  storedTokenOnly: boolean;
-  trackerHasStoredToken: boolean;
-  trackerToken: string;
-  trackerTokenEditOpen: boolean;
-  onTokenEditCancel: () => void;
-  onTokenEditOpen: () => void;
-  onTrackerTokenChange: (value: string) => void;
+/** Токен доступа к трекеру: сохранённый показывается кнопкой «Сменить», новый вводится в поле. */
+export interface AdminTrackerTokenField {
+  /** Открыто поле ввода нового токена поверх сохранённого. */
+  editOpen: boolean;
+  /** У организации уже есть сохранённый токен. */
+  hasStored: boolean;
+  value: string;
+  onChange: (value: string) => void;
+  onEditCancel: () => void;
+  onEditOpen: () => void;
 }
 
-export function AdminTrackerSectionTokenFields({
-  storedTokenOnly,
-  trackerHasStoredToken,
-  trackerToken,
-  trackerTokenEditOpen,
-  onTokenEditCancel,
-  onTokenEditOpen,
-  onTrackerTokenChange,
-}: AdminTrackerSectionTokenFieldsProps) {
+export function AdminTrackerSectionTokenFields({ token }: { token: AdminTrackerTokenField }) {
+  const {
+    editOpen: trackerTokenEditOpen,
+    hasStored: trackerHasStoredToken,
+    value: trackerToken,
+    onChange: onTrackerTokenChange,
+    onEditCancel: onTokenEditCancel,
+    onEditOpen: onTokenEditOpen,
+  } = token;
+  const storedTokenOnly = trackerHasStoredToken && !trackerTokenEditOpen;
   const { t } = useI18n();
   const issueTrackerProviderKind = useIssueTrackerProviderKind();
 
