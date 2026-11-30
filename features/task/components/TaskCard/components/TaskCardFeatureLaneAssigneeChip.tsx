@@ -9,6 +9,8 @@ interface TaskCardFeatureLaneAssigneeChipProps {
   assigneeAvatarVariant: AvatarInitialsVariant;
   assigneeInitials: string;
   assigneeLabel: string;
+  /** На заметке цвет текста задаёт палитра листа (inline `color` карточки), а не тема. */
+  inheritTextColor?: boolean;
 }
 
 /**
@@ -20,10 +22,15 @@ export function TaskCardFeatureLaneAssigneeChip({
   assigneeAvatarVariant,
   assigneeInitials,
   assigneeLabel,
+  inheritTextColor = false,
 }: TaskCardFeatureLaneAssigneeChipProps) {
   return (
     <TextTooltip content={assigneeLabel}>
-    <span className="flex min-w-0 max-w-full items-center gap-1 text-[10px] font-medium leading-tight text-gray-700 dark:text-gray-200">
+    <span
+      className={`flex min-w-0 max-w-full items-center gap-1 text-[10px] font-medium leading-tight ${
+        inheritTextColor ? 'text-inherit' : 'text-gray-700 dark:text-gray-200'
+      }`}
+    >
       <Avatar
         avatarUrl={assigneeAvatarUrl}
         className="shrink-0"

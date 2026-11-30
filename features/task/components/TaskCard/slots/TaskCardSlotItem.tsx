@@ -9,6 +9,7 @@ import { IssueTypeIcon } from '@/components/IssueTypeIcon';
 import { PriorityIcon } from '@/components/PriorityIcon';
 import { StatusTag } from '@/components/StatusTag';
 import { TextTooltip } from '@/components/TextTooltip';
+import { isSwimlaneCommentTask } from '@/features/comments/utils/swimlaneCommentTaskBridge';
 import { taskStatusLabel } from '@/features/task/utils/taskUtils';
 import { applyTaskCardValueLabels } from '@/lib/taskCard/taskCardValueLabels';
 import { getDisplayShortName } from '@/utils/displayUtils';
@@ -31,7 +32,7 @@ const CHIP = 'inline-flex items-center rounded border px-1 py-0.5 text-[10px] fo
 export function TaskCardSlotItem({ context, item, keyLinkProps, task }: TaskCardSlotItemProps) {
   switch (item.field) {
     case 'assignee':
-      return renderAssignee(item, context);
+      return renderAssignee(item, context, isSwimlaneCommentTask(task));
     case 'estimate':
       return renderEstimate(item, context.estimateLabel);
     case 'key':
@@ -229,7 +230,11 @@ function renderEstimate(item: ResolvedTaskCardSlotItem, estimateLabel: string | 
   );
 }
 
-function renderAssignee(item: ResolvedTaskCardSlotItem, context: TaskCardSlotItemContext) {
+function renderAssignee(
+  item: ResolvedTaskCardSlotItem,
+  context: TaskCardSlotItemContext,
+  onStickyNote: boolean
+) {
   const assignee = context.assignee;
   if (!assignee) {
     return null;
@@ -258,6 +263,7 @@ function renderAssignee(item: ResolvedTaskCardSlotItem, context: TaskCardSlotIte
       assigneeAvatarVariant={assignee.initialsVariant}
       assigneeInitials={assignee.initials}
       assigneeLabel={assignee.label}
+      inheritTextColor={onStickyNote}
     />
   );
 }
