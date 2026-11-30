@@ -68,12 +68,12 @@ export function CreateOrgRoleForm({
         </div>
         <div>
           <label className={label} htmlFor="role-new-slug">
-            Slug
+            {t("admin.rolesPage.colSlug")}
           </label>
           <TextTooltip content={t("admin.rolesPage.createSlugHint")}>
           <Input
             id="role-new-slug"
-            placeholder="latin-kebab-case"
+            placeholder={t("admin.rolesPage.createSlugPlaceholder")}
             type="text"
             value={newSlug}
             onChange={(e) => {

@@ -5,7 +5,7 @@
   "i18n:untranslated · span \"АЛ\"": 1,
   "i18n:untranslated · span \"Бэкенд\"": 2,
   "i18n:untranslated · span \"Демо (DEMO)\"": 1,
-  "i18n:untranslated · span \"Демо (id #)\"": 1,
+  "i18n:untranslated · span \"Демо ##\"": 1,
   "i18n:untranslated · span \"Стенд регресса\"": 1,
   "i18n:untranslated · span \"Фронтенд\"": 2
 }
