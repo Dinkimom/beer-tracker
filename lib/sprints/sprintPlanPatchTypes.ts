@@ -34,6 +34,8 @@ export type SprintPlanPatchOp =
       op: 'createNote';
       parent?: SprintPlanPatchNoteParent | null;
       part: number;
+      /** Local name for this note within the patch: upsertLink can point at it as `ref:<name>`. */
+      ref?: string;
       text: string;
       width?: number;
     } | {
@@ -127,6 +129,8 @@ export interface SprintPlanPatchProposeResult {
   expiresAt: string;
   /** Actionable agent guidance (e.g. syncToTracker when issue_not_in_sprint). */
   hints?: string[];
+  /** createNote.ref → draft note id (only when persistNotes and the patch names notes). */
+  noteRefs?: Record<string, string>;
   ops: SprintPlanPatchOp[];
   /** False when propose skipped writing createNote drafts. */
   persistNotes: boolean;

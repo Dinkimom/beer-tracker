@@ -39,6 +39,7 @@ import {
   summarizeSprintPlanPatchOps,
 } from '@/lib/sprints/sprintPlanPatchHelpers';
 import { buildNoteOverlapHints, collectNoteOverlapWarnings } from '@/lib/sprints/sprintPlanPatchNoteOverlap';
+import { planPatchNoteRefsField } from '@/lib/sprints/sprintPlanPatchNoteRefs';
 import { fitPlanPatchNoteHeights } from '@/lib/sprints/sprintPlanPatchNoteSize';
 import { assertPlanPatchOpsFitPartsPerDay } from '@/lib/sprints/sprintPlanPatchPartsValidation';
 import { applyPendingProposeGate } from '@/lib/sprints/sprintPlanPatchPendingView';
@@ -238,6 +239,7 @@ export async function proposeSprintPlanPatch(input: {
     capacityPreview: { summary: capacityPreviewSummary },
     ...(contentChanges.length > 0 ? { contentChanges } : {}),
     ...(draftNoteIds.length > 0 ? { draftNoteIds } : {}),
+    ...planPatchNoteRefsField(ops, draftNoteIds),
     expiresAt: expiresAt.toISOString(),
     ...(agentSession ? { agentSession } : {}),
     ...(hints.length > 0 ? { hints } : {}),

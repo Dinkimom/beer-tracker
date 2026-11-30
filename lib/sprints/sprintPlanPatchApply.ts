@@ -22,6 +22,7 @@ import {
   updateSprintComment,
 } from '@/lib/sprints/sprintCommentsRepository';
 import { mergeFeatureDraftIntoDocument } from '@/lib/sprints/sprintPlanPatchHelpers';
+import { resolvePlanPatchLinkNoteRefs } from '@/lib/sprints/sprintPlanPatchNoteRefs';
 import { resolvePlanPatchCreateNoteSize } from '@/lib/sprints/sprintPlanPatchNoteSize';
 import {
   deleteTaskLink,
@@ -423,10 +424,12 @@ async function collectCommentIdsForLinkOps(input: {
 }
 
 /** Операция в своём savepoint: ошибка откатывает только её, транзакция остаётся живой. */
-async function applyIndexedOp(input: ApplyOpContext): Promise<SprintPlanPatchApplyOpResult> {
+async function applyIndexedOp(
+  input: ApplyOpContext & { resolveOp: (op: SprintPlanPatchOp) => SprintPlanPatchOp }
+): Promise<SprintPlanPatchApplyOpResult> {
   await input.tx('SAVEPOINT plan_patch_op');
   try {
-    const detail = await applyOneOp(input);
+    const detail = await applyOneOp({ ...input, op: input.resolveOp(input.op) });
     await input.tx('RELEASE SAVEPOINT plan_patch_op');
     return { detail, index: input.index, ok: true, op: input.op.op };
   } catch (error) {
@@ -481,19 +484,26 @@ export async function applySprintPlanPatchOps(input: {
     sprintId: input.sprintId,
     tx: input.tx,
   });
+  const noteIdsByRef = new Map<string, string>();
   for (let index = 0; index < input.ops.length; index++) {
-    const op = input.ops[index]!;
+    const rawOp = input.ops[index]!;
+    const draftNoteId = rawOp.op === 'createNote' ? takeNextDraftNoteId(draftNoteIds, draftCursor) : undefined;
     const row = await applyIndexedOp({
       actorUserId: input.actorUserId,
       commentIds,
-      draftNoteId: op.op === 'createNote' ? takeNextDraftNoteId(draftNoteIds, draftCursor) : undefined,
+      draftNoteId,
       index,
       organizationId: input.organizationId,
-      op,
+      op: rawOp,
+      resolveOp: (op) => (op.op === 'upsertLink' ? resolvePlanPatchLinkNoteRefs(op, noteIdsByRef) : op),
       sprintId: input.sprintId,
       trackerSyncs,
       tx: input.tx,
     });
+    if (row.ok && rawOp.op === 'createNote' && rawOp.ref) {
+      // Детали createNote — `note {id}`: черновик из propose или только что вставленная строка.
+      noteIdsByRef.set(rawOp.ref, draftNoteId ?? row.detail?.replace(/^note /, '') ?? '');
+    }
     applied.push(row);
     if (!row.ok && onError === 'stop') {
       break;

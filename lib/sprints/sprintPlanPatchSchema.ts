@@ -7,6 +7,7 @@ import { PLANNER_COMMENT_TEXT_MAX_LENGTH } from '@/lib/comments/excalidrawCommen
 import { STICKY_NOTE_COLORS } from '@/lib/comments/stickyNoteColor';
 import { PLANNER_NOTE_TEXT_FORMAT_DESCRIPTION } from '@/lib/comments/stickyNoteInlineFormat';
 import { SprintGoalPlanRowSchema } from '@/lib/sprintGoals/sprintGoalPlanRow';
+import { findPlanPatchNoteRefErrors, PLAN_PATCH_NOTE_REF_RE } from '@/lib/sprints/sprintPlanPatchNoteRefs';
 
 const MAX_OPS = 50;
 
@@ -101,6 +102,13 @@ const CreateNoteSchema = z.object({
   op: z.literal('createNote'),
   parent: NoteParentSchema.nullable().optional(),
   part: z.number().int().min(0).max(MAX_PLANNER_PART_INDEX),
+  ref: z
+    .string()
+    .regex(PLAN_PATCH_NOTE_REF_RE)
+    .optional()
+    .describe(
+      'Local name of this note within the patch (letters, digits, _ -; unique per patch). A later upsertLink in the same patch can use ref:<name> as fromTaskId/toTaskId, so notes and their arrows go in one patch. The propose result maps names to note ids in noteRefs.'
+    ),
   text: z.string().min(1).max(PLANNER_COMMENT_TEXT_MAX_LENGTH).describe(PLANNER_NOTE_TEXT_FORMAT_DESCRIPTION),
   width: z.number().int().positive().max(2000).optional().describe(NOTE_WIDTH_DESCRIPTION),
 });
@@ -129,6 +137,9 @@ const DeleteNoteSchema = z.object({
   op: z.literal('deleteNote'),
 });
 
+const LINK_ENDPOINT_DESCRIPTION =
+  'Board card id: tracker issue key, comment:{notes[].id} (raw notes[].id is rewritten), or ref:<createNote.ref> of a note created earlier in this patch';
+
 const AnchorSchema = z.enum(['left', 'right', 'top', 'bottom']);
 
 const UpsertLinkSchema = z.object({
@@ -137,7 +148,7 @@ const UpsertLinkSchema = z.object({
     .string()
     .min(1)
     .max(255)
-    .describe('Board card id: tracker issue key, or comment:{notes[].id} (raw notes[].id is rewritten)'),
+    .describe(LINK_ENDPOINT_DESCRIPTION),
   id: z.string().min(1).max(255),
   op: z.literal('upsertLink'),
   toAnchor: AnchorSchema.nullable().optional(),
@@ -145,7 +156,7 @@ const UpsertLinkSchema = z.object({
     .string()
     .min(1)
     .max(255)
-    .describe('Board card id: tracker issue key, or comment:{notes[].id} (raw notes[].id is rewritten)'),
+    .describe(LINK_ENDPOINT_DESCRIPTION),
 });
 
 const DeleteLinkSchema = z.object({
@@ -240,12 +251,21 @@ function assertUpdateGoalHasFields(op: SprintPlanPatchOp): void {
   }
 }
 
+function assertNoteRefsResolve(ops: SprintPlanPatchOp[]): void {
+  const errors = findPlanPatchNoteRefErrors(ops);
+  if (errors.length === 0) {
+    return;
+  }
+  throw new ZodError(errors.map((message) => ({ code: 'custom', message, path: ['ref'] })));
+}
+
 export function parseSprintPlanPatchOps(raw: unknown): SprintPlanPatchOp[] {
   const ops = SprintPlanPatchOpsSchema.parse(raw) as SprintPlanPatchOp[];
   for (const op of ops) {
     assertUpdateNoteHasFields(op);
     assertUpdateGoalHasFields(op);
   }
+  assertNoteRefsResolve(ops);
   return ops;
 }
 

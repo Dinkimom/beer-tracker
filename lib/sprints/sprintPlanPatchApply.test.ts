@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deleteSprintGoal, insertSprintGoal, updateSprintGoal } from '@/lib/sprintGoals';
 
+import { insertSprintComment } from './sprintCommentsRepository';
 import { applySprintPlanPatchOps } from './sprintPlanPatchApply';
 import { syncUpsertPositionToTracker } from './sprintPlanPatchTrackerSync';
 import { deleteTaskPosition, upsertTaskPositionRecord } from './taskPositionsRepository';
@@ -137,5 +138,49 @@ describe('applySprintPlanPatchOps', () => {
     expect(result.error).toBeUndefined();
     expect(vi.mocked(insertSprintGoal).mock.calls[0]?.[0]).toMatchObject({ planRow, text: 'Ship it' });
     expect(vi.mocked(updateSprintGoal).mock.calls[0]?.[0].patch).toEqual({ done: undefined, planRow: null, text: undefined });
+  });
+
+  describe('note refs (ref:<name> in upsertLink)', () => {
+    const NOTE_A = '11111111-1111-4111-8111-111111111111';
+    const NOTE_B = '22222222-2222-4222-8222-222222222222';
+    const note = (ref: string, day: number): SprintPlanPatchOp => ({
+      assigneeId: '__team__',
+      day,
+      height: 1,
+      op: 'createNote',
+      part: 0,
+      ref,
+      text: ref,
+    });
+    const link: SprintPlanPatchOp = { fromTaskId: 'ref:a', id: 'l-1', op: 'upsertLink', toTaskId: 'ref:b' };
+
+    function linkParams(tx: BeerTrackerTransactionQuery): unknown[] | undefined {
+      const call = vi.mocked(tx).mock.calls.find(([sql]) => String(sql).includes('INSERT INTO task_links'));
+      return call?.[1] as unknown[] | undefined;
+    }
+
+    it('links draft notes created by propose in the same patch', async () => {
+      const { tx } = fakeTx();
+      const result = await applySprintPlanPatchOps({
+        actorUserId: 'user-1',
+        draftNoteIds: [NOTE_A, NOTE_B],
+        ops: [note('a', 0), note('b', 2), link],
+        organizationId: 'org-1',
+        sprintId: 7,
+        tx,
+      });
+      expect(result.error).toBeUndefined();
+      expect(linkParams(tx)).toEqual(expect.arrayContaining([`comment:${NOTE_A}`, `comment:${NOTE_B}`]));
+    });
+
+    it('links notes inserted on apply (dry-run propose wrote no drafts)', async () => {
+      vi.mocked(insertSprintComment)
+        .mockResolvedValueOnce({ id: NOTE_A } as never)
+        .mockResolvedValueOnce({ id: NOTE_B } as never);
+      const { tx } = fakeTx();
+      const result = await run([note('a', 0), note('b', 2), link], 'stop', tx);
+      expect(result.error).toBeUndefined();
+      expect(linkParams(tx)).toEqual(expect.arrayContaining([`comment:${NOTE_A}`, `comment:${NOTE_B}`]));
+    });
   });
 });
