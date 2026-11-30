@@ -6,7 +6,7 @@ import type { FormEvent } from 'react';
 import { Button } from '@/components/Button';
 import { useI18n } from '@/contexts/LanguageContext';
 import { AdminSyncProgressPanel } from '@/features/admin/AdminSyncProgressPanel';
-import { adminFormWidth, cardShell, muted, pageStack } from '@/features/admin/adminUiTokens';
+import { muted, pageStack } from '@/features/admin/adminUiTokens';
 import { AdminPageHeader } from '@/features/admin/components/AdminPageHeader';
 import { AdminSyncStateBlock } from '@/features/admin/components/AdminSyncSectionBlocks';
 import { AdminSyncSectionSettingsForm } from '@/features/admin/components/AdminSyncSectionSettingsForm';
@@ -59,25 +59,23 @@ export function AdminSyncSection({
   const { has, t } = useI18n();
   return (
     <div className={pageStack}>
-      <AdminPageHeader description={t('admin.syncPage.intro')} title={t('admin.syncPage.title')} />
-      <section aria-labelledby={ariaLabelledBy} className={`${cardShell} ${adminFormWidth}`} id={id} role="tabpanel">
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center gap-3 gap-y-2">
-          <div className="flex flex-wrap gap-2">
+      <AdminPageHeader
+        actions={
+          <>
             <Button
-              className="px-3.5 py-2"
+              className="h-8"
               disabled={syncStatusLoading || !connectOrgId}
+              size="sm"
               type="button"
               variant="outline"
               onClick={onRefreshStatus}
             >
               {syncStatusLoading ? t('admin.syncPage.refreshLoading') : t('admin.syncPage.refresh')}
             </Button>
-          </div>
-          <div className="flex flex-wrap gap-2 sm:border-l sm:border-ds-border-subtle sm:pl-3">
             <Button
-              className="px-3.5 py-2"
+              className="h-8"
               disabled={!connectOrgId}
+              size="sm"
               type="button"
               variant="outline"
               onClick={onIncrementalSync}
@@ -85,20 +83,26 @@ export function AdminSyncSection({
               {t('admin.syncPage.runNow')}
             </Button>
             <Button
-              className="px-3.5 py-2"
+              className="h-8"
               disabled={!connectOrgId}
+              size="sm"
               type="button"
               variant="warning"
               onClick={onFullRescan}
             >
               {t('admin.syncPage.fullRescan')}
             </Button>
-          </div>
-        </div>
+          </>
+        }
+        description={t('admin.syncPage.intro')}
+        title={t('admin.syncPage.title')}
+      />
+      <section aria-labelledby={ariaLabelledBy} className="pt-5" id={id} role="tabpanel">
+      <div className="space-y-5">
         {syncView ? <AdminSyncProgressPanel mutedClass={muted} syncView={syncView} /> : null}
 
         {syncView ? (
-          <div className="space-y-4">
+          <div className="grid items-start gap-x-16 gap-y-6 xl:grid-cols-[minmax(0,24rem)_minmax(0,40rem)]">
             <AdminSyncStateBlock has={has} syncView={syncView} t={t} />
             <AdminSyncSectionSettingsForm
               connectOrgId={connectOrgId}

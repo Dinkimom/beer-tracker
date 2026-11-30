@@ -48,7 +48,7 @@ export function AdminTeamSettingsSection({
   const { t } = useI18n();
   return (
     <AdminSection title={t("admin.teamSettings.title")}>
-      <form aria-busy={isOrgAdmin && catalogLoading} onSubmit={(e) => void onSave(e)}>
+      <form aria-busy={isOrgAdmin && catalogLoading} className="max-w-4xl" onSubmit={(e) => void onSave(e)}>
         <div className={`grid items-end gap-4 ${isOrgAdmin ? "sm:grid-cols-[1fr_1fr_1fr_auto]" : "sm:grid-cols-[1fr_auto]"}`}>
           <div>
             <label className={label} htmlFor="team-edit-title">

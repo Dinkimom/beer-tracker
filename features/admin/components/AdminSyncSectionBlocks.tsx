@@ -17,7 +17,7 @@ export function AdminSyncStateBlock({
   t: (key: string, params?: Record<string, number | string>) => string;
 }) {
   return (
-    <div className="border-t border-gray-200 pt-5 text-sm text-gray-800 dark:border-gray-700 dark:text-gray-200">
+    <div className="text-sm text-gray-800 dark:text-gray-200">
       <h3 className={hCard}>{t('admin.syncPage.stateTitle')}</h3>
       <ul className="mt-2 space-y-1.5 text-gray-700 dark:text-gray-300">
         <li>

@@ -133,12 +133,12 @@ export function AdminShell({
                 : 'min-w-0 flex-1 overflow-y-auto overscroll-y-contain'
             }
           >
-            {/* Страница идёт от левого края панели и держит читаемую ширину: таблицы не растягиваются на весь экран. */}
+            {/* Страница занимает всю ширину панели: таблицы — на всю ширину, формы ограничивают себя сами. */}
             <div
               className={
                 fillMainViewport
-                  ? 'flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-hidden px-6 py-5'
-                  : 'w-full max-w-5xl px-6 py-5'
+                  ? 'flex min-h-0 w-full flex-1 flex-col overflow-hidden px-6 py-5'
+                  : 'w-full px-6 py-5'
               }
             >
               {children}

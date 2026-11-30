@@ -13,7 +13,7 @@ import { Button } from '@/components/Button';
 import { useConfirmDialog } from '@/components/ConfirmDialog';
 import { useI18n } from '@/contexts/LanguageContext';
 import { useAdminOrganizationId } from '@/features/admin/AdminOrganizationIdContext';
-import { adminFormWidth, adminFormRadio, hCard, muted, pageStack } from '@/features/admin/adminUiTokens';
+import { adminFormRadio, hCard, muted, pageStack } from '@/features/admin/adminUiTokens';
 import { AdminPageHeader } from '@/features/admin/components/AdminPageHeader';
 import { PlannerTimelineCustomStepsFields } from '@/features/admin/planner/PlannerTimelineCustomStepsFields';
 import { PlannerTimelinePresetPreview } from '@/features/admin/planner/PlannerTimelinePresetPreview';
@@ -136,7 +136,12 @@ export function AdminPlannerTimelinePage() {
       {!connectOrgId ? <p className={muted}>{t('admin.plannerTimeline.pickOrganization')}</p> : null}
       {isError ? <p className={muted}>{t('admin.plannerTimeline.loadFailed')}</p> : null}
       {scale && !isLoading ? (
-        <form className={`${adminFormWidth} space-y-6 pt-5 text-sm`} onSubmit={onSubmit}>
+        <form
+          className="grid items-start gap-x-16 gap-y-6 pt-5 text-sm xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]"
+          onSubmit={onSubmit}
+        >
+          {/* Слева — настройки и «Сохранить», справа — шкала, которая из них получается. */}
+          <div className="space-y-6">
           <fieldset className="space-y-2">
             <legend className={hCard}>{t('admin.plannerTimeline.slotsTitle')}</legend>
             <p className={muted}>{t('admin.plannerTimeline.slotsHint')}</p>
@@ -178,14 +183,19 @@ export function AdminPlannerTimelinePage() {
           {scale.estimateUnit === 'custom' && !stepsValid ? (
             <p className={muted}>{t('admin.plannerTimeline.stepsInvalid')}</p>
           ) : null}
-          <PlannerTimelinePresetPreview scale={scale} />
           <Button
+            className="h-8"
             disabled={saving || !data || !stepsValid || plannerTimelineScalesEqual(scale, data)}
+            size="sm"
             type="submit"
             variant="primary"
           >
             {saving ? t('admin.plannerTimeline.saving') : t('admin.plannerTimeline.save')}
           </Button>
+          </div>
+          <div className="max-w-2xl">
+            <PlannerTimelinePresetPreview scale={scale} />
+          </div>
         </form>
       ) : null}
     </div>
