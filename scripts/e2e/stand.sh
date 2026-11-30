@@ -124,8 +124,11 @@ restore() {
 # зависит от шрифтов. Только читает, поэтому данные возвращаются к снимку один раз — до запуска.
 audit() {
   restore seeded
+  # На раннере CI два ядра на dev-сервер, базу и браузеры: четыре воркера не укладываются в таймаут теста.
+  local workers=()
+  [[ -z "${CI:-}" ]] || workers=(--workers=2)
   E2E_PORT="$port" E2E_STAND_PORT="$port" bash scripts/e2e/docker.sh --config=playwright.stand.config.ts \
-    --no-deps --project=stand-audit --project=stand-audit-en "$@"
+    --no-deps --project=stand-audit --project=stand-audit-en ${workers[@]+"${workers[@]}"} "$@"
 }
 
 playwright_stand() {

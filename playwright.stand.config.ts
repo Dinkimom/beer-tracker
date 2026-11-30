@@ -28,6 +28,8 @@ export default defineConfig<{ language: 'en' | 'ru' }>({
       dependencies: ['stand-seed'],
       fullyParallel: true,
       name: language === 'ru' ? 'stand-audit' : 'stand-audit-en',
+      // Аудит только читает, поэтому повтор безопасен: на раннере CI экран под нагрузкой может не уложиться в таймаут.
+      retries: process.env.CI ? 1 : 0,
       testMatch: 'admin.audit.ts',
       use: { language, storageState: 'e2e/.results/stand/admin-state.json' },
     })),
