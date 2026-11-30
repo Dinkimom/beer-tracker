@@ -5,6 +5,7 @@ import {
   cardPlacement,
   dragCardTo,
   dragCardToCell,
+  holdCardOverCell,
   plannedCard,
   resizeCard,
   sidebarCard,
@@ -135,5 +136,28 @@ test('TC-025: перенос карточки отменяется и повто
     await redo.click();
     await expect.poll(() => cardPlacement(page, 'DEMO-104')).toEqual({ lane: DEMO_DEV_DANA, length: 3, start: 6 });
     await expectEstimatesIntact();
+  });
+});
+
+test('TC-158: Escape во время перетаскивания возвращает карточку на место', async ({ page }) => {
+  const undo = page.getByRole('button', { name: new RegExp(`^${en.sprintPlanner.controls.undoPlanChange}`) });
+  await expect.poll(() => cardPlacement(page, 'DEMO-104')).toEqual({ lane: DEMO_DEV_BOB, length: 3, start: 0 });
+
+  await holdCardOverCell(page, plannedCard(page, 'DEMO-104'), DEMO_DEV_DANA, 6);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+
+  await expect.poll(() => cardPlacement(page, 'DEMO-104')).toEqual({ lane: DEMO_DEV_BOB, length: 3, start: 0 });
+  // Отменённый жест — не правка плана: отменять нечего.
+  await expect(undo).toBeDisabled();
+
+  await test.step('карточка из сайдбара остаётся в сайдбаре', async () => {
+    await holdCardOverCell(page, sidebarCard(page, 'DEMO-111'), DEMO_DEV_ERIN, 6);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(sidebarCard(page, 'DEMO-111')).toHaveCount(1);
+    await expect(plannedCard(page, 'DEMO-111')).toHaveCount(0);
+    await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(11));
+    await expect(undo).toBeDisabled();
   });
 });

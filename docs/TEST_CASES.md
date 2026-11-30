@@ -257,6 +257,13 @@
 - Ожидаемо: карточка видна у человека, в чью строку её поставили, и не видна у исполнителя в трекере; группировка канбана по людям — по тем же строкам.
 - Автотест: e2e/functional/kanban.spec.ts
 
+### TC-158: Escape отменяет перетаскивание
+- Контур: демо
+- Код: features/sprint/components/SprintPlanner/SprintPlannerDndShell.tsx, features/swimlane/hooks/useDragAndDrop/
+- Шаги: взять карточку на свимлейне, довести до другой ячейки, не отпуская нажать Escape и отпустить мышь; то же с карточкой из сайдбара.
+- Ожидаемо: карточка остаётся на прежнем месте (карточка сайдбара — в сайдбаре), кнопка «Отменить» неактивна — отменённый жест не правка плана.
+- Автотест: e2e/functional/swimlaneDnd.spec.ts
+
 ### TC-156: Контекстное меню заметки
 - Контур: демо
 - Код: features/comments/components/SwimlaneCommentContextMenu.tsx, features/sprint/components/SprintPlanner/components/SprintPlannerAnnotationContextMenu.tsx, features/comments/utils/annotationContextMenuActions.ts

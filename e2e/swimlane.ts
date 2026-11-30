@@ -115,6 +115,23 @@ export async function dragCardToCell(page: Page, card: Locator, lane: string, st
   );
 }
 
+/**
+ * Начинает перетаскивание карточки в ячейку `start` строки `lane` и останавливается над ней, не отпуская
+ * кнопку мыши: дальше тест сам нажимает клавишу или отпускает (`page.mouse.up()`).
+ */
+export async function holdCardOverCell(page: Page, card: Locator, lane: string, start: number): Promise<void> {
+  const cardBox = await card.boundingBox();
+  const laneBox = await page.locator(`[data-swimlane="${lane}"]`).boundingBox();
+  if (!cardBox || !laneBox) throw new Error(`нет карточки или строки ${lane}`);
+  const part = await partWidth(page);
+  const grab = await grabOffset(card);
+  const from = { x: cardBox.x + grab.x, y: cardBox.y + grab.y };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 8, from.y + 4, { steps: 2 });
+  await page.mouse.move(laneBox.x + start * part + 12 + grab.x, laneBox.y + 12 + grab.y, { steps: 15 });
+}
+
 /** Перетаскивает карточку со свимлейна на точку `target` (например, в сайдбар). */
 export async function dragCardTo(page: Page, card: Locator, target: Locator): Promise<void> {
   const cardBox = await card.boundingBox();
