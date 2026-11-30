@@ -43,9 +43,9 @@ export function AdminTrackerSectionTokenFields({ token }: { token: AdminTrackerT
           )}
         </span>
         <Button
-          className="h-9 w-full px-3.5 sm:w-auto sm:self-start"
+          className="w-full sm:w-auto sm:self-start"
           type="button"
-          variant="accent"
+          variant="outline"
           onClick={onTokenEditOpen}
         >
           {t('admin.trackerSection.changeToken')}
@@ -84,7 +84,7 @@ export function AdminTrackerSectionTokenFields({ token }: { token: AdminTrackerT
             onChange={(e) => onTrackerTokenChange(e.target.value)}
           />
           <Button
-            className="h-9 w-full shrink-0 px-3.5 sm:w-auto"
+            className="w-full shrink-0 sm:w-auto"
             type="button"
             variant="outline"
             onClick={onTokenEditCancel}

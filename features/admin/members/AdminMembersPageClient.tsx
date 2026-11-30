@@ -110,7 +110,7 @@ export function AdminMembersPageClient({
         <div className="max-w-xs shrink-0">
           <SearchInput
             placeholder={t('admin.membersPage.listSearchPlaceholder')}
-            size="sm"
+            size="md"
             value={page.listQuery}
             onChange={page.setListQuery}
           />

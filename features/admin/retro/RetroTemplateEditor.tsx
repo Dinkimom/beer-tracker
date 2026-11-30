@@ -102,7 +102,7 @@ export function RetroTemplateEditor({ initialColumns, organizationId }: RetroTem
         </div>
       </div>
       <p className="text-sm text-gray-500 dark:text-gray-400">{t('admin.retroTemplate.agreementsHint')}</p>
-      <Button className="h-8" disabled={saving} size="sm" type="submit">
+      <Button disabled={saving} type="submit">
         {saving ? t('admin.retroTemplate.saving') : t('admin.retroTemplate.save')}
       </Button>
     </form>

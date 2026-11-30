@@ -43,11 +43,20 @@ const variantClasses: Record<ButtonVariant, string> = {
     'rounded-lg bg-transparent text-gray-700 hover:bg-gray-100 active:bg-gray-200 disabled:pointer-events-none disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-800 dark:active:bg-gray-700',
 };
 
-/** `md` — окна, формы, панели; `sm` — внутри карточки, поповера или строки (черновик, «Применить»). */
+/**
+ * `md` — окна, формы, панели: 36 px, как поле (`Input`) и селект (`CustomSelect`) рядом;
+ * `sm` — внутри карточки, поповера или строки (черновик, «Применить»).
+ * Высота задана отступом, а не `h-*`: вызовы со своим `h-8` её переопределяют. У контурных вариантов
+ * отступ `md` на 1 px меньше — кромка добавляет свои 2 px, и все варианты выходят одной высоты.
+ */
 const sizeClasses = {
   md: 'px-4 py-2',
   sm: 'px-2.5 py-1',
 } as const;
+
+const MD_BORDERED_SIZE_CLASS = 'px-4 py-[7px]';
+
+const BORDERLESS_VARIANTS: ReadonlySet<ButtonVariant> = new Set(['danger', 'ghost', 'secondary']);
 
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
   className?: string;
@@ -74,7 +83,9 @@ export function buttonClassName({
   size = 'md',
   variant = 'primary',
 }: ButtonLookOptions = {}): string {
-  return `${BASE_CLASS} ${sizeClasses[size]} ${variantClasses[variant]} ${fullWidth ? 'flex-1' : ''} ${className}`;
+  const sizeClass =
+    size === 'md' && !BORDERLESS_VARIANTS.has(variant) ? MD_BORDERED_SIZE_CLASS : sizeClasses[size];
+  return `${BASE_CLASS} ${sizeClass} ${variantClasses[variant]} ${fullWidth ? 'flex-1' : ''} ${className}`;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(

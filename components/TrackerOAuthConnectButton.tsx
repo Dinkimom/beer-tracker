@@ -41,7 +41,7 @@ export function TrackerOAuthConnectButton({
     </>
   );
   // Как `Button` outline — единый вид на auth/register/settings; высота как у поля ввода.
-  const look = buttonClassName({ className: `h-10 w-full ${className}`, variant: 'outline' });
+  const look = buttonClassName({ className: `w-full ${className}`, variant: 'outline' });
   if (disabled) {
     return <span className={`${look} pointer-events-none opacity-50`}>{label}</span>;
   }

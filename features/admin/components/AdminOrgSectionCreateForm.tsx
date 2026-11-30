@@ -38,7 +38,7 @@ export function AdminOrgSectionCreateForm({
         value={orgName}
         onChange={(e) => onOrgNameChange(e.target.value)}
       />
-      <Button className="px-3.5 py-2" disabled={createLoading} type="submit" variant="primary">
+      <Button disabled={createLoading} type="submit" variant="primary">
         {createLoading ? t('admin.orgSection.createSubmitting') : t('admin.orgSection.createSubmit')}
       </Button>
     </form>

@@ -55,7 +55,6 @@ export function AdminTeamSettingsSection({
               {t("admin.teamSettings.nameLabel")}
             </label>
             <Input
-              className="!h-9"
               id="team-edit-title"
               required
               type="text"
@@ -77,9 +76,7 @@ export function AdminTeamSettingsSection({
             onBoardSearchQueryChange={onBoardSearchQueryChange}
           />
           <Button
-            className="h-9"
             disabled={editSaving || (isOrgAdmin && catalogLoading)}
-            size="sm"
             title={
               isOrgAdmin && catalogLoading ? t("admin.teamSettings.waitCatalog") : undefined
             }

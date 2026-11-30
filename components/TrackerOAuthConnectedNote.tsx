@@ -17,7 +17,7 @@ interface TrackerOAuthConnectedNoteProps {
 export function TrackerOAuthConnectedNote({ busy = false, label, provider }: TrackerOAuthConnectedNoteProps) {
   return (
     <div
-      className="flex min-h-10 items-center gap-3 rounded-lg border border-ds-border-subtle bg-gray-50 px-3 py-2 text-sm text-gray-900 dark:bg-gray-900/40 dark:text-gray-100"
+      className="flex min-h-9 items-center gap-3 rounded-lg border border-ds-border-subtle bg-gray-50 px-3 py-2 text-sm text-gray-900 dark:bg-gray-900/40 dark:text-gray-100"
       role="status"
     >
       {provider === 'tracker' ? (

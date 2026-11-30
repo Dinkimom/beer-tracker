@@ -2171,7 +2171,6 @@ export const ruMessages = {
       runNow: 'Запустить сейчас',
       fullRescan: 'Полная пересборка',
       settingsTitle: 'Параметры синхронизации',
-      settingsHint: 'Некорректные значения не сохранятся — появится сообщение об ошибке.',
       syncEnabled: 'Синхронизация включена',
       queuesLabel: 'Очереди и проекты',
       queuesHint:
@@ -2428,14 +2427,12 @@ export const ruMessages = {
     teamMembers: {
       title: 'Состав команды',
       addOpenButton: 'Добавить участника',
-      addFromRegistryTitle: 'Добавить из реестра',
       addFromRegistryHint:
         'Поиск по сотрудникам организации. В списке — те, кто ещё не состоит в этой команде.',
-      addCreateTitle: 'Новый пользователь в команду',
       addCreateHint:
         'Найдите человека {trackerIn}: создадим учётку в организации и сразу добавим в эту команду.',
       addSourceAria: 'Способ добавления участника',
-      addSourceRegistry: 'Из реестра',
+      addSourceRegistry: 'Из организации',
       addSourceTracker: 'Новый из {trackerGenitive}',
       userTitle: 'Пользователь',
       trackerUserTitle: 'Сотрудник {trackerIn}',

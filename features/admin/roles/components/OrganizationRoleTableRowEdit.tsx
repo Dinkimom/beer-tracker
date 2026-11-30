@@ -92,7 +92,6 @@ export function OrganizationRoleTableRowEdit({
           ) : null}
           <div className="flex flex-wrap gap-2">
             <Button
-              className="px-3.5 py-2"
               disabled={editBusy || !editTitle.trim()}
               type="button"
               variant="primary"
@@ -101,7 +100,6 @@ export function OrganizationRoleTableRowEdit({
               {editBusy ? t('admin.rolesPage.saveBusy') : t('admin.rolesPage.save')}
             </Button>
             <Button
-              className="px-3.5 py-2"
               disabled={editBusy}
               type="button"
               variant="outline"

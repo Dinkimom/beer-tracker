@@ -41,7 +41,7 @@ export function AdminOrgSectionRenameForm({
           value={renameDraft}
           onChange={(e) => onRenameDraftChange(e.target.value)}
         />
-        <Button className="shrink-0 px-3.5 py-2" disabled={renameLoading} type="submit" variant="primary">
+        <Button className="shrink-0" disabled={renameLoading} type="submit" variant="primary">
           {renameLoading ? t('admin.orgSection.renameSaving') : t('admin.orgSection.renameSubmit')}
         </Button>
       </div>

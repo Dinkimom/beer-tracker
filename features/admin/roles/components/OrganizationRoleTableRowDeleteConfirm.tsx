@@ -27,7 +27,6 @@ export function OrganizationRoleTableRowDeleteConfirm({
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
-              className="px-3.5 py-2"
               disabled={deleteBusy}
               type="button"
               variant="dangerOutline"
@@ -36,7 +35,6 @@ export function OrganizationRoleTableRowDeleteConfirm({
               {deleteBusy ? t('admin.rolesPage.deleteBusy') : t('admin.rolesPage.delete')}
             </Button>
             <Button
-              className="px-3.5 py-2"
               disabled={deleteBusy}
               type="button"
               variant="outline"

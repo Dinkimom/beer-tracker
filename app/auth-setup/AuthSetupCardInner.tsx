@@ -128,7 +128,7 @@ export function AuthSetupCardInner({
             />
           )}
           <Button
-            className="h-10 w-full"
+            className="w-full"
             disabled={
               (!isOtorva && !localToken.trim()) ||
               isLoading ||

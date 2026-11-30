@@ -9,11 +9,11 @@ const BASE_CLASSES =
   'w-full border border-gray-300 bg-white text-gray-900 transition-colors placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-blue-400 dark:focus:ring-blue-400/20';
 
 /**
- * `md` — поле формы: высота как у поля даты (`IsoDatePickerField`).
+ * `md` — поле формы: 36 px, как селект (`CustomSelect`), поле даты и кнопка `md` рядом.
  * `sm` — поле в поповере, строке списка или плотной панели: высота как у компактного селекта.
  */
 const SIZE_CLASSES = {
-  md: 'h-10 rounded-lg px-3 text-sm',
+  md: 'h-9 rounded-lg px-3 text-sm',
   sm: 'h-8 rounded-md px-2.5 text-sm',
 } as const;
 

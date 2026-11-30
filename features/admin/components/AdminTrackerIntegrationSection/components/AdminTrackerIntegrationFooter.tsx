@@ -33,7 +33,6 @@ export function AdminTrackerIntegrationFooter({
     >
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Button
-          className="px-3.5 py-2"
           disabled={loading}
           type="button"
           variant="outline"
@@ -56,7 +55,6 @@ export function AdminTrackerIntegrationFooter({
           })}
         </Button>
         <Button
-          className="px-3.5 py-2"
           disabled={saving || loading || !hasUnsavedChanges}
           type="button"
           variant="primary"

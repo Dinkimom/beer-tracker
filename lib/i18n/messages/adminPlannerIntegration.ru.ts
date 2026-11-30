@@ -65,6 +65,8 @@ export const adminPlannerIntegrationRu = {
     brown: 'Коричневый',
   },
   statusMapping: {
+    emptySearchHint: 'Измените поисковый запрос.',
+    searchPlaceholder: 'Поиск статуса…',
     title: 'Сопоставление статусов',
     subtitle: 'Сопоставьте каждый статус трекера с цветом карточки в планировщике.',
     loading: 'Загрузка статусов…',

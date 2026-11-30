@@ -45,7 +45,7 @@ export function IsoDatePickerField({
       <Popover.Trigger asChild>
         <Button
           aria-expanded={open}
-          className="w-full !h-10 !min-h-10 !justify-between !gap-2 !px-3 font-normal"
+          className="w-full !h-9 !min-h-9 !justify-between !gap-2 !px-3 font-normal"
           disabled={disabled}
           type="button"
           variant="outline"

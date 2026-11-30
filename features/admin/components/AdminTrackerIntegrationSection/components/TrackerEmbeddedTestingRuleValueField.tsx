@@ -56,7 +56,6 @@ export function TrackerEmbeddedTestingRuleValueField({
 
   return (
     <Input
-      className="!h-9"
       inputMode={fieldRowIsNumeric(field) ? 'decimal' : 'text'}
       placeholder={
         fieldRowIsNumeric(field)

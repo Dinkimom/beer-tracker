@@ -5,7 +5,7 @@ import type { CustomSelectOption } from '@/components/CustomSelect';
 import { Button } from '@/components/Button';
 import { CustomSelect } from '@/components/CustomSelect';
 import { useI18n } from '@/contexts/LanguageContext';
-import { tabBtnActive, tabBtnBase, tabBtnIdle, tabList } from '@/features/admin/adminUiTokens';
+import { label, tabBtnActive, tabBtnBase, tabBtnIdle, tabList } from '@/features/admin/adminUiTokens';
 
 import { AdminTeamMembersTrackerPicker } from './AdminTeamMembersTrackerPicker';
 import { AdminTeamMembersUserPicker } from './AdminTeamMembersUserPicker';
@@ -85,7 +85,11 @@ export function AdminTeamMembersAddForm({ form, orgId, teamId }: AdminTeamMember
           {t('admin.teamMembers.addSourceTracker')}
         </Button>
       </div>
-      {addSource === 'registry' ? (
+      <div>
+        <span className={label}>
+          {addSource === 'registry' ? t('admin.teamMembers.userTitle') : t('admin.teamMembers.trackerUserTitle')}
+        </span>
+        {addSource === 'registry' ? (
         <AdminTeamMembersUserPicker
           addStaffMeta={addStaffMeta}
           addStaffUid={addStaffUid}
@@ -102,7 +106,10 @@ export function AdminTeamMembersAddForm({ form, orgId, teamId }: AdminTeamMember
           setAddTrackerMeta={setAddTrackerMeta}
           setAddTrackerUserId={setAddTrackerUserId}
         />
-      )}
+        )}
+      </div>
+      <div>
+        <span className={label}>{t('admin.teamMembers.teamRoleTitle')}</span>
       <CustomSelect
         className="w-full"
         options={addRoleOptions}
@@ -111,6 +118,7 @@ export function AdminTeamMembersAddForm({ form, orgId, teamId }: AdminTeamMember
         value={addRoleSlug}
         onChange={(slug) => setAddRoleSlug(slug)}
       />
+      </div>
     </div>
   );
 }

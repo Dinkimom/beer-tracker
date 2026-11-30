@@ -71,15 +71,15 @@ export function TrackerStatusMappingPanel({
         <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
           {t('admin.plannerIntegration.statusMapping.title')}
         </h3>
-        <p className={`mt-0.5 text-xs ${mutedClass}`}>
+        <p className={`mt-1 ${mutedClass}`}>
           {t('admin.plannerIntegration.statusMapping.subtitle')}
         </p>
         <div className="mt-3 space-y-3">
           {!isEmpty ? (
             <div className="max-w-xs">
               <SearchInput
-                placeholder={t('admin.plannerIntegration.searchField')}
-                size="sm"
+                placeholder={t('admin.plannerIntegration.statusMapping.searchPlaceholder')}
+                size="md"
                 value={statusSearch}
                 onChange={setStatusSearch}
               />
@@ -90,7 +90,7 @@ export function TrackerStatusMappingPanel({
               <p className="text-sm text-gray-700 dark:text-gray-200">{emptyTitle}</p>
               <p className={`mx-auto mt-1 max-w-md text-xs ${mutedClass}`}>
                 {!isEmpty && searchNeedle
-                  ? 'Измените поисковый запрос'
+                  ? t('admin.plannerIntegration.statusMapping.emptySearchHint')
                   : t('admin.plannerIntegration.statusMapping.hintConnection')}
               </p>
             </div>

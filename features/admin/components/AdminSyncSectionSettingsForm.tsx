@@ -9,7 +9,6 @@ import {
   adminFormCheckbox,
   hCard,
   label,
-  muted,
 } from '@/features/admin/adminUiTokens';
 import { AdminSyncQueuesField } from '@/features/admin/components/AdminSyncQueuesField';
 
@@ -54,7 +53,6 @@ export function AdminSyncSectionSettingsForm({
       onSubmit={onSaveSettings}
     >
       <h3 className={hCard}>{t('admin.syncPage.settingsTitle')}</h3>
-      <p className={`text-xs ${muted}`}>{t('admin.syncPage.settingsHint')}</p>
       <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
         <input
           checked={formEnabled}
@@ -110,7 +108,6 @@ export function AdminSyncSectionSettingsForm({
         </div>
       </div>
       <Button
-        className="px-3.5 py-2"
         disabled={settingsSaving || !connectOrgId}
         type="submit"
         variant="primary"

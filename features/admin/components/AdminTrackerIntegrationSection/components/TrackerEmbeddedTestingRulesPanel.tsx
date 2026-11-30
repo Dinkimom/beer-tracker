@@ -53,7 +53,7 @@ export function TrackerEmbeddedTestingRulesPanel({
       <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
         {t('admin.plannerIntegration.embeddedRules.title')}
       </h4>
-      <p className={`mt-1 text-xs ${mutedClass}`}>
+      <p className={`mt-1 ${mutedClass}`}>
         {t('admin.plannerIntegration.embeddedRules.subtitle')}
       </p>
       <div className="mt-3 space-y-2">

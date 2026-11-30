@@ -65,6 +65,8 @@ export const adminPlannerIntegrationKk = {
     brown: 'Қоңыр',
   },
   statusMapping: {
+    emptySearchHint: 'Іздеу сұрауын өзгертіңіз.',
+    searchPlaceholder: 'Мәртебені іздеу…',
     title: 'Мәртебелерді сәйкестендіру',
     subtitle: 'Трекердің әр мәртебесін жоспарлаушыдағы карточка түсімен сәйкестендіріңіз.',
     loading: 'Мәртебелер жүктелуде…',

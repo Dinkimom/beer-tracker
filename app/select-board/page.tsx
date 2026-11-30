@@ -82,7 +82,7 @@ export default function SelectBoardPage() {
       <AuthBackground>
         <AuthCard description={t('selectBoard.emptyHint')} title={t('selectBoard.heading')}>
           <Button
-            className="h-10 w-full"
+            className="w-full"
             type="button"
             variant="outline"
             onClick={() => void invalidateBoardsQuery(queryClient)}

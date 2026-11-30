@@ -65,6 +65,8 @@ export const adminPlannerIntegrationEn = {
     brown: 'Brown',
   },
   statusMapping: {
+    emptySearchHint: 'Try a different search.',
+    searchPlaceholder: 'Search status…',
     title: 'Status mapping',
     subtitle: 'Map each tracker status to a planner card color.',
     loading: 'Loading statuses…',

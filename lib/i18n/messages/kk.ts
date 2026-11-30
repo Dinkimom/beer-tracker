@@ -2171,7 +2171,6 @@ export const kkMessages = {
       runNow: 'Қазір іске қосу',
       fullRescan: 'Толық қайта жинау',
       settingsTitle: 'Синхрондау параметрлері',
-      settingsHint: 'Қате мәндер сақталмайды — қате туралы хабар шығады.',
       syncEnabled: 'Синхрондау қосулы',
       queuesLabel: 'Кезектер мен жобалар',
       queuesHint:
@@ -2428,14 +2427,12 @@ export const kkMessages = {
     teamMembers: {
       title: 'Команда құрамы',
       addOpenButton: 'Қатысушы қосу',
-      addFromRegistryTitle: 'Тізілімнен қосу',
       addFromRegistryHint:
         'Ұйым қызметкерлері бойынша іздеу. Тізімде — осы командада әлі жоқтар.',
-      addCreateTitle: 'Командаға жаңа пайдаланушы',
       addCreateHint:
         'Адамды {trackerIn} табыңыз: ұйымда есептік жазба жасап, бірден осы командаға қосамыз.',
       addSourceAria: 'Қатысушыны қосу тәсілі',
-      addSourceRegistry: 'Тізілімнен',
+      addSourceRegistry: 'Ұйымнан',
       addSourceTracker: '{tracker} жүйесінен жаңа',
       userTitle: 'Пайдаланушы',
       trackerUserTitle: '{tracker} қызметкері',

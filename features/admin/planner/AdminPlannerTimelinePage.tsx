@@ -184,9 +184,7 @@ export function AdminPlannerTimelinePage() {
             <p className={muted}>{t('admin.plannerTimeline.stepsInvalid')}</p>
           ) : null}
           <Button
-            className="h-8"
             disabled={saving || !data || !stepsValid || plannerTimelineScalesEqual(scale, data)}
-            size="sm"
             type="submit"
             variant="primary"
           >

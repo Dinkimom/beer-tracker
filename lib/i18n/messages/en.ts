@@ -2168,7 +2168,6 @@ export const enMessages = {
       runNow: 'Run now',
       fullRescan: 'Full rebuild',
       settingsTitle: 'Synchronization parameters',
-      settingsHint: 'Invalid values will not be saved — you will see an error message.',
       syncEnabled: 'Synchronization enabled',
       queuesLabel: 'Queues and projects',
       queuesHint:
@@ -2425,14 +2424,12 @@ export const enMessages = {
     teamMembers: {
       title: 'Team roster',
       addOpenButton: 'Add member',
-      addFromRegistryTitle: 'Add from registry',
       addFromRegistryHint:
         'Search organization staff. The list shows people who are not on this team yet.',
-      addCreateTitle: 'New user to team',
       addCreateHint:
         'Find the person {trackerIn}: we will create an org account and add them to this team.',
       addSourceAria: 'How to add a member',
-      addSourceRegistry: 'From registry',
+      addSourceRegistry: 'From organization',
       addSourceTracker: 'New from {tracker}',
       userTitle: 'User',
       trackerUserTitle: 'Person {trackerIn}',

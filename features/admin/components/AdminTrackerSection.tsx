@@ -182,7 +182,7 @@ export function AdminTrackerSection({
             <AdminTrackerSectionTokenFields token={token} />
 
             <Button
-              className="h-9 w-full shrink-0 px-3.5 sm:w-auto"
+              className="w-full shrink-0 sm:w-auto"
               disabled={isTrackerVerifyDisabled(
                 connectOrgId,
                 trackerVerifyLoading,
@@ -218,7 +218,7 @@ export function AdminTrackerSection({
             </a>
           </p>
 
-          <Button className="px-3.5 py-2" disabled={connectLoading} type="submit" variant="primary">
+          <Button disabled={connectLoading} type="submit" variant="primary">
             {connectLoading ? t('admin.trackerSection.saving') : t('admin.trackerSection.saveSettings')}
           </Button>
         </form>

@@ -155,7 +155,7 @@ export function RegisterFormFields({
           />
           {error ? <AdminInlineAlert variant="error">{error}</AdminInlineAlert> : null}
           <Button
-            className="h-10 w-full"
+            className="w-full"
             disabled={loading || ((isJiraCloud || isYandex) && !token.trim())}
             type="submit"
             variant="primary"

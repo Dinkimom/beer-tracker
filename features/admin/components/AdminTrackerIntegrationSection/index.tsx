@@ -127,6 +127,7 @@ export function AdminTrackerIntegrationSection({
 
         <div
           aria-labelledby={`ti-subtab-${activeSubtab}`}
+          className="max-w-3xl"
           id={`ti-subtab-panel-${activeSubtab}`}
           role="tabpanel"
         >

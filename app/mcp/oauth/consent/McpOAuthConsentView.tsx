@@ -59,10 +59,10 @@ export function McpOAuthConsentView({
           {state ? <input name="state" type="hidden" value={state} /> : null}
           {resource ? <input name="resource" type="hidden" value={resource} /> : null}
 
-          <Button className="h-10" fullWidth name="decision" type="submit" value="deny" variant="outline">
+          <Button fullWidth name="decision" type="submit" value="deny" variant="outline">
             {t('mcpOAuth.consent.deny')}
           </Button>
-          <Button className="h-10" fullWidth name="decision" type="submit" value="approve" variant="primary">
+          <Button fullWidth name="decision" type="submit" value="approve" variant="primary">
             {t('mcpOAuth.consent.allow')}
           </Button>
         </form>

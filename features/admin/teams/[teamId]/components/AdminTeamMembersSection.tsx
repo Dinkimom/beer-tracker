@@ -48,10 +48,6 @@ export function AdminTeamMembersSection({
   const { t } = useI18n();
   const [addOpen, setAddOpen] = useState(false);
   const closeAdd = useCallback(() => setAddOpen(false), []);
-  const modalTitle =
-    addForm.addSource === "tracker"
-      ? t("admin.teamMembers.addCreateTitle")
-      : t("admin.teamMembers.addFromRegistryTitle");
   const modalDescription =
     addForm.addSource === "tracker"
       ? t("admin.teamMembers.addCreateHint")
@@ -109,7 +105,7 @@ export function AdminTeamMembersSection({
           />
         }
         open={addOpen}
-        title={modalTitle}
+        title={t("admin.teamMembers.addOpenButton")}
         onClose={closeAdd}
       >
         <AdminTeamMembersAddForm form={addForm} orgId={orgId} teamId={teamId} />

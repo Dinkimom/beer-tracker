@@ -84,7 +84,7 @@ const SCREENS: Screen[] = [
   { name: 'tracker', path: () => '/admin/tracker' },
   {
     name: 'tracker-integration',
-    path: () => '/admin/tracker/integration',
+    path: () => '/admin/tracker?tab=integration',
     // Форма после загрузки полей трекера сама сбрасывает сопоставления с полями, которых у него нет
     // (у встроенного — `qaEngineer` из умолчаний): ждём, пока список это покажет.
     prepare: async (page) => {
@@ -93,7 +93,7 @@ const SCREENS: Screen[] = [
   },
   {
     name: 'tracker-statuses',
-    path: () => '/admin/tracker/integration',
+    path: () => '/admin/tracker?tab=integration',
     prepare: async (page, ui) => {
       await page.getByRole('tab', { name: ui.admin.plannerIntegration.subtab.statusesMapping }).click();
       await expect(page.getByText(/беклог/i).first()).toBeVisible();

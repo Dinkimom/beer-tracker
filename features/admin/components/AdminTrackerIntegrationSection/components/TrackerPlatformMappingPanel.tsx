@@ -98,7 +98,7 @@ export function TrackerPlatformMappingPanel({
       <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
         {t('admin.plannerIntegration.platformMapping.title')}
       </h3>
-      <p className={`mt-0.5 text-xs ${mutedClass}`}>
+      <p className={`mt-1 ${mutedClass}`}>
         {t('admin.plannerIntegration.platformMapping.subtitle')}
       </p>
       <div className="mt-3">
