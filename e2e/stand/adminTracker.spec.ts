@@ -45,5 +45,8 @@ test('TC-157: настройки трекера — подключение, вк
       'true'
     );
     await expect(page.getByRole('heading', { name: integration.fieldMappingTitle })).toHaveCount(0);
+    // Статусы — из воркфлоу встроенного трекера, а не из API Яндекс Трекера (тот ответил бы ошибкой).
+    await expect(page.getByText(/беклог/i).first()).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /Organization Id|yandex/i })).toHaveCount(0);
   });
 });

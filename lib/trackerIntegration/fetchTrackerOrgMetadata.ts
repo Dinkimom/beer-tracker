@@ -1,5 +1,7 @@
 /**
  * Метаданные трекера для админки (поля, статусы) — сервер, org-токен.
+ * У каждого вида трекера свой источник: запросы Яндекс Трекера идут на абсолютный адрес его API,
+ * поэтому встроенный трекер и Jira обязаны уйти в свою ветку раньше — иначе их токен уедет в Яндекс.
  */
 
 import type { IssueTrackerProviderKind } from '@/lib/issueTrackerProvider/types';
@@ -10,6 +12,7 @@ import {
   fetchJiraOrganizationFields,
   fetchJiraOrganizationStatuses,
 } from '@/lib/issueTrackerProvider/jiraOrgMetadata';
+import { fetchOtorvaOrganizationStatuses, OTORVA_ORGANIZATION_FIELDS } from '@/lib/issueTrackerProvider/otorvaPlanning';
 import { isJiraProviderKind } from '@/lib/issueTrackerProvider/types';
 import { TRACKER_V3_BASE } from '@/lib/trackerApi/constants';
 
@@ -34,6 +37,9 @@ export async function fetchTrackerOrganizationFields(
   if (isJiraProviderKind(kind)) {
     return fetchJiraOrganizationFields(api);
   }
+  if (kind === 'otorva') {
+    return [...OTORVA_ORGANIZATION_FIELDS];
+  }
   const { data } = await api.get<unknown>(`${TRACKER_V3_BASE}/fields`);
   const rows = extractTrackerMetadataArray(data);
   const out: TrackerMetadataFieldDto[] = [];
@@ -55,6 +61,9 @@ export async function fetchTrackerOrganizationStatuses(
 ): Promise<TrackerMetadataStatusDto[]> {
   if (isJiraProviderKind(kind)) {
     return fetchJiraOrganizationStatuses(api);
+  }
+  if (kind === 'otorva') {
+    return fetchOtorvaOrganizationStatuses(api);
   }
   try {
     const { data } = await api.get<unknown>(`${TRACKER_V3_BASE}/statuses`, {
@@ -83,7 +92,8 @@ export async function fetchTrackerFieldEnumValues(
     return fetchJiraFieldEnumValues(api, fieldId);
   }
   const id = fieldId.trim();
-  if (!id) {
+  // У встроенного трекера полей-списков нет.
+  if (!id || kind === 'otorva') {
     return [];
   }
   try {

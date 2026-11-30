@@ -4,10 +4,14 @@
  */
 import type { OtorvaBoard, OtorvaCatalog, OtorvaProfile, OtorvaSprint, OtorvaStatusInfo } from './otorvaApi';
 import type { IssueTrackerStatusCatalogItem, IssueTrackerUser } from './types';
+import type {
+  TrackerMetadataFieldDto,
+  TrackerMetadataStatusDto,
+} from '@/lib/trackerIntegration/fetchTrackerOrgMetadataHelpers';
 import type { BoardParams, SprintInfo, SprintListItem } from '@/types/tracker';
 import type { AxiosInstance } from 'axios';
 
-import { fetchOtorvaPages, otorvaMyself, otorvaProfileName } from './otorvaApi';
+import { createOtorvaCatalog, fetchOtorvaPages, otorvaMyself, otorvaProfileName } from './otorvaApi';
 
 export async function getOtorvaCurrentUser(api: AxiosInstance) {
   const { data } = await api.get<OtorvaProfile & { email: string }>('/auth/me');
@@ -55,6 +59,28 @@ function uniqueStatusesByKey(statuses: Map<string, OtorvaStatusInfo>): OtorvaSta
 
 export async function listOtorvaStatuses(catalog: OtorvaCatalog): Promise<IssueTrackerStatusCatalogItem[]> {
   return uniqueStatusesByKey(await catalog.statuses()).map((s) => ({
+    id: s.id,
+    key: s.key,
+    statusType: { key: s.typeKey },
+  }));
+}
+
+/**
+ * Поля задачи otorva для настроек интеграции в админке: набор фиксированный, своих полей у трекера нет.
+ * Ключи — как у задачи провайдера (`otorvaIssues.ts`); названий нет — список показывает ключ на любом языке.
+ */
+export const OTORVA_ORGANIZATION_FIELDS: readonly TrackerMetadataFieldDto[] = [
+  { id: 'assignee', key: 'assignee', schemaType: 'user' },
+  { id: 'storyPoints', key: 'storyPoints', schemaType: 'float' },
+  { id: 'testPoints', key: 'testPoints', schemaType: 'float' },
+  { id: 'start', key: 'start', schemaType: 'date' },
+  { id: 'deadline', key: 'deadline', schemaType: 'date' },
+];
+
+/** Статусы otorva с названиями — для сопоставления статусов в админке. */
+export async function fetchOtorvaOrganizationStatuses(api: AxiosInstance): Promise<TrackerMetadataStatusDto[]> {
+  return uniqueStatusesByKey(await createOtorvaCatalog(api).statuses()).map((s) => ({
+    display: s.name,
     id: s.id,
     key: s.key,
     statusType: { key: s.typeKey },

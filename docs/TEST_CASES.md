@@ -368,9 +368,9 @@
 
 ### TC-157: Настройки трекера в админке
 - Контур: боевой
-- Код: app/admin/tracker/, features/admin/components/AdminTrackerSection.tsx, features/admin/components/AdminTrackerSectionTokenFields.tsx, features/admin/components/AdminTrackerIntegrationSection/
+- Код: app/admin/tracker/, lib/trackerIntegration/fetchTrackerOrgMetadata.ts, features/admin/components/AdminTrackerSection.tsx, features/admin/components/AdminTrackerSectionTokenFields.tsx, features/admin/components/AdminTrackerIntegrationSection/
 - Шаги: открыть «Админка → Трекер»; перейти на вкладку «Интеграция»; переключить режим тестирования с встроенного на отдельные задачи; открыть вкладку статусов.
-- Ожидаемо: на вкладке подключения есть «Сохранить настройки»; на вкладке интеграции — заголовок, сопоставление полей и режим тестирования; в режиме отдельных QA-задач полей на два меньше (нет оценки и исполнителя тестирования), «Сохранить» активна; вкладка статусов открывается вместо процесса.
+- Ожидаемо: на вкладке подключения есть «Сохранить настройки»; на вкладке интеграции — заголовок, сопоставление полей и режим тестирования; в режиме отдельных QA-задач полей на два меньше (нет оценки и исполнителя тестирования), «Сохранить» активна; вкладка статусов открывается вместо процесса и перечисляет статусы встроенного трекера; ошибок загрузки полей и статусов нет (запросы идут во встроенный трекер, не в API Яндекс Трекера).
 - Автотест: e2e/stand/adminTracker.spec.ts
 
 ### TC-164: Доступ в админку по ролям
