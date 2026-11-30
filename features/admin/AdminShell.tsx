@@ -4,17 +4,14 @@ import type { UserOrganizationSummary } from '@/lib/organizations';
 import type { ReactNode } from 'react';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { useIssueTrackerProviderKind } from '@/contexts/IssueTrackerProviderKindContext';
 import { useI18n } from '@/contexts/LanguageContext';
 import { AdminHeader } from '@/features/admin/AdminHeader';
 import { useAdminOrganizationId } from '@/features/admin/AdminOrganizationIdContext';
 import { persistActiveOrganizationId, resolveAdminShellRoleLine } from '@/features/admin/AdminShellHelpers';
-import { AdminShellMobileDrawer } from '@/features/admin/AdminShellMobileDrawer';
-import { AdminShellMobileTopBar } from '@/features/admin/AdminShellMobileTopBar';
 import { renderAdminNavListEntry } from '@/features/admin/AdminShellNavHelpers';
-import { AdminShellSidebarFooter } from '@/features/admin/AdminShellSidebarFooter';
 import { useAdminTrackerConnectionReady } from '@/features/admin/hooks/useAdminTrackerConnectionReady';
 import { resolvePrimaryAdminOrganization } from '@/lib/access/resolvePrimaryAdminOrganization';
 import { postProductLogout } from '@/lib/api/auth';
@@ -63,7 +60,6 @@ export function AdminShell({
 }: AdminShellProps) {
   const { has, t } = useI18n();
   const issueTrackerProviderKind = useIssueTrackerProviderKind();
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const connectOrgId = useAdminOrganizationId();
@@ -86,101 +82,68 @@ export function AdminShell({
     router.refresh();
   }
 
-  const activeSection = NAV_ITEMS.find((item) => pathname.startsWith(item.href));
   const roleLine = resolveAdminShellRoleLine(activeOrg, isSuperAdmin, has, t);
   /** Список пользователей: шапка и поиск фиксированы, скроллится только список. */
   const fillMainViewport = pathname.startsWith('/admin/members');
 
-  const navList = (
-    <nav aria-label={t('admin.shell.navAriaLabel')} className="flex-1 overflow-y-auto p-3">
-      <ul className="space-y-1">
+  /** Разделы — списком в левой части панели; на узком экране список становится прокручиваемой строкой. */
+  const nav = (
+    <nav
+      aria-label={t('admin.shell.navAriaLabel')}
+      className="shrink-0 overflow-x-auto border-b border-gray-200 p-2 md:w-56 md:overflow-y-auto md:border-b-0 md:border-r dark:border-gray-700"
+    >
+      <ul className="flex gap-1 md:flex-col">
         {NAV_ITEMS.map((item) =>
-          renderAdminNavListEntry(
-            {
-              activeOrg,
-              connectOrgId,
-              exporterEnabled,
-              isOrgAdminForActive,
-              issueTrackerProviderKind,
-              isSuperAdmin,
-              item,
-              pathname,
-              trackerConnectionReady,
-              trackerGateLoading,
-              t,
-            },
-            () => setDrawerOpen(false)
-          )
+          renderAdminNavListEntry({
+            activeOrg,
+            connectOrgId,
+            exporterEnabled,
+            isOrgAdminForActive,
+            issueTrackerProviderKind,
+            isSuperAdmin,
+            item,
+            pathname,
+            trackerConnectionReady,
+            trackerGateLoading,
+            t,
+          })
         )}
       </ul>
     </nav>
   );
 
-  const sidebarFooter = (
-    <AdminShellSidebarFooter
-      displayName={displayName}
-      logoutAria={t('admin.shell.logoutAria')}
-      logoutTitle={t('admin.shell.logout')}
-      roleLine={roleLine}
-      onLogout={() => void logout()}
-    />
-  );
-
-  const sidebarContent = (
-    <>
-      {navList}
-      {sidebarFooter}
-    </>
-  );
-
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-ds-canvas">
       <AdminHeader
         canAdmin={canAdmin}
+        displayName={displayName}
         organizationName={activeOrg?.name ?? null}
+        roleLine={roleLine}
+        onLogout={() => void logout()}
       />
 
-      <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-56 flex-shrink-0 flex-col border-r border-ds-border-subtle bg-white dark:bg-gray-800 md:flex">
-          {sidebarContent}
-        </aside>
-
-        {drawerOpen ? (
-          <AdminShellMobileDrawer
-            closeMenuAria={t('admin.shell.closeMenuAria')}
-            closeMenuTitle={t('admin.shell.closeMenu')}
-            mobileMenuTitle={t('admin.shell.mobileMenuTitle')}
-            onClose={() => setDrawerOpen(false)}
-          >
-            {sidebarContent}
-          </AdminShellMobileDrawer>
-        ) : null}
-
-        <div className="flex min-h-0 flex-1 flex-col">
-          <AdminShellMobileTopBar
-            openMenuAria={t('admin.shell.openMenuAria')}
-            openMenuTitle={t('admin.shell.openMenu')}
-            sectionTitle={activeSection ? t(activeSection.labelKey) : t('admin.shell.defaultSectionTitle')}
-            onOpenMenu={() => setDrawerOpen(true)}
-          />
-
-          <div
+      {/* Одна панель на холсте, как рамка доски в планере: слева разделы, справа страница. */}
+      <div className="min-h-0 flex-1 px-3 pb-3 pt-2">
+        <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white md:flex-row dark:border-gray-700 dark:bg-ds-surface-header">
+          {nav}
+          <main
             className={
               fillMainViewport
-                ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
-                : 'flex-1 overflow-y-auto overscroll-y-contain'
+                ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
+                : 'min-w-0 flex-1 overflow-y-auto overscroll-y-contain'
             }
           >
+            {/* Страница идёт от левого края панели и держит читаемую ширину: таблицы не растягиваются на весь экран. */}
             <div
               className={
                 fillMainViewport
-                  ? 'mx-auto flex h-full min-h-0 w-full max-w-6xl flex-1 flex-col overflow-hidden px-5 py-8 sm:px-8'
-                  : 'mx-auto w-full max-w-6xl px-5 py-8 sm:px-8'
+                  ? 'flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-hidden px-6 py-5'
+                  : 'w-full max-w-5xl px-6 py-5'
               }
             >
               {children}
             </div>
-          </div>
+          </main>
         </div>
       </div>
     </div>

@@ -32,7 +32,7 @@ export function AdminTeamDetailClient({
   });
 
   return (
-    <div className="space-y-6">
+    <div>
       {DialogComponent}
       <AdminTeamDetailBreadcrumb backHref="/admin/teams" editTitle={page.settings.editTitle} initialTeam={initialTeam} />
       <AdminTeamSettingsSection {...page.settings} initialTeam={initialTeam} isOrgAdmin={isOrgAdmin} />

@@ -4,6 +4,7 @@ import type { AdminTeamMember } from '@/features/admin/adminTeamCatalog';
 
 import { Avatar } from '@/components/Avatar';
 import { TextTooltip } from '@/components/TextTooltip';
+import { REGISTRY_UUID_STRING_RE } from '@/lib/registryUuidString';
 import { getInitials } from '@/utils/displayUtils';
 
 export function AdminTeamMemberRowIdentity({
@@ -16,14 +17,15 @@ export function AdminTeamMemberRowIdentity({
   t: (key: string) => string;
 }) {
   const trackerId = member.staff_tracker_user_id?.trim() || '';
+  // Под именем — почта; id профиля трекера показываем, только когда это логин, а не UUID.
+  const secondary = member.staff_email?.trim() || (REGISTRY_UUID_STRING_RE.test(trackerId) ? '' : trackerId);
   const displayName =
     member.staff_display_name?.trim() || trackerId || t('admin.teamMemberRow.unnamed');
 
   return (
-    <div className="flex min-w-0 items-start gap-3">
+    <div className="flex min-w-0 items-center gap-3">
       <Avatar
         avatarUrl={member.staff_avatar_url}
-        className="mt-0.5"
         initials={getInitials(displayName)}
         size="lg"
         title={displayName}
@@ -32,9 +34,7 @@ export function AdminTeamMemberRowIdentity({
         <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">
           {member.staff_display_name?.trim() || displayName}
         </p>
-        {trackerId ? (
-          <p className="truncate font-mono text-xs text-gray-400 dark:text-gray-500">{trackerId}</p>
-        ) : null}
+        {secondary ? <p className="truncate text-xs text-ds-text-muted">{secondary}</p> : null}
         {showPlannerHint ? (
           <TextTooltip content={t('admin.teamMemberRow.noPlannerAccessTitle')}>
             <p className="line-clamp-2 text-[11px] leading-snug text-amber-800 dark:text-amber-200/90">

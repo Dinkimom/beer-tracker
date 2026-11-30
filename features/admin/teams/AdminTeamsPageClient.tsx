@@ -63,7 +63,7 @@ export function AdminTeamsPageClient({ initialTeams, isOrgAdmin, orgId }: AdminT
         actions={
           <>
             {isOrgAdmin ? (
-              <Button className="px-3.5 py-2" type="button" variant="primary" onClick={() => setCreateOpen(true)}>
+              <Button className="h-8" size="sm" type="button" variant="primary" onClick={() => setCreateOpen(true)}>
                 <Icon className="h-4 w-4 shrink-0" name="plus" />
                 {t("admin.newTeamForm.openButton")}
               </Button>

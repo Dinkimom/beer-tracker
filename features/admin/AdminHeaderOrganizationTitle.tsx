@@ -10,7 +10,7 @@ export function AdminHeaderOrganizationTitle({
   if (canAdmin) {
     const title = organizationName?.trim() || '—';
     return (
-      <span className="whitespace-nowrap text-base font-semibold text-gray-900 dark:text-gray-100">
+      <span className="truncate whitespace-nowrap text-base font-semibold text-gray-900 dark:text-gray-100">
         {title}
       </span>
     );

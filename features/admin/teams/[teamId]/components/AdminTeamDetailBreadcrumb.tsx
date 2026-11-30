@@ -18,7 +18,7 @@ export function AdminTeamDetailBreadcrumb({
 }: AdminTeamDetailBreadcrumbProps) {
   const { t } = useI18n();
   return (
-    <div className="space-y-3">
+    <div className="space-y-2 border-b border-gray-200 pb-5 dark:border-gray-700">
       <Link
         className="inline-flex cursor-pointer items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-100"
         href={backHref}

@@ -3,7 +3,7 @@
 import type { AdminTeamRow, AdminTrackerCatalogPayload } from '@/features/admin/adminTeamCatalog';
 
 import { useI18n } from '@/contexts/LanguageContext';
-import { adminListShell, cardBody, cardShell } from '@/features/admin/adminUiTokens';
+import { adminListBox, adminListShell, adminTableHeader, adminTeamsGrid, cardBody } from '@/features/admin/adminUiTokens';
 
 import { AdminTeamListRow } from './AdminTeamListRow';
 import { AdminTeamsListEmptyState } from './AdminTeamsListEmptyState';
@@ -61,7 +61,7 @@ export function AdminTeamsListSection({
   const { t } = useI18n();
 
   return (
-    <section aria-labelledby="admin-teams-heading" className={cardShell}>
+    <section aria-labelledby="admin-teams-heading" className={adminListBox}>
       {teamsList.length === 0 ? (
         <div className={cardBody}>
           <AdminTeamsListEmptyState
@@ -71,6 +71,13 @@ export function AdminTeamsListSection({
           />
         </div>
       ) : (
+        <>
+          <div className={`${adminTableHeader} ${adminTeamsGrid}`} role="presentation">
+            <span>{t('admin.membersPage.tableTeam')}</span>
+            <span>{t('admin.teamSettings.queueTitle')}</span>
+            <span>{t('admin.teamSettings.boardTitle')}</span>
+            <span>{t('admin.teamRow.enabled')}</span>
+          </div>
         <ul className={adminListShell}>
           {teamsList.map((team) => {
             const boardNameFromCatalog = resolveTeamBoardName(boardNameById, team.tracker_board_id);
@@ -97,6 +104,7 @@ export function AdminTeamsListSection({
             );
           })}
         </ul>
+        </>
       )}
     </section>
   );

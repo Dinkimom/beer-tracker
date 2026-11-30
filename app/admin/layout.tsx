@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const exporterEnabled = isExporterEnabled();
 
   return (
-    <div className="h-dvh max-h-dvh overflow-hidden bg-gray-50 dark:bg-background">
+    <div className="h-dvh max-h-dvh overflow-hidden bg-ds-canvas">
       <Suspense fallback={<div className="h-full" />}>
         <AdminOrganizationIdProvider organizationId={activeOrganizationId}>
           <AdminShell

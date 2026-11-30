@@ -70,30 +70,23 @@ function AdminShellLockedNavItem({ ctx }: { ctx: AdminShellNavContext }) {
       >
       <span
         aria-disabled="true"
-        className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg border-l-2 border-transparent py-2.5 pl-2.5 pr-3 text-left text-sm font-medium text-gray-400 opacity-80 dark:text-gray-500"
+        className="flex h-8 cursor-not-allowed items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-gray-400 dark:text-gray-500"
       >
-        <Icon className="h-[18px] w-[18px] shrink-0 text-gray-400 dark:text-gray-500" name={ctx.item.icon} />
-        <span className="flex-1 truncate">{ctx.t(ctx.item.labelKey)}</span>
-        <Icon className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" name="lock" />
+        <Icon className="h-4 w-4 shrink-0" name={ctx.item.icon} />
+        <span className="min-w-0 flex-1 truncate">{ctx.t(ctx.item.labelKey)}</span>
+        <Icon className="h-3.5 w-3.5 shrink-0" name="lock" />
       </span>
       </TextTooltip>
     </li>
   );
 }
 
-export function renderAdminNavListEntry(
-  ctx: AdminShellNavContext,
-  onNavigate: () => void
-): ReactNode {
+export function renderAdminNavListEntry(ctx: AdminShellNavContext): ReactNode {
   if (!isAdminNavItemVisible(ctx)) return null;
   if (isAdminNavTrackerLocked(ctx)) {
     return <AdminShellLockedNavItem key={ctx.item.href} ctx={ctx} />;
   }
   return (
-    <AdminShellNavLinkItem
-      key={ctx.item.href}
-      ctx={ctx}
-      onNavigate={onNavigate}
-    />
+    <AdminShellNavLinkItem key={ctx.item.href} ctx={ctx} />
   );
 }

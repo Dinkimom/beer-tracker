@@ -11,15 +11,8 @@ import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { ModalFormActions } from "@/components/ModalFormActions";
 import { useI18n } from "@/contexts/LanguageContext";
-import {
-  adminListShell,
-  adminTeamRosterTableHeader,
-  cardBody,
-  cardHeader,
-  cardShell,
-  hCard,
-  muted,
-} from "@/features/admin/adminUiTokens";
+import { adminListBox, adminListShell, adminTeamRosterTableHeader, muted } from "@/features/admin/adminUiTokens";
+import { AdminSection } from "@/features/admin/components/AdminSection";
 
 import { AdminTeamMemberRow } from "./AdminTeamMemberRow";
 import { AdminTeamMembersAddForm } from "./AdminTeamMembersAddForm";
@@ -65,34 +58,20 @@ export function AdminTeamMembersSection({
       : t("admin.teamMembers.addFromRegistryHint");
 
   return (
-    <section className={cardShell}>
-      <div
-        className={`${cardHeader} flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6`}
-      >
-        <h2 className={`${hCard} flex items-center gap-2`}>
-          {t("admin.teamMembers.title")}
-          {members.length > 0 ? (
-            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-normal text-gray-500 dark:bg-white/[0.06] dark:text-gray-400">
-              {members.length}
-            </span>
-          ) : null}
-        </h2>
-        <Button
-          className="shrink-0 px-3.5 py-2"
-          type="button"
-          variant="primary"
-          onClick={() => setAddOpen(true)}
-        >
+    <AdminSection
+      actions={
+        <Button className="h-8" size="sm" type="button" variant="primary" onClick={() => setAddOpen(true)}>
           <Icon className="h-4 w-4 shrink-0" name="plus" />
           {t("admin.teamMembers.addOpenButton")}
         </Button>
-      </div>
+      }
+      count={members.length}
+      title={t("admin.teamMembers.title")}
+    >
       {members.length === 0 ? (
-        <div className={cardBody}>
-          <p className={muted}>{t("admin.teamMembers.noMembers")}</p>
-        </div>
+        <p className={muted}>{t("admin.teamMembers.noMembers")}</p>
       ) : (
-        <>
+        <div className={adminListBox}>
           <div className={adminTeamRosterTableHeader} role="presentation">
             <span>{t("admin.teamMembers.tableStaff")}</span>
             <span className="min-w-0 leading-snug">{t("admin.teamMembers.tableTeamRole")}</span>
@@ -110,7 +89,7 @@ export function AdminTeamMembersSection({
               />
             ))}
           </ul>
-        </>
+        </div>
       )}
       <Modal
         busy={addLoading}
@@ -135,6 +114,6 @@ export function AdminTeamMembersSection({
       >
         <AdminTeamMembersAddForm form={addForm} orgId={orgId} teamId={teamId} />
       </Modal>
-    </section>
+    </AdminSection>
   );
 }

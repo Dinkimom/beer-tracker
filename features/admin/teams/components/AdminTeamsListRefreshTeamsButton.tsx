@@ -15,8 +15,9 @@ export function AdminTeamsListRefreshTeamsButton({
   const { t } = useI18n();
   return (
     <Button
-      className="px-3.5 py-2"
+      className="h-8"
       disabled={teamsLoading || !orgId}
+      size="sm"
       type="button"
       variant="outline"
       onClick={() => void loadTeams()}

@@ -1,14 +1,17 @@
 /** Centralised Tailwind class tokens for the admin panel UI.
  *
  * Elevation (same gray scale as the planner):
- *   light: canvas `gray-50` → chrome/cards `white` → fields `white` + `border-gray-200`
- *   dark:  canvas `background` → chrome/cards `gray-800` → fields `gray-700`
+ *   холст `ds-canvas` → одна панель страницы (белая / `ds-surface-header`), как рамка доски в планере →
+ *   блоки внутри панели — рамкой без своей заливки → поля `white` + `border-gray-200` / `gray-700`
  */
 
-export const pageStack = 'space-y-6';
+export const pageStack = 'space-y-5';
 
-export const cardShell =
-  'overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800';
+/** Список в рамке внутри панели страницы: строки на всю ширину колонки. */
+export const adminListBox = 'overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700';
+
+/** Блок внутри панели страницы: только рамка — фон у панели общий, второй «карточки» нет. */
+export const cardShell = 'overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700';
 export const cardHeader =
   'border-b border-gray-200 px-5 py-4 dark:border-gray-700';
 export const cardBody = 'px-5 py-5';
@@ -18,21 +21,25 @@ export const adminListShell = 'divide-y divide-gray-100 dark:divide-gray-700';
 
 /** Строка списка: тот же фон, что у карточки; отступ совпадает с шапкой. */
 export const adminListRow =
-  'px-5 py-3.5 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50';
+  'px-4 py-2 transition-colors hover:bg-gray-50 dark:hover:bg-white/[0.04]';
 
-/** Строка с развёрнутым блоком слева и панелью действий справа (команды) */
-export const adminListRowLayoutGrid =
-  'grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-6';
+/** Таблица команд: команда | очередь | доска | включена и действия. */
+export const adminTeamsGrid =
+  'grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1.4fr)_8rem_minmax(0,1fr)_7.5rem] md:items-center md:gap-x-4';
+
+/** Шапка таблицы внутри рамки списка: подписи колонок над строками. */
+export const adminTableHeader =
+  'hidden border-b border-gray-200 bg-gray-50 px-4 py-2 text-xs font-medium text-gray-500 md:grid dark:border-gray-700 dark:bg-white/[0.03] dark:text-gray-400';
 
 /**
  * Табличная сетка состава команды: сотрудник | роль в команде | удалить.
  */
 export const adminTeamRosterGrid =
-  'grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,16rem)_minmax(3.25rem,3.75rem)] sm:gap-x-5 sm:gap-y-0 sm:items-center';
+  'grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_2rem] sm:gap-x-4 sm:gap-y-0 sm:items-center';
 
 /** Заголовок над списком состава (те же колонки, что у adminTeamRosterGrid). */
 export const adminTeamRosterTableHeader =
-  'hidden border-b border-gray-200 px-5 py-2.5 text-xs font-medium text-gray-500 dark:border-gray-700 dark:text-gray-400 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(12rem,16rem)_minmax(3.25rem,3.75rem)] sm:gap-x-5 sm:items-center';
+  'hidden border-b border-gray-200 bg-gray-50 px-4 py-2 text-xs font-medium text-gray-500 dark:border-gray-700 dark:bg-white/[0.03] dark:text-gray-400 sm:grid sm:grid-cols-[minmax(0,1fr)_12rem_2rem] sm:gap-x-4 sm:items-center';
 
 export const hPage = 'text-xl font-semibold tracking-tight text-gray-900 dark:text-gray-50';
 export const hCard = 'text-sm font-semibold text-gray-900 dark:text-gray-100';
