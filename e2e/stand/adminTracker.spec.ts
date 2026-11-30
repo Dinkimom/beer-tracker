@@ -6,8 +6,8 @@ test.beforeAll(() => restoreStand());
 
 /**
  * TC-157: настройки трекера в админке. Форма интеграции собирается из срезов состояния (платформа, поля,
- * тестирование, статусы) — тест проходит по её вкладкам и переключает режим тестирования, ничего не сохраняя:
- * конфиг стенда нужен следующим сценариям таким, каким его оставил онбординг.
+ * тестирование, статусы) — первый тест проходит по её вкладкам и переключает режим тестирования без сохранения,
+ * TC-174 сохраняет (файл возвращает стенд к снимку, следующим спекам конфиг не мешает).
  */
 test('TC-157: настройки трекера — подключение, вкладки интеграции и режим тестирования', async ({ page }) => {
   const integration = ui.admin.plannerIntegration;
@@ -49,4 +49,24 @@ test('TC-157: настройки трекера — подключение, вк
     await expect(page.getByText(/беклог/i).first()).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: /Organization Id|yandex/i })).toHaveCount(0);
   });
+});
+
+test('TC-174: режим тестирования в интеграции сохраняется', async ({ page }) => {
+  const integration = ui.admin.plannerIntegration;
+  await page.goto('/admin/tracker/integration');
+  const flow = page.getByRole('radiogroup', { name: integration.testingFlowAria });
+  await expect(flow.getByRole('radio', { name: integration.embeddedMode })).toHaveAttribute('aria-checked', 'true');
+  await flow.getByRole('radio', { name: integration.standaloneMode }).click();
+
+  const saved = page.waitForResponse(
+    (r) => /tracker-integration$/.test(new URL(r.url()).pathname) && r.request().method() !== 'GET'
+  );
+  await page.getByRole('button', { name: integration.footer.save }).click();
+  expect((await saved).ok()).toBe(true);
+  await expect(page.getByText(integration.saved)).toBeVisible();
+
+  await page.reload();
+  await expect(
+    page.getByRole('radiogroup', { name: integration.testingFlowAria }).getByRole('radio', { name: integration.standaloneMode })
+  ).toHaveAttribute('aria-checked', 'true');
 });
