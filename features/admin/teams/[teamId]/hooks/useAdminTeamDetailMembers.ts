@@ -17,7 +17,6 @@ import {
   addRegistryTeamMemberFlow,
   addTrackerTeamMemberFlow,
 } from "./useAdminTeamDetailMembersAddHelpers";
-import { inviteOnPremTeamMember } from "./useAdminTeamDetailMembersInviteHelpers";
 
 interface UseAdminTeamDetailMembersParams {
   addRoleSlug: string;
@@ -68,7 +67,6 @@ export function useAdminTeamDetailMembers({
 
   const [addLoading, setAddLoading] = useState(false);
   const [memberBusyId, setMemberBusyId] = useState<string | null>(null);
-  const [inviteBusyStaffId, setInviteBusyStaffId] = useState<string | null>(null);
 
   const addMember = useCallback(async (): Promise<boolean> => {
     setAddLoading(true);
@@ -125,33 +123,6 @@ export function useAdminTeamDetailMembers({
     teamId,
   ]);
 
-  const inviteMember = useCallback(
-    async (
-      staffId: string,
-      email: string,
-      invitedTeamRole: "team_lead" | "team_member",
-      trackerContext?: { display_name: string; tracker_user_id: string } | null,
-    ) => {
-      setInviteBusyStaffId(staffId);
-      try {
-        await inviteOnPremTeamMember({
-          email: email.trim(),
-          invitedTeamRole,
-          orgId,
-          setMembers,
-          t,
-          teamId,
-          trackerContext,
-        });
-      } catch {
-        toast.error(t("admin.common.networkError"));
-      } finally {
-        setInviteBusyStaffId(null);
-      }
-    },
-    [orgId, setMembers, t, teamId],
-  );
-
   const removeMember = useCallback(
     async (staffId: string) => {
       const member = members.find((m) => m.staff_id === staffId);
@@ -201,8 +172,6 @@ export function useAdminTeamDetailMembers({
   return {
     addLoading,
     addMember,
-    inviteBusyStaffId,
-    inviteMember,
     memberBusyId,
     removeMember,
     updateMemberRole,

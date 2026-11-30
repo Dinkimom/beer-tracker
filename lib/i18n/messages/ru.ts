@@ -2406,8 +2406,6 @@ export const ruMessages = {
       genericError: 'Ошибка',
       userAddedToTeam: 'Пользователь добавлен в команду',
       userCreatedAndAddedToTeam: 'Пользователь создан и добавлен в команду',
-      noTrackerIdForDirectAdd: 'Выберите пользователя из {trackerGenitive} (с id), чтобы добавить в команду',
-      inviteSendFailed: 'Не удалось отправить приглашение',
       inviteSent: 'Приглашение отправлено',
       removeMemberConfirm: 'Удалить «{label}» из команды?',
       removeMemberFallback: 'этого участника',

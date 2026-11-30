@@ -2406,8 +2406,6 @@ export const kkMessages = {
       genericError: 'Қате',
       userAddedToTeam: 'Пайдаланушы командаға қосылды',
       userCreatedAndAddedToTeam: 'Пайдаланушы жасалып, командаға қосылды',
-      noTrackerIdForDirectAdd: 'Командаға қосу үшін {tracker} пайдаланушысын (id-мен) таңдаңыз',
-      inviteSendFailed: 'Шақыруды жіберу мүмкін болмады',
       inviteSent: 'Шақыру жіберілді',
       removeMemberConfirm: '«{label}» командадан жойылсын ба?',
       removeMemberFallback: 'бұл қатысушы',

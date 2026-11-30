@@ -2403,8 +2403,6 @@ export const enMessages = {
       genericError: 'Error',
       userAddedToTeam: 'User added to the team',
       userCreatedAndAddedToTeam: 'User created and added to the team',
-      noTrackerIdForDirectAdd: 'Select a user from {tracker} (with id) to add them to the team',
-      inviteSendFailed: 'Could not send invitation',
       inviteSent: 'Invitation sent',
       removeMemberConfirm: 'Remove «{label}» from the team?',
       removeMemberFallback: 'this member',
