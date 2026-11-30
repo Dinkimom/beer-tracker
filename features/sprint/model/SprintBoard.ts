@@ -16,6 +16,7 @@ import { plannerLinkInvolvesComment } from '@/lib/planner/plannerLinkPersistence
 import { resolveSprintTimelineWorkingDaysCount } from '@/utils/dateUtils';
 
 import { SprintNotes } from './sprintNotes';
+import { computePeopleLoad, type PeopleLoad } from './sprintPeopleLoad';
 import { SprintPlan } from './sprintPlan';
 import { taskPositionMapsHaveSameEntries } from './taskPositionMaps';
 
@@ -102,6 +103,7 @@ export class SprintBoard {
       allTasksForDrag: computed,
       displayPositions: computed,
       developers: computed,
+      peopleLoad: computed,
       qaTasksByOriginalId: computed,
       qaTasksMap: computed,
       rowAssigneeById: computed({ equals: sameStringMapEntries }),
@@ -281,6 +283,20 @@ export class SprintBoard {
         this.deps.sprintEndDate
       ),
     });
+  }
+
+  /** Нагрузка людей доски: сколько работы спринта стоит у каждого и какие это карточки. */
+  get peopleLoad(): PeopleLoad {
+    return computePeopleLoad({
+      developers: this.developers,
+      positions: this.visiblePositions,
+      tasksMap: this.tasksMap,
+    });
+  }
+
+  /** Входит ли карточка в нагрузку человека (ключ — id человека или ключ «ничьих» карточек). */
+  isPersonLoadTask(personKey: string, taskId: string): boolean {
+    return this.peopleLoad.byKey.get(personKey)?.taskIds.has(taskId) ?? false;
   }
 
   /** Связи, оба конца которых на доске (задачи и QA-задачи спринта). */

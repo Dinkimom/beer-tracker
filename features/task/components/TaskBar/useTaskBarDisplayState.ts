@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { isSwimlaneCommentTask, isSwimlaneDiagramTask, isSwimlaneWidgetTask } from '@/features/comments/utils/swimlaneCommentTaskBridge';
 import { usePlannerOnboardingChrome } from '@/features/sprint/components/SprintPlanner/onboarding/plannerOnboardingChrome';
+import { useSprintBoard } from '@/features/sprint/model/SprintBoardContext';
 import { useSprintCardPresenceLocked } from '@/features/task/components/TaskCard/SprintCardPresenceContext';
 import { useStickyNoteVerticalResize } from '@/features/task/hooks/useStickyNoteVerticalResize';
 import { useTaskBarResize } from '@/features/task/hooks/useTaskBarResize';
@@ -153,8 +154,11 @@ export function useTaskBarDisplayState({
   const quickAddMenu = bar.quickAdd?.menu;
 
   const { sprintPlannerUi } = useRootStore();
+  const sprintBoard = useSprintBoard();
   const onboardingDemo = usePlannerOnboardingChrome();
   const taskId = task.id;
+  const { loadPersonKey } = sprintPlannerUi.focus;
+  const dimmedByPersonFocus = loadPersonKey != null && !sprintBoard.isPersonLoadTask(loadPersonKey, taskId);
   const presenceLocked = useSprintCardPresenceLocked(taskId);
   const {
     attributes,
@@ -303,6 +307,7 @@ export function useTaskBarDisplayState({
     customStyleOpacity:
       typeof customStyle?.opacity === 'number' ? customStyle.opacity : undefined,
     dimmedByContextMenu: dimmedByContextMenu,
+    dimmedByPersonFocus,
     globalNameFilter: globalNameFilter,
     task: task,
   });

@@ -73,6 +73,13 @@
 - Ожидаемо: длинное название фичи в шапке строки идёт на всю ширину колонки вместе с ключом и видно целиком; исполнитель стоит в подвале карточки слева, рядом со статусом и оценкой, и виден у карточки, правый край которой ушёл за экран; у задачи без исполнителя в трекере там же написано «Нет исполнителя».
 - Автотест: e2e/functional/featureLaneReadability.spec.ts
 
+### TC-177: По фичам — нагрузка людей
+- Контур: демо
+- Код: features/sprint/components/SprintPlanner/feature-lanes/FeatureLanePeopleLoad.tsx, features/sprint/model/sprintPeopleLoad.ts, features/swimlane/utils/personLoadReadout.ts, features/swimlane/hooks/useAssigneeVelocity.tsx
+- Шаги: выбрать режим «По фичам»; нажать на человека в полосе «Занято из велосити» под панелью контролов; нажать на него ещё раз; вернуться в режим «По исполнителям».
+- Ожидаемо: в полосе — все люди доски, у каждого занятые очки из его велосити (разработчик — SP, тестировщик — TP), перегруз отмечен красным и разницей «+N»; по клику карточки остальных людей гаснут, повторный клик возвращает их; в других режимах полосы нет и карточки не погашены.
+- Автотест: e2e/functional/featureLanePeopleLoad.spec.ts
+
 ### TC-013: Канбан — статус без колонки доски
 - Контур: демо
 - Код: features/sprint/components/SprintPlanner/kanban/kanbanGroupTasksHelpers.ts, features/sprint/components/SprintPlanner/kanban/KanbanView.tsx

@@ -13,6 +13,7 @@ import { SearchInput } from '@/components/SearchInput';
 import { useI18n } from '@/contexts/LanguageContext';
 import { BacklogAssigneeFilter } from '@/features/backlog/components/BacklogAssigneeFilter';
 import { collectBacklogFilterPeople } from '@/features/backlog/utils/backlogFilterPeople';
+import { FeatureLanePeopleLoad } from '@/features/sprint/components/SprintPlanner/feature-lanes/FeatureLanePeopleLoad';
 import { useSprintBoard } from '@/features/sprint/model/SprintBoardContext';
 import { taskMatchesNameFilter } from '@/features/task/utils/taskMatchesNameFilter';
 import { useRootStore } from '@/lib/layers';
@@ -134,6 +135,7 @@ export const SprintPlannerControlsBar = observer(function SprintPlannerControlsB
             viewMode={viewMode}
           />
         </div>
+        {viewMode === 'features' ? <FeatureLanePeopleLoad /> : null}
       </div>
     </div>
   );

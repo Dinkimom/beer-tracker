@@ -256,10 +256,13 @@ export function resolveTaskBarEffectiveOpacity(params: {
   customStyleOpacity?: number;
   /** Контекстное меню открыто на другой карточке и просит приглушить остальные. */
   dimmedByContextMenu: boolean;
+  /** В полосе нагрузки выбран другой человек: карточка гаснет, как при поиске без совпадения. */
+  dimmedByPersonFocus?: boolean;
   globalNameFilter?: string;
   task: Task;
 }): number {
-  const matchesFilter = taskMatchesNameFilter(params.task, params.globalNameFilter);
+  const matchesFilter =
+    !params.dimmedByPersonFocus && taskMatchesNameFilter(params.task, params.globalNameFilter);
   const taskOpacity = matchesFilter ? 1 : 0.3;
   const opacityFromParent = params.customStyleOpacity ?? 1;
   const pendingApprovalOpacity = params.task.pendingApproval === true ? 0.65 : 1;

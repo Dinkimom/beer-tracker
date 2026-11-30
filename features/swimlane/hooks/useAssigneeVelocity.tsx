@@ -5,7 +5,7 @@ import type { SprintListItem } from '@/types/tracker';
 import type { ReactNode } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
-import { createContext, useContext, useMemo } from 'react';
+import { createContext, useCallback, useContext, useMemo } from 'react';
 
 import { useDemoPlannerBoardsQueryScope } from '@/features/board/demoPlannerBoardsQueryScope';
 import {
@@ -51,9 +51,9 @@ export function AssigneeVelocityProvider({
     [selectedSprintId, sprints]
   );
   const query = useQuery({
-    queryKey: ['assignee-velocity', 'participating-sprints', sprintIds],
+    queryKey: ['assignee-velocity', 'participating-sprints', isDemoPlanner ? 'demo' : 'live', sprintIds],
     queryFn: () => fetchAssigneeVelocity(sprintIds),
-    enabled: !isDemoPlanner && sprintIds.length > 0,
+    enabled: sprintIds.length > 0,
     staleTime: ASSIGNEE_VELOCITY_STALE_MS,
     refetchOnWindowFocus: false,
   });
@@ -68,6 +68,19 @@ export function AssigneeVelocityProvider({
 
   return (
     <AssigneeVelocityContext.Provider value={value}>{children}</AssigneeVelocityContext.Provider>
+  );
+}
+
+/** Велосити человека по id, а без совпадения — по имени; для списков людей (полоса нагрузки). */
+export function useAssigneeVelocityLookup(): (
+  assigneeId: string,
+  assigneeName: string
+) => AssigneeVelocityPoint | undefined {
+  const { byAssignee, byName } = useContext(AssigneeVelocityContext);
+  return useCallback(
+    (assigneeId, assigneeName) =>
+      byAssignee.get(assigneeId) ?? byName.get(assigneeVelocityNameKey(assigneeName)),
+    [byAssignee, byName]
   );
 }
 

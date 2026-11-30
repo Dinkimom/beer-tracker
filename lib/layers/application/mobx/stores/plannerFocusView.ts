@@ -5,6 +5,12 @@ export class PlannerFocusView {
   /** Глобальный фильтр по имени/ключу в планере. */
   globalNameFilter = '';
 
+  /**
+   * Чьи карточки подсвечены из полосы нагрузки (режим «по фичам»): id человека доски или ключ
+   * «ничьих» карточек; остальные карточки гаснут.
+   */
+  loadPersonKey: string | null = null;
+
   /** Подсветка карточки после перехода из уведомления. */
   notificationFocusTaskId: string | null = null;
 
@@ -18,11 +24,13 @@ export class PlannerFocusView {
     makeObservable(this, {
       clearNotificationFocusTaskId: action.bound,
       globalNameFilter: observable,
+      loadPersonKey: observable,
       notificationFocusTaskId: observable,
       planPatchFocusTaskId: observable,
       planPatchNoteFocusTaskId: observable,
       reset: action.bound,
       setGlobalNameFilter: action.bound,
+      setLoadPersonKey: action.bound,
       setNotificationFocusTaskId: action.bound,
       setPlanPatchFocusTaskId: action.bound,
       setPlanPatchNoteFocusTaskId: action.bound,
@@ -31,6 +39,10 @@ export class PlannerFocusView {
 
   setGlobalNameFilter(value: string): void {
     this.globalNameFilter = value;
+  }
+
+  setLoadPersonKey(key: string | null): void {
+    this.loadPersonKey = key;
   }
 
   setNotificationFocusTaskId(id: string | null): void {
@@ -51,6 +63,7 @@ export class PlannerFocusView {
 
   reset(): void {
     this.globalNameFilter = '';
+    this.loadPersonKey = null;
     this.notificationFocusTaskId = null;
     this.planPatchFocusTaskId = null;
     this.planPatchNoteFocusTaskId = null;
