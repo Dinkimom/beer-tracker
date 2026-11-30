@@ -6,7 +6,7 @@ export function AdminRolesPageHeader() {
   return (
     <AdminPageHeader
       description={t("admin.rolesPage.pageSubtitle")}
-      title={t("admin.rolesPage.pageTitle")}
+      title={t("admin.shell.nav.roles")}
     />
   );
 }

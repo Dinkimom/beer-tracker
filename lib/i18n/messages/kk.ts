@@ -2251,7 +2251,6 @@ export const kkMessages = {
       loadError: 'Ретро үлгісін жүктеу мүмкін болмады',
     },
     plannerTimeline: {
-      title: 'Жоспарлағыш торы',
       slotsTitle: 'Күндегі таймслоттар',
       slotsHint: 'Жұмыс күні 09:00–18:00.',
       slots2: '2 — күн екіге бөлінеді',
@@ -2344,7 +2343,6 @@ export const kkMessages = {
       deleteSuccess: 'Команда жойылды',
     },
     teamsList: {
-      title: 'Командалар мен тақталар',
       subtitleOrgAdmin: 'Кезектер мен тақталар {trackerGenitive} API-інен жүктеледі',
       subtitleTeamLead: 'Сіз тимлид болып табылатын командалар қолжетімді',
       refreshList: 'Тізімді жаңарту',
@@ -2518,7 +2516,6 @@ export const kkMessages = {
       tabsAria: 'Рөлдер каталогының бөлімдері',
       tabSystem: 'Жүйелік',
       tabOrganization: 'Ұйымның',
-      pageTitle: 'Рөлдер каталогы',
       pageSubtitle: 'Рөлдер командалардағы қатысушы түрін анықтайды және көрсету мен жоспарлауға әсер етеді',
       orgPanelTitle: 'Ұйым рөлдері',
     },

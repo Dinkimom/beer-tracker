@@ -78,7 +78,7 @@ export function AdminTeamsPageClient({ initialTeams, isOrgAdmin, orgId }: AdminT
         description={
           isOrgAdmin ? t("admin.teamsList.subtitleOrgAdmin") : t("admin.teamsList.subtitleTeamLead")
         }
-        title={t("admin.teamsList.title")}
+        title={t("admin.shell.nav.teams")}
         titleId="admin-teams-heading"
       />
       <AdminTeamsListSection {...page.list} isOrgAdmin={isOrgAdmin} />

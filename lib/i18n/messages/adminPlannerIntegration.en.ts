@@ -1,6 +1,5 @@
 export const adminPlannerIntegrationEn = {
   pickOrganization: 'Select an organization',
-  title: 'Planner integration',
   intro:
     'How tracker issues map to planner columns, card colors, and estimate fields. Save after changes.',
   subtabAria: 'Integration subsections',

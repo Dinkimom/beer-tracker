@@ -77,6 +77,18 @@ export const tabBtnIdle =
 export const tabBtnActive =
   'bg-white text-gray-900 shadow-sm hover:bg-gray-50 active:bg-gray-100 dark:bg-gray-700 dark:text-white dark:shadow-none dark:hover:bg-gray-600 dark:active:bg-gray-500';
 
+/**
+ * Вкладки второго уровня — внутри вкладки-сегмента (`tabList`): подчёркнутые, чтобы не выглядеть
+ * вторым рядом тех же сегментов.
+ */
+export const subTabList = 'flex flex-wrap gap-5 border-b border-gray-200 dark:border-gray-700';
+export const subTabBtnBase =
+  '-mb-px cursor-pointer border-b-2 px-0.5 pb-2 pt-1 text-sm font-medium transition-colors';
+export const subTabBtnIdle =
+  'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-900 active:text-gray-950 dark:text-gray-400 dark:hover:border-gray-600 dark:hover:text-gray-100 dark:active:text-white';
+export const subTabBtnActive =
+  'border-blue-600 text-gray-900 hover:text-gray-950 active:text-black dark:border-blue-400 dark:text-white';
+
 /** Статусный бейдж-пилюля. Пример: <span className={badgeSuccess}>Токен сохранён</span> */
 export const badgeSuccess =
   'inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-200';

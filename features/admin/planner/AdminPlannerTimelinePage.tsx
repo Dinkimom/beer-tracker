@@ -131,7 +131,7 @@ export function AdminPlannerTimelinePage() {
 
   return (
     <div className={pageStack}>
-      <AdminPageHeader title={t('admin.plannerTimeline.title')} />
+      <AdminPageHeader title={t('admin.shell.nav.planner')} />
       {DialogComponent}
       {!connectOrgId ? <p className={muted}>{t('admin.plannerTimeline.pickOrganization')}</p> : null}
       {isError ? <p className={muted}>{t('admin.plannerTimeline.loadFailed')}</p> : null}

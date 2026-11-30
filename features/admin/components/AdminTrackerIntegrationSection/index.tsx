@@ -8,12 +8,11 @@ import {
   cardBody,
   cardHeader,
   cardShell,
-  hCard,
   muted,
-  tabBtnActive,
-  tabBtnBase,
-  tabBtnIdle,
-  tabList,
+  subTabBtnActive,
+  subTabBtnBase,
+  subTabBtnIdle,
+  subTabList,
 } from "@/features/admin/adminUiTokens";
 
 import { AdminTrackerIntegrationFooter } from "./components/AdminTrackerIntegrationFooter";
@@ -97,16 +96,11 @@ export function AdminTrackerIntegrationSection({
   return (
     <section className={`${cardShell} flex flex-col overflow-hidden`}>
       <div className="min-h-0 flex-1">
-        <div className={cardHeader}>
-          <h2 className={hCard}>{t("admin.plannerIntegration.title")}</h2>
-          <p className={`mt-1 max-w-3xl text-sm leading-relaxed ${muted}`}>
-            {t("admin.plannerIntegration.intro")}
-          </p>
-        </div>
+        <p className={`${cardHeader} max-w-3xl ${muted}`}>{t("admin.plannerIntegration.intro")}</p>
         <div className={`${cardBody} flex-1 space-y-5`}>
         <div
           aria-label={t("admin.plannerIntegration.subtabAria")}
-          className={tabList}
+          className={subTabList}
           role="tablist"
         >
           {integrationTabs.map((tab) => (
@@ -114,7 +108,7 @@ export function AdminTrackerIntegrationSection({
               key={tab.id}
               aria-controls={`ti-subtab-panel-${tab.id}`}
               aria-selected={activeSubtab === tab.id}
-              className={`${tabBtnBase} ${activeSubtab === tab.id ? tabBtnActive : tabBtnIdle}`}
+              className={`${subTabBtnBase} ${activeSubtab === tab.id ? subTabBtnActive : subTabBtnIdle}`}
               id={`ti-subtab-${tab.id}`}
               role="tab"
               type="button"

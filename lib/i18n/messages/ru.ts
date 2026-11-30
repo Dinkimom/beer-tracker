@@ -2251,7 +2251,6 @@ export const ruMessages = {
       loadError: 'Не удалось загрузить шаблон ретро',
     },
     plannerTimeline: {
-      title: 'Сетка планера',
       slotsTitle: 'Таймслоты в дне',
       slotsHint: 'Рабочий день 09:00–18:00.',
       slots2: '2 — день делится пополам',
@@ -2344,7 +2343,6 @@ export const ruMessages = {
       deleteSuccess: 'Команда удалена',
     },
     teamsList: {
-      title: 'Команды и доски',
       subtitleOrgAdmin: 'Очереди и доски подгружаются из API {trackerGenitive}',
       subtitleTeamLead: 'Доступны команды, где вы тимлид',
       refreshList: 'Обновить список',
@@ -2518,7 +2516,6 @@ export const ruMessages = {
       tabsAria: 'Разделы каталога ролей',
       tabSystem: 'Системные',
       tabOrganization: 'Организации',
-      pageTitle: 'Каталог ролей',
       pageSubtitle: 'Роли задают тип участника в командах и влияют на отображение и планирование',
       orgPanelTitle: 'Роли организации',
     },

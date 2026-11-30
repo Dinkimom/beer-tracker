@@ -2248,7 +2248,6 @@ export const enMessages = {
       loadError: 'Could not load the retro template',
     },
     plannerTimeline: {
-      title: 'Planner grid',
       slotsTitle: 'Timeslots in a day',
       slotsHint: 'Working day is 09:00–18:00.',
       slots2: '2 — the day is split in half',
@@ -2341,7 +2340,6 @@ export const enMessages = {
       deleteSuccess: 'Team deleted',
     },
     teamsList: {
-      title: 'Teams and boards',
       subtitleOrgAdmin: 'Queues and boards are loaded from the {tracker} API',
       subtitleTeamLead: 'Teams where you are team lead are available',
       refreshList: 'Refresh list',
@@ -2514,7 +2512,6 @@ export const enMessages = {
       tabsAria: 'Role catalog sections',
       tabSystem: 'System',
       tabOrganization: 'Organization',
-      pageTitle: 'Role catalog',
       pageSubtitle: 'Roles define member type in teams and affect display and planning',
       orgPanelTitle: 'Organization roles',
     },

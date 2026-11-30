@@ -15,7 +15,7 @@ test('TC-157: настройки трекера — подключение, вк
   await expect(page.getByRole('button', { name: ui.admin.trackerSection.saveSettings })).toBeVisible();
 
   await page.getByRole('tab', { name: ui.admin.tracker.tabIntegration }).click();
-  await expect(page.getByRole('heading', { name: integration.title })).toBeVisible();
+  await expect(page.getByRole('tab', { name: integration.subtab.processSetup })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: integration.fieldMappingTitle })).toBeVisible();
 
   await test.step('режим тестирования меняет набор сопоставляемых полей', async () => {
