@@ -28,7 +28,7 @@ import { ruMessages } from '@/lib/i18n/messages/ru';
 export interface Finding {
   /** Подробность для отчёта: что именно не так. */
   detail: string;
-  /** Элемент: роль/тег и доступное имя или текст, номера задач и числа заменены на #. */
+  /** Элемент: роль/тег и доступное имя или текст, номера задач, UUID и числа заменены на #. */
   element: string;
   /** Детектор и правило: `axe:color-contrast`, `clip:horizontal`, `button:no-hover`… */
   rule: string;
@@ -65,6 +65,8 @@ declare global {
 function normalizeName(name: string): string {
   return name
     .replace(/\s+/g, ' ')
+    // Идентификаторы (UUID организации, команды) у каждого сида свои.
+    .replace(/\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/gi, '#')
     .replace(/\b[A-Z][A-Z0-9]{0,9}-\d{1,9}\b/g, '#')
     .replace(/\d[\d.,:/]*/g, '#')
     .trim()
@@ -204,7 +206,9 @@ function controlFindings(el: HTMLElement): Finding[] {
   const tops = points.map(([fx, fy]) =>
     document.elementFromPoint(v.left + (v.right - v.left) * fx, v.top + (v.bottom - v.top) * fy)
   );
-  if (tops.every((top) => top !== null && top !== el && !el.contains(top) && !top.contains(el))) {
+  // Под открытым окном страница закрыта нарочно: «перекрытые» контролы фона — не находка.
+  const behindDialog = document.querySelector('[role="dialog"]') !== null && el.closest('[role="dialog"]') === null;
+  if (!behindDialog && tops.every((top) => top !== null && top !== el && !el.contains(top) && !top.contains(el))) {
     findings.push({ detail: `сверху ${name(tops[0]!)}`, element: name(el), rule: 'covered' });
   }
   return findings;

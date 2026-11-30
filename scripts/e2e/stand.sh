@@ -6,6 +6,7 @@
 #   bash scripts/e2e/stand.sh down            # опустить и стереть данные
 #   bash scripts/e2e/stand.sh run [аргументы playwright]    # up → сид → e2e/stand → down (pnpm e2e:stand)
 #   bash scripts/e2e/stand.sh test [аргументы playwright]   # спеки на поднятом стенде с данными, без повторного сида
+#   bash scripts/e2e/stand.sh audit [аргументы playwright]  # аудит интерфейса админки на поднятом стенде (Docker)
 #   bash scripts/e2e/stand.sh snapshot <имя> | restore <имя>   # снимок данных стенда и возврат к нему
 #
 # Снимки — данные баз планера и otorva (схема не трогается, серверы не перезапускаются): `empty` снимает up,
@@ -119,6 +120,14 @@ restore() {
   curl -s -f -o /dev/null -X POST -H "x-sync-cron-secret: $internal_secret" "http://localhost:$port/api/internal/cache/reset"
 }
 
+# Аудит интерфейса админки (e2e/stand/admin.audit.ts) в Linux-образе Playwright, как аудит демо: обрезка текста
+# зависит от шрифтов. Только читает, поэтому данные возвращаются к снимку один раз — до запуска.
+audit() {
+  restore seeded
+  E2E_PORT="$port" E2E_STAND_PORT="$port" bash scripts/e2e/docker.sh --config=playwright.stand.config.ts \
+    --no-deps --project=stand-audit --project=stand-audit-en "$@"
+}
+
 playwright_stand() {
   E2E_STAND_PORT="$port" E2E_STAND_OTORVA_URL="http://127.0.0.1:$otorva_port/api/v1" \
     pnpm exec playwright test --config=playwright.stand.config.ts "$@"
@@ -138,7 +147,11 @@ case "${1:-}" in
     shift
     up
     status=0
-    playwright_stand "$@" || status=$?
+    playwright_stand --project=stand "$@" || status=$?
+    # Аудит админки — после спек и только на полном прогоне: с аргументами гоняют выбранное.
+    if [[ $# -eq 0 ]]; then
+      audit || status=$?
+    fi
     [[ -n "${STAND_KEEP:-}" ]] || down
     exit "$status"
     ;;
@@ -146,8 +159,12 @@ case "${1:-}" in
     shift
     playwright_stand --no-deps --project=stand "$@"
     ;;
+  audit)
+    shift
+    audit "$@"
+    ;;
   *)
-    echo "usage: $0 up [--seeded] | down | run [playwright args] | test [playwright args] | snapshot <name> | restore <name>" >&2
+    echo "usage: $0 up [--seeded] | down | run [playwright args] | test [playwright args] | audit [playwright args] | snapshot <name> | restore <name>" >&2
     exit 2
     ;;
 esac

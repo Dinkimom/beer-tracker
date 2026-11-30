@@ -5,7 +5,8 @@
 #   bash scripts/e2e/docker.sh --project=visual                       # сверить
 #   bash scripts/e2e/docker.sh --project=visual --update-snapshots    # обновить эталоны
 #
-# Сервер: dev-сервер хоста на порту E2E_PORT (по умолчанию 3000).
+# Сервер: dev-сервер хоста на порту E2E_PORT (по умолчанию 3000). Стенд регресса (`stand.sh audit`) зовёт этот же
+# скрипт со своим портом и конфигом (`--config=playwright.stand.config.ts`).
 #
 # Браузер в контейнере ходит на http://localhost:<порт>, а не на host.docker.internal: внутри контейнера
 # порт пробрасывается на хост. Иначе страница — не secure context (нет crypto.randomUUID) и чужой origin для
@@ -36,6 +37,7 @@ c.pipe(u).pipe(c); c.on('error', () => u.destroy()); u.on('error', () => c.destr
 exec docker run --rm --ipc=host \
   -v "$PWD":/work -w /work \
   -e E2E_PORT="$port" \
+  -e E2E_STAND_PORT="${E2E_STAND_PORT:-}" \
   -e CI="${CI:-}" \
   -e E2E_AUDIT_UPDATE="${E2E_AUDIT_UPDATE:-}" \
   --add-host=host.docker.internal:host-gateway \

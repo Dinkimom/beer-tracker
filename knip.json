@@ -12,7 +12,8 @@
     "scripts/bench/plannerHotPath.bench.ts",
     "playwright.stand.config.ts",
     "e2e/stand/*.spec.ts",
-    "e2e/stand/*.setup.ts"
+    "e2e/stand/*.setup.ts",
+    "e2e/stand/*.audit.ts"
   ],
   "ignoreDependencies": ["playwright"]
 }

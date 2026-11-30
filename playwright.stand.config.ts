@@ -9,7 +9,7 @@ import { defineConfig } from '@playwright/test';
  */
 const port = Number(process.env.E2E_STAND_PORT ?? 3100);
 
-export default defineConfig({
+export default defineConfig<{ language: 'en' | 'ru' }>({
   expect: { timeout: 15_000 },
   forbidOnly: Boolean(process.env.CI),
   fullyParallel: false,
@@ -23,6 +23,14 @@ export default defineConfig({
       // Сессия админа организации; другая роль — `test.use({ storageState: STAND_STATES.lead })`.
       use: { storageState: 'e2e/.results/stand/admin-state.json' },
     },
+    // Аудит интерфейса админки (`admin.audit.ts`): только чтение, в Linux-образе — `stand.sh audit`.
+    ...(['ru', 'en'] as const).map((language) => ({
+      dependencies: ['stand-seed'],
+      fullyParallel: true,
+      name: language === 'ru' ? 'stand-audit' : 'stand-audit-en',
+      testMatch: 'admin.audit.ts',
+      use: { language, storageState: 'e2e/.results/stand/admin-state.json' },
+    })),
   ],
   reporter: [
     [process.env.CI ? 'github' : 'list'],
