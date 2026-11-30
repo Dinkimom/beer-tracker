@@ -9,6 +9,7 @@ import { DeveloperHeaderPoints } from '@/features/swimlane/components/DeveloperH
 import { FeatureLaneRowTitle } from '@/features/swimlane/components/FeatureLaneRowTitle';
 import { useAssigneeVelocityReadout } from '@/features/swimlane/hooks/useAssigneeVelocity';
 import { isFeatureLaneDraftRowId } from '@/features/swimlane/utils/featureSwimlaneRows';
+import { featureLaneTitleMaxLines } from '@/features/swimlane/utils/featureSwimlaneRowTitles';
 import { useFeatureLaneColumnUi } from '@/features/task/components/TaskCard/FeatureLaneCardUiContext';
 import { getInitials } from '@/utils/displayUtils';
 
@@ -19,9 +20,12 @@ import { getInitials } from '@/utils/displayUtils';
 export function SwimlaneDeveloperSummary({
   developer,
   points,
+  rowHeight,
 }: {
   developer: Developer;
   points: SwimlanePointTotals;
+  /** Высота зоны карточек строки: по ней считается, сколько строк названия фичи помещается. */
+  rowHeight: number;
 }) {
   const { isFeatureLane, renameFeatureRow, rowTitleById } = useFeatureLaneColumnUi();
   const velocityReadout = useAssigneeVelocityReadout(
@@ -53,6 +57,7 @@ export function SwimlaneDeveloperSummary({
           <FeatureLaneRowTitle
             issueKey={featureTitle.key}
             issueType={featureTitle.issueType}
+            maxLines={featureLaneTitleMaxLines(rowHeight)}
             title={featureTitle.title}
             onRename={renameDraftRow}
           />

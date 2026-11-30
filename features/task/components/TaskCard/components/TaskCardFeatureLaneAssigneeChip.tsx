@@ -12,8 +12,8 @@ interface TaskCardFeatureLaneAssigneeChipProps {
 }
 
 /**
- * Исполнитель в подвале: аватар слева от «Имя Ф.». Ширину ограничивает правая группа подвала (она берёт
- * свободное место); процент от сжатого по содержимому родителя резал имя до 60% от него самого.
+ * Исполнитель в подвале: аватар слева от «Имя Ф.». К краю его прижимает группа подвала, не сам чип:
+ * в режиме «по фичам» он стоит в левой группе, рядом со статусом.
  */
 export function TaskCardFeatureLaneAssigneeChip({
   assigneeAvatarUrl,
@@ -23,7 +23,7 @@ export function TaskCardFeatureLaneAssigneeChip({
 }: TaskCardFeatureLaneAssigneeChipProps) {
   return (
     <TextTooltip content={assigneeLabel}>
-    <span className="ml-auto flex min-w-0 max-w-full items-center justify-end gap-1 text-[10px] font-medium leading-tight text-gray-700 dark:text-gray-200">
+    <span className="flex min-w-0 max-w-full items-center gap-1 text-[10px] font-medium leading-tight text-gray-700 dark:text-gray-200">
       <Avatar
         avatarUrl={assigneeAvatarUrl}
         className="shrink-0"
@@ -31,7 +31,7 @@ export function TaskCardFeatureLaneAssigneeChip({
         initialsVariant={assigneeAvatarVariant}
         size="2xs"
       />
-      <span className="min-w-0 truncate text-right">{getDisplayShortName(assigneeLabel)}</span>
+      <span className="min-w-0 truncate">{getDisplayShortName(assigneeLabel)}</span>
     </span>
     </TextTooltip>
   );

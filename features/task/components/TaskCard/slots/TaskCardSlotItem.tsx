@@ -234,6 +234,17 @@ function renderAssignee(item: ResolvedTaskCardSlotItem, context: TaskCardSlotIte
   if (!assignee) {
     return null;
   }
+  if (assignee.unassigned) {
+    return (
+      <span
+        className="min-w-0 truncate text-[10px] font-medium leading-tight text-gray-600 dark:text-gray-300"
+        data-task-card-field="assignee"
+        data-task-card-unassigned=""
+      >
+        {assignee.label}
+      </span>
+    );
+  }
   if (item.presentation === 'text') {
     return (
       <span className={`min-w-0 truncate ${META_TEXT}`} data-task-card-field="assignee">

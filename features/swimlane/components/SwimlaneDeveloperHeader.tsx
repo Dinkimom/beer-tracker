@@ -83,7 +83,7 @@ export function SwimlaneDeveloperHeader({
             className="flex w-full items-center"
             style={{ height: layout.totalHeight, paddingLeft: 12, paddingRight: 12 }}
           >
-            <SwimlaneDeveloperSummary developer={developer} points={layout.points} />
+            <SwimlaneDeveloperSummary developer={developer} points={layout.points} rowHeight={layout.totalHeight} />
           </div>
         </>
       )}

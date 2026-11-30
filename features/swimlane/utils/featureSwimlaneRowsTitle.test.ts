@@ -12,6 +12,7 @@ import {
   resolveFeatureLaneRowIssueType,
   resolveFeatureSwimlaneRowTitleParts,
 } from './featureSwimlaneRows';
+import { featureLaneTitleMaxLines } from './featureSwimlaneRowTitles';
 
 function parent(id: string, key = id, display = id): TaskParent {
   return { display, id, key };
@@ -185,5 +186,17 @@ describe('buildFeatureLaneRowTitleById', () => {
       key: 'ST-9',
       title: 'Редизайн',
     });
+  });
+});
+
+describe('featureLaneTitleMaxLines', () => {
+  it('у низкой строки название занимает три строки, как раньше', () => {
+    expect(featureLaneTitleMaxLines(0)).toBe(3);
+    expect(featureLaneTitleMaxLines(90)).toBe(3);
+  });
+
+  it('у высокой строки название занимает столько строк, сколько помещается', () => {
+    expect(featureLaneTitleMaxLines(340)).toBe(16);
+    expect(featureLaneTitleMaxLines(132)).toBe(5);
   });
 });

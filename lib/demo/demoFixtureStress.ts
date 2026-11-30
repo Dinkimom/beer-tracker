@@ -26,6 +26,9 @@ const STRESS_PEOPLE: Array<Pick<Developer, 'name' | 'roleTitle'>> = [
   { name: 'Rumpelstiltskin Q. Featherstonehaugh', roleTitle: 'Engineering Manager' },
 ];
 
+/** Задача стресс-набора без исполнителя; стоит на доске в строке «своего» человека. */
+const UNASSIGNED_STRESS_TASK_INDEX = 2;
+
 function stressPeople(): Developer[] {
   return STRESS_PEOPLE.map((person, index) => ({
     email: `stress-${index}@demo.local`,
@@ -42,10 +45,12 @@ function stressTasks(people: Developer[], template: Task): Task[] {
   return Array.from({ length: 30 }, (_, index) => {
     const person = people[index % people.length];
     const estimated = index % 3 !== 0;
+    // Одна задача на доске — без исполнителя в трекере: пометка «Нет исполнителя» в режиме «по фичам».
+    const assigned = index !== UNASSIGNED_STRESS_TASK_INDEX;
     return {
       ...template,
-      assignee: person.id,
-      assigneeName: person.name,
+      assignee: assigned ? person.id : undefined,
+      assigneeName: assigned ? person.name : undefined,
       id: `DEMO-${300 + index}`,
       name: `Stress task ${index + 1}: reconcile settlement reports between the payment provider and the ledger${LONG_TASK_TAIL}`,
       originalStatus: 'open',
@@ -93,7 +98,7 @@ export function applyDemoStressVariant(state: DemoFixtureState): DemoFixtureStat
   // Половина новых людей — с карточкой на доске: длинное имя в строке свимлейна и в заголовке карточки.
   state.positions.push(
     ...extra.slice(0, people.length / 2).map((task, index) => ({
-      assignee_id: task.assignee!,
+      assignee_id: people[index].id,
       duration: 3 + (index % 4) * 3,
       start_day: index % 3,
       start_part: 0,

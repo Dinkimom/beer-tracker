@@ -11,9 +11,10 @@ interface OverflowTooltipProps {
 }
 
 /**
- * Тултип для обрезанной строки. Пока текст влезает, подсказки нет.
+ * Обрезан ли элемент: callback ref на сам обрезанный блок и флаг. Нужен отдельно от `OverflowTooltip`,
+ * когда подсказка висит не на всём блоке, а на его части (в блоке есть свои подсказки).
  */
-export function OverflowTooltip({ children, content }: OverflowTooltipProps) {
+export function useIsOverflowing(): [(node: HTMLElement | null) => void, boolean] {
   const observerRef = useRef<ResizeObserver | null>(null);
   const [overflow, setOverflow] = useState(false);
 
@@ -37,10 +38,18 @@ export function OverflowTooltip({ children, content }: OverflowTooltipProps) {
     observerRef.current = observer;
   }, []);
 
+  return [setNode, overflow];
+}
+
+/**
+ * Тултип для обрезанной строки. Пока текст влезает, подсказки нет.
+ */
+export function OverflowTooltip({ children, content }: OverflowTooltipProps) {
+  const [setNode, overflow] = useIsOverflowing();
+
   return (
     <TextTooltip content={content} disabled={!overflow}>
       {/* callback ref measures the truncated node; it is not read during render */}
-      {/* eslint-disable-next-line react-hooks/refs -- cloneElement attaches the measure callback */}
       {cloneElement(children, { ref: setNode })}
     </TextTooltip>
   );

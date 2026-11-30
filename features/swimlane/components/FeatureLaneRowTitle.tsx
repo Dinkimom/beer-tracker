@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { Input } from '@/components/Input';
 import { IssueTypeIcon } from '@/components/IssueTypeIcon';
-import { OverflowTooltip } from '@/components/OverflowTooltip';
+import { OverflowTooltip, useIsOverflowing } from '@/components/OverflowTooltip';
 import { TextTooltip } from '@/components/TextTooltip';
 import { useIssueTrackerIssueWebUrl } from '@/contexts/IssueTrackerProviderKindContext';
 import { useI18n } from '@/contexts/LanguageContext';
@@ -12,17 +12,20 @@ import { useI18n } from '@/contexts/LanguageContext';
 interface FeatureLaneRowTitleProps {
   issueKey: string | null;
   issueType?: string | null;
+  /** Сколько строк занимает название в шапке строки (по её высоте); по умолчанию три. */
+  maxLines?: number;
   title: string;
   variant?: 'header' | 'list';
   onRename?: (name: string) => void;
 }
 
 const FEATURE_LANE_TITLE_ROW_CLASS = 'flex min-w-0 w-full items-center gap-1.5';
-/** В шапке строки места по высоте много: название до трёх строк, а не обрезано в одну. */
+/**
+ * Шапка строки: иконка, ключ и название идут одним текстом на всю ширину колонки — название
+ * продолжается под ключом, а не жмётся в столбик справа от него. Число строк — по высоте строки.
+ */
 const HEADER_MULTILINE_TITLE_CLASS =
-  'min-w-0 flex-1 line-clamp-3 [overflow-wrap:anywhere] text-sm font-bold leading-tight text-gray-900 dark:text-gray-100';
-/** Многострочное название в шапке: иконка и ключ — у первой строки. */
-const FEATURE_LANE_HEADER_ROW_CLASS = 'flex min-w-0 w-full items-start gap-1.5';
+  'block min-w-0 w-full line-clamp-3 [overflow-wrap:anywhere] text-sm font-bold leading-tight text-gray-900 dark:text-gray-100';
 /** Одна высота названия и инпута — иначе счётчик SP/TP прыгает при клике. */
 const FEATURE_LANE_RENAME_ROW_CLASS = `${FEATURE_LANE_TITLE_ROW_CLASS} min-h-7`;
 const FEATURE_LANE_RENAME_TITLE_CLASS =
@@ -30,7 +33,12 @@ const FEATURE_LANE_RENAME_TITLE_CLASS =
 const FEATURE_LANE_RENAME_INPUT_CLASS =
   '!h-7 !min-h-7 !min-w-0 flex-1 !px-1.5';
 
-function resolveFeatureLaneRowTitleClasses(variant: 'header' | 'list'): {
+function resolveFeatureLaneRowTitleClasses(
+  variant: 'header' | 'list',
+  /** Иконка и ключ стоят в тексте названия: отступ у них свой, а не `gap` строки. */
+  inline: boolean
+): {
+  iconClassName: string;
   keyClassName: string;
   /** Ключ без ссылки — у трекера нет веб-интерфейса (встроенный). */
   plainKeyClassName: string;
@@ -38,24 +46,21 @@ function resolveFeatureLaneRowTitleClasses(variant: 'header' | 'list'): {
 } {
   if (variant === 'list') {
     return {
+      iconClassName: 'self-center',
       keyClassName:
         'shrink-0 cursor-pointer text-sm font-medium text-blue-600 hover:underline dark:text-blue-400',
       plainKeyClassName: 'shrink-0 text-sm font-medium text-gray-500 dark:text-gray-400',
       titleClassName: 'min-w-0 flex-1 truncate text-sm text-gray-700 dark:text-gray-300',
     };
   }
+  const gap = inline ? ' mr-1.5' : '';
   return {
-    keyClassName:
-      'shrink-0 cursor-pointer text-sm font-bold leading-tight text-blue-600 hover:underline dark:text-blue-400',
-    plainKeyClassName: 'shrink-0 text-sm font-bold leading-tight text-gray-500 dark:text-gray-400',
+    iconClassName: inline ? 'mr-1.5 align-text-bottom' : 'self-center',
+    keyClassName: `shrink-0 cursor-pointer text-sm font-bold leading-tight text-blue-600 hover:underline dark:text-blue-400${gap}`,
+    plainKeyClassName: `shrink-0 text-sm font-bold leading-tight text-gray-500 dark:text-gray-400${gap}`,
     titleClassName:
       'min-w-0 flex-1 truncate text-sm font-bold leading-tight text-gray-900 dark:text-gray-100',
   };
-}
-
-function resolveFeatureLaneRowClass(renamable: boolean, multiline: boolean): string {
-  if (renamable) return FEATURE_LANE_RENAME_ROW_CLASS;
-  return multiline ? FEATURE_LANE_HEADER_ROW_CLASS : FEATURE_LANE_TITLE_ROW_CLASS;
 }
 
 const FEATURE_LANE_ROW_TYPE_I18N: Record<string, string> = {
@@ -78,20 +83,23 @@ function featureLaneRowTypeTitle(
 export function FeatureLaneRowTitle({
   issueKey,
   issueType,
+  maxLines = 3,
   onRename,
   title,
   variant = 'header',
 }: FeatureLaneRowTitleProps) {
   const { t } = useI18n();
   const issueUrl = useIssueTrackerIssueWebUrl(issueKey ?? '');
-  const { keyClassName, plainKeyClassName, titleClassName } = resolveFeatureLaneRowTitleClasses(variant);
   const [draft, setDraft] = useState(title);
   const [editing, setEditing] = useState(false);
   const typeTitle = featureLaneRowTypeTitle(issueType, t);
   const multiline = variant === 'header' && !onRename;
+  const { iconClassName, keyClassName, plainKeyClassName, titleClassName } =
+    resolveFeatureLaneRowTitleClasses(variant, multiline);
+  const [titleBoxRef, titleClipped] = useIsOverflowing();
   const typeIcon = issueType ? (
     <TextTooltip content={typeTitle}>
-      <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center leading-none ${multiline ? 'self-start' : 'self-center'}`}>
+      <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center leading-none ${iconClassName}`}>
         <IssueTypeIcon className="h-4 w-4" type={issueType} />
       </span>
     </TextTooltip>
@@ -125,7 +133,7 @@ export function FeatureLaneRowTitle({
     </TextTooltip>
   ) : (
     <OverflowTooltip content={title}>
-      <span className={multiline ? HEADER_MULTILINE_TITLE_CLASS : titleClassName}>{title}</span>
+      <span className={titleClassName}>{title}</span>
     </OverflowTooltip>
   );
 
@@ -160,13 +168,8 @@ export function FeatureLaneRowTitle({
     );
   }
 
-  if (!typeIcon && !issueKey) {
-    return titleNode;
-  }
-
-  return (
-    <span className={resolveFeatureLaneRowClass(onRename != null, multiline)}>
-      {typeIcon}
+  const keyNode = (
+    <>
       {issueKey && !issueUrl ? <span className={plainKeyClassName}>{issueKey}</span> : null}
       {issueKey && issueUrl ? (
         <TextTooltip content={t('sprintPlanner.occupancy.openInTracker', { key: issueKey })}>
@@ -183,6 +186,34 @@ export function FeatureLaneRowTitle({
         </a>
         </TextTooltip>
       ) : null}
+    </>
+  );
+
+  if (multiline) {
+    return (
+      <span
+        ref={titleBoxRef}
+        className={HEADER_MULTILINE_TITLE_CLASS}
+        style={{ WebkitLineClamp: maxLines }}
+      >
+        {typeIcon}
+        {keyNode}
+        {/* Подсказка — на названии, а не на всём блоке: у иконки и ключа свои. */}
+        <TextTooltip content={title} disabled={!titleClipped}>
+          <span>{title}</span>
+        </TextTooltip>
+      </span>
+    );
+  }
+
+  if (!typeIcon && !issueKey) {
+    return titleNode;
+  }
+
+  return (
+    <span className={onRename ? FEATURE_LANE_RENAME_ROW_CLASS : FEATURE_LANE_TITLE_ROW_CLASS}>
+      {typeIcon}
+      {keyNode}
       {titleNode}
     </span>
   );

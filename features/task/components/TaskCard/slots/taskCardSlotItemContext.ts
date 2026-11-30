@@ -6,6 +6,8 @@ export interface TaskCardSlotAssignee {
   initials: string;
   initialsVariant: AvatarInitialsVariant;
   label: string;
+  /** Исполнителя нет: вместо аватара и имени — приглушённая пометка (режим «по фичам»). */
+  unassigned?: boolean;
 }
 
 export interface TaskCardKeyLinkProps {

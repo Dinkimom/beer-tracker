@@ -108,6 +108,11 @@ export function isFeatureLaneSyntheticRowId(rowId: string | undefined): boolean 
   );
 }
 
+/** Задача трекера, а не заметка, фото, схема или локальный черновик. */
+export function isTaskCardTrackerTask(task: Pick<Task, 'isLocalTask' | 'localDraftKind'>): boolean {
+  return task.isLocalTask !== true && !task.localDraftKind;
+}
+
 export function shouldShowTaskCardSwimlaneAssigneeAvatar(input: {
   hasAssignee: boolean;
   showAssigneeAvatar: boolean;

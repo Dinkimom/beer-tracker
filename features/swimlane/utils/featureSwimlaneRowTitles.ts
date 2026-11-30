@@ -88,3 +88,17 @@ export function buildFeatureLaneRowTitleById(
   }
   return next;
 }
+
+/** Высота строки названия в шапке строки фичи: `text-sm` с `leading-tight`. */
+const FEATURE_LANE_TITLE_LINE_PX = 17.5;
+/** Что в шапке занято не названием: строка SP/TP с отступом и поля сверху и снизу. */
+const FEATURE_LANE_HEADER_RESERVED_PX = 44;
+
+/**
+ * Сколько строк названия помещается в шапке строки фичи высотой `rowHeightPx`. Не меньше трёх:
+ * у низкой строки название и раньше занимало три строки.
+ */
+export function featureLaneTitleMaxLines(rowHeightPx: number): number {
+  const fits = Math.floor((rowHeightPx - FEATURE_LANE_HEADER_RESERVED_PX) / FEATURE_LANE_TITLE_LINE_PX);
+  return Math.max(3, fits);
+}

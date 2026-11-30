@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   isFeatureLaneSyntheticRowId,
+  isTaskCardTrackerTask,
   resolveTaskCardSwimlaneAssigneeAvatarPlacement,
   shouldShowTaskCardParentRow,
   shouldShowTaskCardSwimlaneAssigneeAvatar,
@@ -196,5 +197,14 @@ describe('resolveTaskCardSwimlaneAssigneeAvatarPlacement', () => {
         variant: 'swimlane',
       })
     ).toBe('none');
+  });
+});
+
+describe('isTaskCardTrackerTask', () => {
+  it('задача трекера — да; заметка, схема и локальный черновик — нет', () => {
+    expect(isTaskCardTrackerTask({})).toBe(true);
+    expect(isTaskCardTrackerTask({ localDraftKind: 'comment' })).toBe(false);
+    expect(isTaskCardTrackerTask({ localDraftKind: 'diagram' })).toBe(false);
+    expect(isTaskCardTrackerTask({ isLocalTask: true })).toBe(false);
   });
 });

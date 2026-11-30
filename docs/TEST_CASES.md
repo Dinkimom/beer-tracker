@@ -66,6 +66,13 @@
 - Ожидаемо: по исполнителям — строки людей; канбан — колонки статусов и нет кнопок отмены/повтора плана; по фичам — строки фич.
 - Автотест: e2e/functional/boardModes.spec.ts
 
+### TC-176: По фичам — название фичи и исполнитель карточки
+- Контур: демо
+- Код: features/swimlane/components/FeatureLaneRowTitle.tsx, features/swimlane/components/SwimlaneDeveloperSummary.tsx, features/task/components/TaskCard/slots/, features/task/components/TaskCard/components/TaskCardBody.tsx
+- Шаги: открыть демо на стресс-данных (`?fixture=stress`), выбрать режим «По фичам».
+- Ожидаемо: длинное название фичи в шапке строки идёт на всю ширину колонки вместе с ключом и видно целиком; исполнитель стоит в подвале карточки слева, рядом со статусом и оценкой, и виден у карточки, правый край которой ушёл за экран; у задачи без исполнителя в трекере там же написано «Нет исполнителя».
+- Автотест: e2e/functional/featureLaneReadability.spec.ts
+
 ### TC-013: Канбан — статус без колонки доски
 - Контур: демо
 - Код: features/sprint/components/SprintPlanner/kanban/kanbanGroupTasksHelpers.ts, features/sprint/components/SprintPlanner/kanban/KanbanView.tsx

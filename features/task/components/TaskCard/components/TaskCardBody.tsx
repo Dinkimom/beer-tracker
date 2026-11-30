@@ -26,6 +26,7 @@ import {
 } from './taskCardBodyContextHelpers';
 import { resolveSwimlaneStoryPointsForDisplay } from './taskCardBodyHelpers';
 import {
+  isTaskCardTrackerTask,
   resolveTaskCardBodyStackClass,
   resolveTaskCardContentDisplayDuration,
   shouldShowTaskCardSwimlaneAssigneeAvatar,
@@ -47,6 +48,30 @@ interface TaskCardBodyProps {
   phaseCardColorScheme?: PlanningPhaseCardColorScheme;
   task: Task;
   variant?: TaskCardVariant;
+}
+
+/**
+ * Исполнитель для слота карточки. В режиме «по фичам» (`markUnassigned`) задача трекера без исполнителя
+ * так и подписана: по ней тоже планируют нагрузку.
+ */
+function resolveSlotAssignee(
+  bodyContext: ReturnType<typeof resolveTaskCardBodyContext>,
+  task: Task,
+  markUnassigned: boolean,
+  unassignedLabel: string
+): TaskCardSlotItemContext['assignee'] {
+  const canMarkUnassigned = markUnassigned && isTaskCardTrackerTask(task);
+  const label = bodyContext.assigneeDisplayName ?? (canMarkUnassigned ? unassignedLabel : undefined);
+  if (!label) {
+    return undefined;
+  }
+  return {
+    avatarUrl: bodyContext.assigneeDeveloper?.avatarUrl,
+    initials: bodyContext.assigneeInitials,
+    initialsVariant: bodyContext.assigneeAvatarVariant,
+    label,
+    unassigned: !bodyContext.assigneeDisplayName,
+  };
 }
 
 export function TaskCardBody({
@@ -89,14 +114,21 @@ export function TaskCardBody({
     showEstimatesSetting: true,
     taskId: task.id,
   }).showPrimaryEstimate;
+  const slotAssignee = resolveSlotAssignee(
+    bodyContext,
+    task,
+    showFeatureLaneAssigneeAvatar,
+    t('task.card.noAssignee')
+  );
   const hasAssignee = shouldShowTaskCardSwimlaneAssigneeAvatar({
-    hasAssignee: Boolean(bodyContext.assigneeDisplayName),
+    hasAssignee: Boolean(slotAssignee),
     showAssigneeAvatar: showFeatureLaneAssigneeAvatar,
     task,
     variant,
   });
   const slots = variant === 'swimlane' || kanbanSlots
     ? resolveSwimlaneTaskCardSlots({
+        assigneeNextToStatus: showFeatureLaneAssigneeAvatar,
         board,
         // Ширина карточки канбана не зависит от оценки — правила коротких карточек к ней не применяются.
         displayDuration: kanbanSlots ? undefined : displayDuration,
@@ -115,14 +147,7 @@ export function TaskCardBody({
         'compact'
       );
   const slotContext: TaskCardSlotItemContext = {
-    assignee: bodyContext.assigneeDisplayName
-      ? {
-          avatarUrl: bodyContext.assigneeDeveloper?.avatarUrl,
-          initials: bodyContext.assigneeInitials,
-          initialsVariant: bodyContext.assigneeAvatarVariant,
-          label: bodyContext.assigneeDisplayName,
-        }
-      : undefined,
+    assignee: slotAssignee,
     developers,
     estimateLabel,
     isDragging,
