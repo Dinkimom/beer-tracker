@@ -1,0 +1,18 @@
+{
+  "axe:color-contrast · code \"done\"": 1,
+  "axe:color-contrast · code \"inProgress\"": 5,
+  "axe:color-contrast · code \"new\"": 2,
+  "axe:color-contrast · span \"(#)\"": 3,
+  "button:no-hover · button \"Beer Tracker — click to play animation\"": 1,
+  "i18n:untranslated · div \"беклог\"": 1,
+  "i18n:untranslated · div \"блок\"": 1,
+  "i18n:untranslated · div \"в работе\"": 1,
+  "i18n:untranslated · div \"готово к работе\"": 1,
+  "i18n:untranslated · div \"готово к релизу\"": 1,
+  "i18n:untranslated · div \"готово к тестированию\"": 1,
+  "i18n:untranslated · div \"закрыта\"": 1,
+  "i18n:untranslated · div \"ревью\"": 1,
+  "i18n:untranslated · p \"Ада Лавлейс\"": 1,
+  "i18n:untranslated · span \"АЛ\"": 1,
+  "i18n:untranslated · span \"Стенд регресса\"": 1
+}

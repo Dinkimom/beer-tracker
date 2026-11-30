@@ -2,7 +2,7 @@ export const adminPlannerIntegrationEn = {
   pickOrganization: 'Select an organization',
   title: 'Planner integration',
   intro:
-    'How Tracker issues map to planner columns, card colors, and estimate fields. Save after changes.',
+    'How tracker issues map to planner columns, card colors, and estimate fields. Save after changes.',
   subtabAria: 'Integration subsections',
   subtab: {
     processSetup: 'Process setup',
@@ -66,7 +66,7 @@ export const adminPlannerIntegrationEn = {
   },
   statusMapping: {
     title: 'Status mapping',
-    subtitle: 'Map each Yandex Tracker status to a planner card color.',
+    subtitle: 'Map each tracker status to a planner card color.',
     loading: 'Loading statuses…',
     empty: 'Statuses are not available yet',
     hintConnection:

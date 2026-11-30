@@ -76,10 +76,10 @@ export function TrackerStatusMappingPanel({
         </p>
         <div className="mt-3 space-y-3">
           {!isEmpty ? (
-            <div className="px-0.5">
+            <div className="max-w-xs">
               <SearchInput
                 placeholder={t('admin.plannerIntegration.searchField')}
-                size="md"
+                size="sm"
                 value={statusSearch}
                 onChange={setStatusSearch}
               />

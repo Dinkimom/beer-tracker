@@ -15,7 +15,7 @@ import { readStandSeed } from './stand';
 
 /**
  * Аудит админки на стенде: детекторы демо-аудита (`e2e/audit/detectors.ts` — axe, обрезка, перекрытия,
- * правила кнопок, непереведённые строки) по каждой странице и окну админки, в обеих темах, на русском
+ * правила кнопок, непереведённые строки) по каждой странице, вкладке и окну админки, в обеих темах, на русском
  * (`stand-audit`) и английском (`stand-audit-en`). Известные проблемы — e2e/stand/known/<язык>/<экран>-<тема>.json.
  * Кадр каждого экрана — в e2e/.results/stand/admin/<язык>/ для разбора глазами.
  * Запуск — `bash scripts/e2e/stand.sh audit` на стенде с данными (Linux-образ: обрезка зависит от шрифтов).
@@ -64,6 +64,23 @@ const SCREENS: Screen[] = [
     },
   },
   { name: 'members', path: () => '/admin/members' },
+  {
+    name: 'members-add',
+    path: () => '/admin/members',
+    prepare: async (page, ui) => {
+      await page.getByRole('button', { name: ui.admin.membersPage.inviteOpenButton }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    },
+  },
+  {
+    name: 'members-edit',
+    path: () => '/admin/members',
+    prepare: async (page, ui) => {
+      const edit = ui.admin.membersPage.editAria.replace('{name}', '');
+      await page.getByRole('button', { name: new RegExp(`^${edit}`) }).nth(1).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    },
+  },
   { name: 'tracker', path: () => '/admin/tracker' },
   {
     name: 'tracker-integration',
@@ -74,7 +91,31 @@ const SCREENS: Screen[] = [
       await expect(page.getByText('qaEngineer', { exact: true })).toHaveCount(0);
     },
   },
+  {
+    name: 'tracker-statuses',
+    path: () => '/admin/tracker/integration',
+    prepare: async (page, ui) => {
+      await page.getByRole('tab', { name: ui.admin.plannerIntegration.subtab.statusesMapping }).click();
+      await expect(page.getByText(/беклог/i).first()).toBeVisible();
+    },
+  },
   { name: 'roles', path: () => '/admin/roles' },
+  {
+    name: 'roles-system',
+    path: () => '/admin/roles',
+    prepare: async (page, ui) => {
+      await page.getByRole('tab', { name: new RegExp(`^${ui.admin.rolesPage.tabSystem}`) }).click();
+      await expect(page.getByRole('table')).toBeVisible();
+    },
+  },
+  {
+    name: 'roles-new',
+    path: () => '/admin/roles',
+    prepare: async (page, ui) => {
+      await page.getByRole('button', { name: ui.admin.rolesPage.createOpenButton }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    },
+  },
   { name: 'planner', path: () => '/admin/planner' },
   { name: 'retro', path: () => '/admin/retro' },
   { name: 'sync', path: () => '/admin/sync' },
@@ -105,7 +146,9 @@ for (const theme of THEMES) {
       await screen.prepare?.(page, MESSAGES[language]);
       await page.waitForLoadState('networkidle');
       await page.mouse.move(0, 0);
-
+      // Окно появляется с анимацией, вкладка под ушедшим курсором меняет фон: кадр и детекторы — после переходов,
+      // иначе окно полупрозрачное, а выбранная вкладка без подсветки.
+      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
       const shot = path.join(SHOTS_DIR, language, `${screen.name}-${theme}.png`);
       fs.mkdirSync(path.dirname(shot), { recursive: true });
       await page.screenshot({ fullPage: true, path: shot });
