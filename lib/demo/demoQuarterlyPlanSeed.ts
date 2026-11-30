@@ -118,6 +118,8 @@ interface SeedDirection {
   /** Проработка фичи в строке самого направления (QG2). */
   discovery?: SeedAssignment[];
   epics: SeedEpic[];
+  /** Эпик трекера направления: по нему строка фичи доски спринта находит срок по плану. */
+  issueKey?: string;
   teamId: string;
   title: string;
 }
@@ -125,6 +127,8 @@ interface SeedDirection {
 /** Недели — индексы Q4 2026: 0 = 28.09, 2 = 12.10 («сегодня» демо), 13 = 28.12. */
 const SEED_DIRECTIONS: SeedDirection[] = [
   {
+    // Родитель задач демо-спринта: в режиме «по фичам» это строка фичи.
+    issueKey: 'DEMO-10',
     teamId: DEMO_TEAM_ID,
     title: 'Checkout redesign',
     epics: [
@@ -303,7 +307,12 @@ function buildSeedContent(): QuarterlyPlanContent {
   };
   SEED_DIRECTIONS.forEach((direction, directionIndex) => {
     const directionId = `demo-direction-${directionIndex + 1}`;
-    content.directions.push({ id: directionId, teamId: direction.teamId, title: direction.title });
+    content.directions.push({
+      id: directionId,
+      ...(direction.issueKey ? { issueKey: direction.issueKey } : {}),
+      teamId: direction.teamId,
+      title: direction.title,
+    });
     (direction.discovery ?? []).forEach(([memberId, startWeek, weeks], index) => {
       content.assignments.push({ directionId, id: `${directionId}-d${index + 1}`, memberId, phase: 'discovery', startWeek, weeks });
     });
@@ -466,6 +475,7 @@ function demoTrackerEpic(epic: { status?: DemoTrackerStatus; title: string }): Q
 
 /** Эпики «в трекере» для поиска при привязке; часть из них ещё не стоит в плане. */
 export const DEMO_TRACKER_EPICS: Array<{ issueKey: string; status?: DemoTrackerStatus; title: string }> = [
+  { issueKey: 'DEMO-10', status: 'inprogress', title: 'Checkout redesign' },
   { issueKey: 'DEMO-101', status: 'inprogress', title: 'Payment step API' },
   { issueKey: 'DEMO-102', status: 'inprogress', title: 'Payment step UI' },
   { issueKey: 'DEMO-103', status: 'closed', title: 'Cart summary & promo field' },

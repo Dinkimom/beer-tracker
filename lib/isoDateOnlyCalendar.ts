@@ -40,3 +40,12 @@ export function formatIsoDateRuNumericUtc(iso: string): string {
   if (!p) return iso;
   return `${pad2(p.d)}.${pad2(p.m)}.${p.y}`;
 }
+
+/** Дата `YYYY-MM-DD` как «день.месяц» в формате локали (`13.11`, `11/13`); не дата — строка как есть. */
+export function formatIsoDayMonth(iso: string, locale: string): string {
+  const parsed = parseIsoDateOnly(iso);
+  if (!parsed) return iso;
+  return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit' }).format(
+    new Date(parsed.y, parsed.m - 1, parsed.d, 12)
+  );
+}

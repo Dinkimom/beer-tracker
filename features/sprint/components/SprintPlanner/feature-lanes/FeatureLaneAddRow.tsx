@@ -4,6 +4,7 @@ import { ZIndex } from '@/constants';
 import { useFeatureLaneColumnUi } from '@/features/task/components/TaskCard/FeatureLaneCardUiContext';
 
 import { FeatureLaneAddMenu } from './FeatureLaneAddMenu';
+import { FeatureLanePlanSuggestions } from './FeatureLanePlanSuggestions';
 
 interface FeatureLaneAddRowProps {
   participantsColumnWidth: number;
@@ -28,7 +29,9 @@ export function FeatureLaneAddRow({ participantsColumnWidth }: FeatureLaneAddRow
       >
         <FeatureLaneAddMenu />
       </div>
-      <div className="min-w-0 flex-1 bg-white dark:bg-gray-800" />
+      <div className="flex min-w-0 flex-1 items-center bg-white dark:bg-gray-800">
+        <FeatureLanePlanSuggestions />
+      </div>
     </div>
   );
 }

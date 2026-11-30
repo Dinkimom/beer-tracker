@@ -80,6 +80,13 @@
 - Ожидаемо: в полосе — все люди доски, у каждого занятые очки из его велосити (разработчик — SP, тестировщик — TP), перегруз отмечен красным и разницей «+N»; по клику карточки остальных людей гаснут, повторный клик возвращает их; в других режимах полосы нет и карточки не погашены.
 - Автотест: e2e/functional/featureLanePeopleLoad.spec.ts
 
+### TC-178: По фичам — срок по роадмэпу и строки, которых ждёт план
+- Контур: демо
+- Код: lib/quarterlyPlans/quarterlyPlanSprintFeatures.ts, features/swimlane/components/FeatureLanePlanTerm.tsx, features/swimlane/hooks/useFeatureLaneRoadmap.ts, features/sprint/components/SprintPlanner/feature-lanes/FeatureLanePlanSuggestions.tsx, features/sprint/components/SprintPlanner/feature-lanes/FeatureLaneAddRow.tsx
+- Шаги: выбрать режим «По фичам»; посмотреть шапку строки фичи, привязанной к строке роадмэпа; в строке «Добавить фичу» нажать на предложенную строку роадмэпа.
+- Ожидаемо: в шапке строки — «По плану до ДД.ММ» по последней полосе строки роадмэпа (план ждёт её в этом спринте или срок прошёл — это сказано рядом); рядом с «Добавить фичу» — эпики роадмэпа команды, чьи полосы задевают спринт, а на доске их нет; клик ставит строку фичи (непривязанную — черновой), и предложение пропадает.
+- Автотест: e2e/functional/featureLaneRoadmap.spec.ts
+
 ### TC-013: Канбан — статус без колонки доски
 - Контур: демо
 - Код: features/sprint/components/SprintPlanner/kanban/kanbanGroupTasksHelpers.ts, features/sprint/components/SprintPlanner/kanban/KanbanView.tsx

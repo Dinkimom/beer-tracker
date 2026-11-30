@@ -3,15 +3,23 @@
 import type { SwimlanePointTotals } from '@/features/swimlane/hooks/useSwimlaneLayoutHelpers';
 import type { Developer } from '@/types';
 
+import { useMemo } from 'react';
+
 import { Avatar, getAvatarVariantForDeveloper } from '@/components/Avatar';
 import { OverflowTooltip } from '@/components/OverflowTooltip';
 import { DeveloperHeaderPoints } from '@/features/swimlane/components/DeveloperHeaderPoints';
+import { FeatureLanePlanTerm } from '@/features/swimlane/components/FeatureLanePlanTerm';
 import { FeatureLaneRowTitle } from '@/features/swimlane/components/FeatureLaneRowTitle';
 import { useAssigneeVelocityReadout } from '@/features/swimlane/hooks/useAssigneeVelocity';
+import { useFeatureLaneRoadmap } from '@/features/swimlane/hooks/useFeatureLaneRoadmap';
 import { isFeatureLaneDraftRowId } from '@/features/swimlane/utils/featureSwimlaneRows';
 import { featureLaneTitleMaxLines } from '@/features/swimlane/utils/featureSwimlaneRowTitles';
 import { useFeatureLaneColumnUi } from '@/features/task/components/TaskCard/FeatureLaneCardUiContext';
+import { planTermOfFeature } from '@/lib/quarterlyPlans/quarterlyPlanSprintFeatures';
 import { getInitials } from '@/utils/displayUtils';
+
+/** Высота строки срока по роадмэпу с отступом: на столько меньше места названию фичи. */
+const PLAN_TERM_LINE_PX = 20;
 
 /**
  * Кто в строке и сколько у него работы: аватар, имя и итоги SP/TP с велосити.
@@ -35,6 +43,13 @@ export function SwimlaneDeveloperSummary({
     points.hideTestPoints
   );
   const featureTitle = rowTitleById.get(developer.id);
+  const { plans, sprintWindow } = useFeatureLaneRoadmap();
+  const featureKey = featureTitle?.key;
+  // Срок строки по роадмэпу: строка плана находится по ключу фичи.
+  const planTerm = useMemo(
+    () => (featureKey && sprintWindow ? planTermOfFeature(plans, featureKey, sprintWindow) : null),
+    [featureKey, plans, sprintWindow]
+  );
   // Переименовать можно только строку-черновик.
   const renameDraftRow =
     renameFeatureRow && isFeatureLaneDraftRowId(developer.id)
@@ -57,7 +72,7 @@ export function SwimlaneDeveloperSummary({
           <FeatureLaneRowTitle
             issueKey={featureTitle.key}
             issueType={featureTitle.issueType}
-            maxLines={featureLaneTitleMaxLines(rowHeight)}
+            maxLines={featureLaneTitleMaxLines(rowHeight - (planTerm ? PLAN_TERM_LINE_PX : 0))}
             title={featureTitle.title}
             onRename={renameDraftRow}
           />
@@ -76,6 +91,7 @@ export function SwimlaneDeveloperSummary({
             velocity={isFeatureLane ? null : velocityReadout}
           />
         </div>
+        {planTerm ? <FeatureLanePlanTerm term={planTerm} /> : null}
       </div>
     </div>
   );

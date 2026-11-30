@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   formatIsoDateLongUtc,
+  formatIsoDayMonth,
   formatIsoDateRuNumericUtc,
   formatLocalDateToIsoDateOnly,
   parseIsoDateOnly,
@@ -38,5 +39,13 @@ describe('formatIsoDateRuNumericUtc', () => {
 describe('formatLocalDateToIsoDateOnly', () => {
   it('uses the local calendar date, not the UTC instant', () => {
     expect(formatLocalDateToIsoDateOnly(new Date(2025, 7, 31))).toBe('2025-08-31');
+  });
+});
+
+describe('formatIsoDayMonth', () => {
+  it('день и месяц в формате локали; не дата — строка как есть', () => {
+    expect(formatIsoDayMonth('2026-11-13', 'ru-RU')).toBe('13.11');
+    expect(formatIsoDayMonth('2026-11-13', 'en-US')).toBe('11/13');
+    expect(formatIsoDayMonth('soon', 'ru-RU')).toBe('soon');
   });
 });
