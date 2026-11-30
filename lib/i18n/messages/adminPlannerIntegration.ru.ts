@@ -39,6 +39,13 @@ export const adminPlannerIntegrationRu = {
     saveSaving: 'Сохранение…',
     save: 'Сохранить',
   },
+  builtinField: {
+    assignee: 'Исполнитель',
+    storyPoints: 'Оценка разработки',
+    testPoints: 'Оценка тестирования',
+    start: 'Дата начала',
+    deadline: 'Срок',
+  },
   category: {
     todo: 'К выполнению',
     'in-progress': 'В работе',
@@ -74,10 +81,6 @@ export const adminPlannerIntegrationRu = {
       'Убедитесь, что на вкладке «Подключение» сохранены токен и Cloud Organization ID.',
     searchPalette: 'Поиск палитры…',
     cardColorTitle: 'Цвет карточки: {status}',
-  },
-  statusRow: {
-    beforeTypedCode: ' · тип ',
-    typeBeforeCode: 'тип ',
   },
   platformMapping: {
     title: 'Сопоставление платформ',

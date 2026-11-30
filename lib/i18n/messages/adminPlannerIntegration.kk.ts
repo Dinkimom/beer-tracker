@@ -39,6 +39,13 @@ export const adminPlannerIntegrationKk = {
     saveSaving: 'Сақталуда…',
     save: 'Сақтау',
   },
+  builtinField: {
+    assignee: 'Орындаушы',
+    storyPoints: 'Әзірлеу бағасы',
+    testPoints: 'Тестілеу бағасы',
+    start: 'Басталу күні',
+    deadline: 'Мерзімі',
+  },
   category: {
     todo: 'Орындалуы керек',
     'in-progress': 'Жұмыста',
@@ -74,10 +81,6 @@ export const adminPlannerIntegrationKk = {
       '«Қосылым» қойындысында токен мен Cloud Organization ID сақталғанына көз жеткізіңіз.',
     searchPalette: 'Палитраны іздеу…',
     cardColorTitle: 'Карточка түсі: {status}',
-  },
-  statusRow: {
-    beforeTypedCode: ' · түрі ',
-    typeBeforeCode: 'түрі ',
   },
   platformMapping: {
     title: 'Платформаларды сәйкестендіру',

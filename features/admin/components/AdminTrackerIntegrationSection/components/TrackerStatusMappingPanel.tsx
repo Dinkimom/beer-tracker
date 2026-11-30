@@ -128,7 +128,6 @@ export function TrackerStatusMappingPanel({
                                 display={row.display}
                                 mutedClass={mutedClass}
                                 statusKey={row.nameKey ?? row.key}
-                                statusTypeKey={row.statusTypeKey}
                               />
                             </div>
                             <div className="w-full sm:w-[260px]">

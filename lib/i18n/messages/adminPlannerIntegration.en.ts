@@ -39,6 +39,13 @@ export const adminPlannerIntegrationEn = {
     saveSaving: 'Saving…',
     save: 'Save',
   },
+  builtinField: {
+    assignee: 'Assignee',
+    storyPoints: 'Development estimate',
+    testPoints: 'Testing estimate',
+    start: 'Start date',
+    deadline: 'Due date',
+  },
   category: {
     todo: 'To do',
     'in-progress': 'In progress',
@@ -74,12 +81,6 @@ export const adminPlannerIntegrationEn = {
       'Make sure the Connection tab has a saved token and Cloud Organization ID.',
     searchPalette: 'Search palette…',
     cardColorTitle: 'Card color: {status}',
-  },
-  statusRow: {
-    /** Shown before status type key when display differs from key */
-    beforeTypedCode: ' · type ',
-    /** Shown before type key when display equals key */
-    typeBeforeCode: 'type ',
   },
   platformMapping: {
     title: 'Platform mapping',

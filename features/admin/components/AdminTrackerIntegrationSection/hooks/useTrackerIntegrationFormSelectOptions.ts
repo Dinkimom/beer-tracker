@@ -1,14 +1,17 @@
 import type { TrackerIntegrationFieldRow } from "./useTrackerIntegrationFormState";
 import type { CustomSelectOption } from "@/components/CustomSelect";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import { useI18n } from "@/contexts/LanguageContext";
 import {
   filterPlatformMappingRows,
   summarizePlatformMappingRows,
 } from "@/lib/trackerIntegration/platformMappingFilter";
-import { trackerStatusTypeSectionSortWeight } from "@/lib/trackerIntegration/statusTypeDefaults";
+import {
+  mapTrackerStatusTypeKeyToCategory,
+  trackerStatusTypeSectionSortWeight,
+} from "@/lib/trackerIntegration/statusTypeDefaults";
 
 import {
   joinAdminMetaLabels,
@@ -43,15 +46,28 @@ export function useTrackerIntegrationFormSelectOptions({
   statusPaletteByKey: Record<string, string>;
   trackerStatusesList: TrackerStatusRowMeta[];
 }) {
-  const { t } = useI18n();
+  const { has, t } = useI18n();
+
+  /**
+   * Подпись поля в списках. У встроенного трекера поля без названий (набор фиксированный) — название
+   * берётся из словаря по ключу; у остальных трекеров — название и ключ из их API.
+   */
+  const fieldLabel = useCallback(
+    (f: TrackerIntegrationFieldRow): string => {
+      const builtinNameKey = `admin.plannerIntegration.builtinField.${f.key ?? f.id}`;
+      const builtinName = !f.display && !f.name && has(builtinNameKey) ? t(builtinNameKey) : undefined;
+      return joinAdminMetaLabels([f.display, f.name, builtinName ?? f.key], f.id);
+    },
+    [has, t],
+  );
 
   const fieldOptions = useMemo(
     () =>
       fieldRows.map((f) => ({
         id: f.id,
-        label: joinAdminMetaLabels([f.display, f.name, f.key], f.id),
+        label: fieldLabel(f),
       })),
-    [fieldRows],
+    [fieldLabel, fieldRows],
   );
 
   const numericFieldSelectOptions =
@@ -79,21 +95,21 @@ export function useTrackerIntegrationFormSelectOptions({
       return [
         { label: t("admin.plannerIntegration.notSelected"), value: "" },
         ...numericRows.map((f) => ({
-          label: joinAdminMetaLabels([f.display, f.name, f.key], f.id),
+          label: fieldLabel(f),
           value: f.id,
         })),
       ];
-    }, [fieldRows, t]);
+    }, [fieldLabel, fieldRows, t]);
 
   const allFieldSelectOptions = useMemo((): CustomSelectOption<string>[] => {
     return [
       { label: t("admin.plannerIntegration.notSelected"), value: "" },
       ...fieldRows.map((f) => ({
-        label: joinAdminMetaLabels([f.display, f.name, f.key], f.id),
+        label: fieldLabel(f),
         value: f.id,
       })),
     ];
-  }, [fieldRows, t]);
+  }, [fieldLabel, fieldRows, t]);
 
   const statusTableRows = useMemo(() => {
     const knownIdentities = new Set<string>();
@@ -162,12 +178,9 @@ export function useTrackerIntegrationFormSelectOptions({
     return sectionIds.map((id) => ({
       id,
       rows: m.get(id)!,
-      title:
-        id === UNCATEGORIZED
-          ? t("admin.plannerIntegration.category.uncategorized")
-          : id,
+      title: statusSectionTitle(id, has, t),
     }));
-  }, [sortLocale, statusTableRows, t]);
+  }, [has, sortLocale, statusTableRows, t]);
 
   const basePlatformValueMap = useMemo(
     () => pickPlatformValueMap(configBase),
@@ -219,4 +232,17 @@ export function useTrackerIntegrationFormSelectOptions({
     statusTableRows,
     visiblePlatformMappingRows,
   };
+}
+
+/** Заголовок группы статусов: категория планера по типу статуса трекера, иначе сам тип. */
+function statusSectionTitle(
+  typeKey: string,
+  has: (key: string) => boolean,
+  t: (key: string) => string,
+): string {
+  if (typeKey === UNCATEGORIZED) {
+    return t("admin.plannerIntegration.category.uncategorized");
+  }
+  const titleKey = `admin.plannerIntegration.category.${mapTrackerStatusTypeKeyToCategory(typeKey) ?? ""}`;
+  return has(titleKey) ? t(titleKey) : typeKey;
 }
