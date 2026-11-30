@@ -2,6 +2,7 @@ import type { RoleCatalogEntry } from "@/lib/roles/catalog";
 
 import { useI18n } from "@/contexts/LanguageContext";
 import {
+  adminListBox,
   adminListShell,
   badgeMuted,
   cardBody,
@@ -29,7 +30,6 @@ export function AdminSystemRolesPanel({
   return (
     <div
       aria-labelledby="roles-tab-system"
-      className="space-y-6"
       hidden={hidden}
       id="roles-panel-system"
       role="tabpanel"
@@ -49,31 +49,31 @@ export function AdminSystemRolesPanel({
           {systemRoles.length === 0 ? (
             <p className={muted}>{t("admin.rolesPage.systemNotLoaded")}</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className={`${adminListBox} !mt-0 !overflow-x-auto`}>
               <table className="min-w-full text-sm">
                 <caption className="sr-only">{t("admin.rolesPage.systemTableCaption")}</caption>
                 <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-700">
+                  <tr className="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-white/[0.03]">
                     <th
-                      className="pb-2 pr-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
                       scope="col"
                     >
                       {t("admin.rolesPage.colTitle")}
                     </th>
                     <th
-                      className="pb-2 pr-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
                       scope="col"
                     >
                       {t("admin.rolesPage.colSlug")}
                     </th>
                     <th
-                      className="pb-2 pr-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
                       scope="col"
                     >
                       {t("admin.rolesPage.colType")}
                     </th>
                     <th
-                      className="pb-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
+                      className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
                       scope="col"
                     >
                       {t("admin.rolesPage.colPlatforms")}
@@ -83,20 +83,20 @@ export function AdminSystemRolesPanel({
                 <tbody className={adminListShell}>
                   {systemRoles.map((r) => (
                     <tr key={r.slug}>
-                      <td className="py-2.5 pr-4 font-medium text-gray-900 dark:text-gray-100">
+                      <td className="px-4 py-2 font-medium text-gray-900 dark:text-gray-100">
                         {r.title}
                       </td>
-                      <td className="py-2.5 pr-4">
+                      <td className="px-4 py-2">
                         <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-300">
                           {r.slug}
                         </code>
                       </td>
-                      <td className="py-2.5 pr-4 text-gray-600 dark:text-gray-400">
+                      <td className="px-4 py-2 text-gray-600 dark:text-gray-400">
                         {has(`admin.rolesPage.domain.${r.domainRole}`)
                           ? t(`admin.rolesPage.domain.${r.domainRole}`)
                           : r.domainRole}
                       </td>
-                      <td className="py-2.5 text-gray-600 dark:text-gray-400">
+                      <td className="px-4 py-2 text-gray-600 dark:text-gray-400">
                         {formatPlatforms(r.platforms, t)}
                       </td>
                     </tr>

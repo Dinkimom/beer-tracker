@@ -106,7 +106,7 @@ export function AdminTrackerIntegrationSection({
         <div className={`${cardBody} flex-1 space-y-5`}>
         <div
           aria-label={t("admin.plannerIntegration.subtabAria")}
-          className={`${tabList} w-full`}
+          className={tabList}
           role="tablist"
         >
           {integrationTabs.map((tab) => (

@@ -35,16 +35,17 @@ export function RetroTemplateColumnRow({
   }
 
   return (
-    <li className="flex items-center gap-2 px-5 py-3">
+    <li className="flex items-center gap-1 px-3 py-2">
       <Input
         aria-label={t('admin.retroTemplate.columnName')}
         className="min-w-0 flex-1"
+        size="sm"
         value={shownTitle}
         onChange={(event) => commitTitle(event.target.value)}
       />
       <button
         aria-label={t('admin.retroTemplate.moveUp')}
-        className="shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-30 dark:hover:bg-gray-700 cursor-pointer transition-all duration-200 active:scale-[0.98]"
+        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-ds-text-muted transition-all duration-200 hover:bg-gray-100 active:scale-[0.98] active:bg-gray-200 disabled:pointer-events-none disabled:opacity-30 dark:hover:bg-white/[0.06] dark:active:bg-white/10"
         disabled={!canMoveUp}
         type="button"
         onClick={() => onMove(-1)}
@@ -53,7 +54,7 @@ export function RetroTemplateColumnRow({
       </button>
       <button
         aria-label={t('admin.retroTemplate.moveDown')}
-        className="shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-30 dark:hover:bg-gray-700 cursor-pointer transition-all duration-200 active:scale-[0.98]"
+        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-ds-text-muted transition-all duration-200 hover:bg-gray-100 active:scale-[0.98] active:bg-gray-200 disabled:pointer-events-none disabled:opacity-30 dark:hover:bg-white/[0.06] dark:active:bg-white/10"
         disabled={!canMoveDown}
         type="button"
         onClick={() => onMove(1)}
@@ -62,7 +63,7 @@ export function RetroTemplateColumnRow({
       </button>
       <button
         aria-label={t('admin.retroTemplate.deleteColumn')}
-        className="shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-30 dark:hover:bg-gray-700 cursor-pointer transition-all duration-200 active:scale-[0.98]"
+        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-ds-text-muted transition-all duration-200 hover:bg-gray-100 active:scale-[0.98] active:bg-gray-200 disabled:pointer-events-none disabled:opacity-30 dark:hover:bg-white/[0.06] dark:active:bg-white/10"
         disabled={!canDelete}
         type="button"
         onClick={onDelete}

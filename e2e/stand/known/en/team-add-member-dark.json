@@ -1,9 +1,9 @@
 {
-  "axe:color-contrast · p \"#\"": 5,
   "axe:color-contrast · span \"No role\"": 1,
   "axe:color-contrast · span \"Search by name\"": 1,
   "i18n:untranslated · h# \"Демо\"": 1,
   "i18n:untranslated · p \"Ада Лавлейс\"": 1,
+  "i18n:untranslated · span \"АЛ\"": 1,
   "i18n:untranslated · span \"Бэкенд\"": 2,
   "i18n:untranslated · span \"Демо (DEMO)\"": 1,
   "i18n:untranslated · span \"Демо (id #)\"": 1,

@@ -1,8 +1,8 @@
 {
-  "axe:color-contrast · p \"#\"": 5,
   "button:no-hover · button \"Beer Tracker — click to play animation\"": 1,
   "i18n:untranslated · h# \"Демо\"": 1,
   "i18n:untranslated · p \"Ада Лавлейс\"": 1,
+  "i18n:untranslated · span \"АЛ\"": 1,
   "i18n:untranslated · span \"Бэкенд\"": 2,
   "i18n:untranslated · span \"Демо (DEMO)\"": 1,
   "i18n:untranslated · span \"Демо (id #)\"": 1,

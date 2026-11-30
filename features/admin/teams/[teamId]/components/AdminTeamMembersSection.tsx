@@ -71,7 +71,7 @@ export function AdminTeamMembersSection({
       {members.length === 0 ? (
         <p className={muted}>{t("admin.teamMembers.noMembers")}</p>
       ) : (
-        <div className={adminListBox}>
+        <div className={`${adminListBox} !mt-0`}>
           <div className={adminTeamRosterTableHeader} role="presentation">
             <span>{t("admin.teamMembers.tableStaff")}</span>
             <span className="min-w-0 leading-snug">{t("admin.teamMembers.tableTeamRole")}</span>

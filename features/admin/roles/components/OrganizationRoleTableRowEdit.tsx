@@ -39,7 +39,7 @@ export function OrganizationRoleTableRowEdit({
 
   return (
     <tr>
-      <td className="py-3 pr-4 align-top" colSpan={5}>
+      <td className="px-4 py-3 align-top" colSpan={5}>
         <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50/80 p-4 dark:border-gray-600 dark:bg-gray-900/40">
           <p className={`text-xs ${muted}`}>
             Slug: <code className="font-mono text-gray-800 dark:text-gray-200">{slug}</code>{' '}

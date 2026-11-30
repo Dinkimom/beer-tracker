@@ -3,7 +3,7 @@
 import type { AdminTeamRow, AdminTrackerCatalogPayload } from '@/features/admin/adminTeamCatalog';
 
 import { useI18n } from '@/contexts/LanguageContext';
-import { adminListBox, adminListShell, adminTableHeader, adminTeamsGrid, cardBody } from '@/features/admin/adminUiTokens';
+import { adminListBox, adminListEmpty, adminListShell, adminTableHeader, adminTeamsGrid } from '@/features/admin/adminUiTokens';
 
 import { AdminTeamListRow } from './AdminTeamListRow';
 import { AdminTeamsListEmptyState } from './AdminTeamsListEmptyState';
@@ -63,7 +63,7 @@ export function AdminTeamsListSection({
   return (
     <section aria-labelledby="admin-teams-heading" className={adminListBox}>
       {teamsList.length === 0 ? (
-        <div className={cardBody}>
+        <div className={adminListEmpty}>
           <AdminTeamsListEmptyState
             isOrgAdmin={isOrgAdmin}
             teamsListLength={teamsList.length}

@@ -13,7 +13,7 @@ import { Button } from '@/components/Button';
 import { useConfirmDialog } from '@/components/ConfirmDialog';
 import { useI18n } from '@/contexts/LanguageContext';
 import { useAdminOrganizationId } from '@/features/admin/AdminOrganizationIdContext';
-import { adminFormRadio, cardBody, cardShell, hCard, muted, pageStack } from '@/features/admin/adminUiTokens';
+import { adminFormWidth, adminFormRadio, hCard, muted, pageStack } from '@/features/admin/adminUiTokens';
 import { AdminPageHeader } from '@/features/admin/components/AdminPageHeader';
 import { PlannerTimelineCustomStepsFields } from '@/features/admin/planner/PlannerTimelineCustomStepsFields';
 import { PlannerTimelinePresetPreview } from '@/features/admin/planner/PlannerTimelinePresetPreview';
@@ -136,7 +136,7 @@ export function AdminPlannerTimelinePage() {
       {!connectOrgId ? <p className={muted}>{t('admin.plannerTimeline.pickOrganization')}</p> : null}
       {isError ? <p className={muted}>{t('admin.plannerTimeline.loadFailed')}</p> : null}
       {scale && !isLoading ? (
-        <form className={`${cardShell} ${cardBody} space-y-6 text-sm`} onSubmit={onSubmit}>
+        <form className={`${adminFormWidth} space-y-6 pt-5 text-sm`} onSubmit={onSubmit}>
           <fieldset className="space-y-2">
             <legend className={hCard}>{t('admin.plannerTimeline.slotsTitle')}</legend>
             <p className={muted}>{t('admin.plannerTimeline.slotsHint')}</p>

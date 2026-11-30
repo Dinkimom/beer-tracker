@@ -40,14 +40,15 @@ export function AdminOrganizationRolesPanel({
   }
 
   return (
-    <div className="space-y-6" hidden={hidden}>
+    <div hidden={hidden}>
       <section className={cardShell}>
         <div
-          className={`${cardHeader} flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6`}
+          className={`${cardHeader} flex min-h-8 flex-wrap items-center justify-between gap-3`}
         >
           <h2 className={hCard}>{t("admin.rolesPage.orgPanelTitle")}</h2>
           <Button
-            className="shrink-0 px-3.5 py-2"
+            className="h-8 shrink-0"
+            size="sm"
             type="button"
             variant="primary"
             onClick={() => setCreateOpen(true)}

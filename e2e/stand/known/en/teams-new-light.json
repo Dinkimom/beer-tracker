@@ -4,7 +4,8 @@
   "i18n:untranslated · a \"Демо\"": 1,
   "i18n:untranslated · a \"Платформа\"": 1,
   "i18n:untranslated · p \"Ада Лавлейс\"": 1,
-  "i18n:untranslated · span \"Демо\"": 1,
-  "i18n:untranslated · span \"Платформа\"": 1,
+  "i18n:untranslated · p \"Демо##\"": 1,
+  "i18n:untranslated · p \"Платформа##\"": 1,
+  "i18n:untranslated · span \"АЛ\"": 1,
   "i18n:untranslated · span \"Стенд регресса\"": 1
 }

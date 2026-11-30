@@ -5,16 +5,25 @@
  *   блоки внутри панели — рамкой без своей заливки → поля `white` + `border-gray-200` / `gray-700`
  */
 
-export const pageStack = 'space-y-5';
+/** Страница: заголовок (`AdminPageHeader`) и разделы друг под другом; отступы — у заголовка и разделов. */
+export const pageStack = 'flex flex-col';
 
 /** Список в рамке внутри панели страницы: строки на всю ширину колонки. */
-export const adminListBox = 'overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700';
+export const adminListBox = 'mt-5 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700';
 
-/** Блок внутри панели страницы: только рамка — фон у панели общий, второй «карточки» нет. */
-export const cardShell = 'overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700';
-export const cardHeader =
-  'border-b border-gray-200 px-5 py-4 dark:border-gray-700';
-export const cardBody = 'px-5 py-5';
+/**
+ * Раздел страницы без своей рамки и заливки: фон у панели один, разделы разделяет линия.
+ * Новый код берёт `AdminSection`; токены — для разделов со своей разметкой заголовка.
+ */
+export const cardShell = 'border-b border-gray-200 py-5 last:border-b-0 dark:border-gray-700';
+export const cardHeader = 'mb-3';
+export const cardBody = '';
+
+/** Форма страницы держит читаемую ширину: поля не растягиваются на всю панель. */
+export const adminFormWidth = 'max-w-2xl';
+
+/** Пустое состояние внутри рамки списка. */
+export const adminListEmpty = 'px-4 py-6';
 
 /** Список в карточке: без второй рамки, строки на всю ширину. */
 export const adminListShell = 'divide-y divide-gray-100 dark:divide-gray-700';
@@ -26,6 +35,10 @@ export const adminListRow =
 /** Таблица команд: команда | очередь | доска | включена и действия. */
 export const adminTeamsGrid =
   'grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1.4fr)_8rem_minmax(0,1fr)_7.5rem] md:items-center md:gap-x-4';
+
+/** Таблица пользователей: пользователь | команды | роль в системе | действия. */
+export const adminMembersGrid =
+  'grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_9.75rem_4.25rem] md:items-center md:gap-x-4';
 
 /** Шапка таблицы внутри рамки списка: подписи колонок над строками. */
 export const adminTableHeader =
@@ -56,7 +69,7 @@ export const adminFormRadio =
   'h-4 w-4 shrink-0 cursor-pointer accent-blue-600 scheme-light dark:accent-blue-400 dark:scheme-dark';
 
 export const tabList =
-  'inline-flex flex-wrap gap-1 rounded-xl bg-gray-100/90 p-1 dark:bg-gray-900/50';
+  'inline-flex flex-wrap gap-1 self-start rounded-xl bg-gray-100/90 p-1 dark:bg-gray-900/50';
 export const tabBtnBase =
   'cursor-pointer rounded-lg border-0 px-3 py-1.5 text-sm font-medium transition-all duration-200 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-0';
 export const tabBtnIdle =

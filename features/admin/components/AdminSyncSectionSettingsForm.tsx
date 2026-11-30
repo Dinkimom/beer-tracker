@@ -50,7 +50,7 @@ export function AdminSyncSectionSettingsForm({
 
   return (
     <form
-      className="space-y-3 rounded-xl border border-gray-200 bg-gray-50/50 p-4 text-sm text-gray-800 dark:border-gray-600 dark:bg-gray-900/50 dark:text-gray-200"
+      className="space-y-3 border-t border-gray-200 pt-5 text-sm text-gray-800 dark:border-gray-700 dark:text-gray-200"
       onSubmit={onSaveSettings}
     >
       <h3 className={hCard}>{t('admin.syncPage.settingsTitle')}</h3>

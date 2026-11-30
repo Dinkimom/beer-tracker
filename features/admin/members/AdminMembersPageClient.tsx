@@ -13,10 +13,11 @@ import { ModalFormActions } from '@/components/ModalFormActions';
 import { SearchInput } from '@/components/SearchInput';
 import { useI18n } from '@/contexts/LanguageContext';
 import {
+  adminListBox,
   adminListShell,
-  cardBody,
-  cardHeader,
-  cardShell,
+  adminMembersGrid,
+  adminTableHeader,
+  adminListEmpty,
   muted,
 } from '@/features/admin/adminUiTokens';
 import { AdminPageHeader } from '@/features/admin/components/AdminPageHeader';
@@ -57,13 +58,13 @@ export function AdminMembersPageClient({
   let membersListBody;
   if (!page.hasAnyMembers) {
     membersListBody = (
-      <div className={cardBody}>
+      <div className={adminListEmpty}>
         <p className={muted}>{t('admin.membersPage.emptyState')}</p>
       </div>
     );
   } else if (page.sortedRows.length === 0) {
     membersListBody = (
-      <div className={cardBody}>
+      <div className={adminListEmpty}>
         <p className={muted}>{t('admin.membersPage.listSearchEmpty')}</p>
       </div>
     );
@@ -87,12 +88,13 @@ export function AdminMembersPageClient({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       {DialogComponent}
       <AdminPageHeader
         actions={
           <Button
-            className="shrink-0 px-3.5 py-2"
+            className="h-8 shrink-0"
+            size="sm"
             type="button"
             variant="primary"
             onClick={() => setInviteOpen(true)}
@@ -104,15 +106,24 @@ export function AdminMembersPageClient({
         description={t('admin.membersPage.subtitle')}
         title={t('admin.membersPage.title')}
       />
-      <section className={`${cardShell} flex min-h-0 flex-1 flex-col`}>
-        {page.hasAnyMembers ? (
-          <div className={`${cardHeader} shrink-0`}>
-            <SearchInput
-              placeholder={t('admin.membersPage.listSearchPlaceholder')}
-              size="md"
-              value={page.listQuery}
-              onChange={page.setListQuery}
-            />
+      {page.hasAnyMembers ? (
+        <div className="max-w-xs shrink-0">
+          <SearchInput
+            placeholder={t('admin.membersPage.listSearchPlaceholder')}
+            size="sm"
+            value={page.listQuery}
+            onChange={page.setListQuery}
+          />
+        </div>
+      ) : null}
+      {/* Список скроллится внутри рамки: заголовок, поиск и шапка таблицы остаются на месте. */}
+      <section className={`${adminListBox} !mt-0 flex min-h-0 flex-col`}>
+        {page.sortedRows.length > 0 ? (
+          <div className={`${adminTableHeader} ${adminMembersGrid} shrink-0`} role="presentation">
+            <span>{t('admin.membersPage.tableUser')}</span>
+            <span>{t('admin.membersPage.tableTeam')}</span>
+            <span>{t('admin.membersPage.systemRoleLabel')}</span>
+            <span className="sr-only">{t('admin.membersPage.tableActions')}</span>
           </div>
         ) : null}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">{membersListBody}</div>

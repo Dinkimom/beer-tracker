@@ -21,7 +21,7 @@ export function AdminRolesTabList({
   return (
     <div
       aria-label={t("admin.rolesPage.tabsAria")}
-      className={tabList}
+      className={`${tabList} mt-4`}
       role="tablist"
     >
       <Button

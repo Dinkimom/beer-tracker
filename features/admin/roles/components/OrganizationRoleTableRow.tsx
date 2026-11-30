@@ -2,7 +2,8 @@ import type { DomainRole, Platform, RoleCatalogEntry } from "@/lib/roles/catalog
 
 import { useMemo } from "react";
 
-import { Button } from "@/components/Button";
+import { HeaderIconButton } from "@/components/HeaderIconButton";
+import { Icon } from "@/components/Icon";
 import { useI18n } from "@/contexts/LanguageContext";
 
 import { domainRoleOptions, formatPlatforms } from "../rolesPageConstants";
@@ -84,40 +85,37 @@ export function OrganizationRoleTableRow({
 
   return (
     <tr>
-      <td className="py-2.5 pr-3 font-medium text-gray-900 dark:text-gray-100">{r.title}</td>
-      <td className="py-2.5 pr-3">
+      <td className="px-4 py-2 font-medium text-gray-900 dark:text-gray-100">{r.title}</td>
+      <td className="px-4 py-2">
         <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-300">
           {r.slug}
         </code>
       </td>
-      <td className="py-2.5 pr-3 text-gray-600 dark:text-gray-400">
+      <td className="px-4 py-2 text-gray-600 dark:text-gray-400">
         {has(`admin.rolesPage.domain.${r.domainRole}`)
           ? t(`admin.rolesPage.domain.${r.domainRole}`)
           : r.domainRole}
       </td>
-      <td className="py-2.5 pr-3 text-gray-600 dark:text-gray-400">
+      <td className="px-4 py-2 text-gray-600 dark:text-gray-400">
         {formatPlatforms(r.platforms, t)}
       </td>
-      <td className="w-px whitespace-nowrap py-2.5 pl-6 text-right align-middle">
-        <div className="flex justify-end gap-2">
-          <Button
+      <td className="w-px whitespace-nowrap px-4 py-2 text-right align-middle">
+        <div className="flex justify-end gap-1">
+          <HeaderIconButton
             aria-label={t("admin.rolesPage.editAria", { title: r.title })}
-            className="px-3.5 py-2"
-            type="button"
-            variant="outline"
+            title={t("admin.rolesPage.edit")}
             onClick={() => beginEdit(r)}
           >
-            {t("admin.rolesPage.edit")}
-          </Button>
-          <Button
+            <Icon className="h-4 w-4" name="edit" />
+          </HeaderIconButton>
+          <HeaderIconButton
             aria-label={t("admin.rolesPage.deleteAria", { title: r.title })}
-            className="px-3.5 py-2"
-            type="button"
-            variant="dangerOutline"
+            title={t("admin.rolesPage.delete")}
+            tone="danger"
             onClick={() => startDelete(r.slug)}
           >
-            {t("admin.rolesPage.delete")}
-          </Button>
+            <Icon className="h-4 w-4" name="trash" />
+          </HeaderIconButton>
         </div>
       </td>
     </tr>

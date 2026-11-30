@@ -11,6 +11,7 @@ import { useI18n } from '@/contexts/LanguageContext';
 import {
   badgeSuccess,
   badgeWarning,
+  adminFormWidth,
   cardBody,
   cardHeader,
   cardShell,
@@ -96,7 +97,7 @@ export function AdminTrackerSection({
   const jiraCloudSiteKnown = isJiraCloud && jiraCloudSavedApiUrl !== '';
 
   return (
-    <section aria-labelledby={ariaLabelledBy} className={cardShell}>
+    <section aria-labelledby={ariaLabelledBy} className={`${cardShell} ${adminFormWidth}`}>
       <div className={`${cardHeader} flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between`}>
         <div className="min-w-0">
           <p className={muted}>

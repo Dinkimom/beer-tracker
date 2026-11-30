@@ -1,12 +1,13 @@
 import type { RegistryEmployeeDirectoryRow } from '@/lib/organizations/organizationMembersRepository';
 
 import { Avatar } from '@/components/Avatar';
-import { Button } from '@/components/Button';
+import { HeaderIconButton } from '@/components/HeaderIconButton';
 import { Icon } from '@/components/Icon';
 import { useI18n } from '@/contexts/LanguageContext';
-import { adminListRow } from '@/features/admin/adminUiTokens';
+import { adminListRow, adminMembersGrid } from '@/features/admin/adminUiTokens';
 import { memberDisplayName, memberInitials } from '@/features/admin/members/adminMemberDisplay';
 import { AdminMemberOrgRoleSelect } from '@/features/admin/members/AdminMemberOrgRoleSelect';
+import { REGISTRY_UUID_STRING_RE } from '@/lib/registryUuidString';
 
 interface AdminMemberRowProps {
   busy: boolean;
@@ -29,57 +30,50 @@ export function AdminMemberRow({
 }: AdminMemberRowProps) {
   const { t } = useI18n();
   const name = memberDisplayName(row);
+  // Под именем — почта; id профиля трекера показываем, только когда это логин, а не UUID.
+  const trackerId = row.tracker_id?.trim() ?? '';
+  const secondary = row.email?.trim() || (REGISTRY_UUID_STRING_RE.test(trackerId) ? '' : trackerId);
   const teamsLine =
     row.teams.length > 0 ? row.teams.map((team) => team.team_title).join(', ') : '—';
 
   return (
-    <li className={adminListRow}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <Avatar avatarUrl={row.avatar_link} initials={memberInitials(row)} size="md" title={name} />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{name}</p>
-            <p className="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">
-              {t('admin.membersPage.teamsLine', { teams: teamsLine })}
-            </p>
-            {row.tracker_id ? (
-              <p className="mt-1 truncate font-mono text-xs text-gray-400 dark:text-gray-500">
-                {row.tracker_id}
-              </p>
-            ) : null}
-          </div>
+    <li className={`${adminListRow} ${adminMembersGrid}`}>
+      <div className="flex min-w-0 items-center gap-3">
+        <Avatar avatarUrl={row.avatar_link} initials={memberInitials(row)} size="md" title={name} />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{name}</p>
+          {secondary ? <p className="truncate text-xs text-ds-text-muted">{secondary}</p> : null}
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <AdminMemberOrgRoleSelect
-            busy={busy}
-            canChange={canChangeOrgRole}
-            isOrgAdmin={row.is_org_admin}
-            subjectName={name}
-            onChange={onOrgRoleChange}
-          />
-          <Button
-            aria-label={t('admin.membersPage.editAria', { name })}
-            className="px-3 py-1.5 text-xs"
-            disabled={busy}
-            type="button"
-            variant="outline"
-            onClick={onEdit}
-          >
-            <Icon className="h-3.5 w-3.5 shrink-0" name="edit" />
-            {t('admin.membersPage.edit')}
-          </Button>
-          <Button
-            aria-label={t('admin.membersPage.deleteAria', { name })}
-            className="px-3 py-1.5 text-xs"
-            disabled={busy || !canDelete}
-            title={canDelete ? undefined : t('admin.membersPage.cannotDeleteSelfTitle')}
-            type="button"
-            variant="dangerOutline"
-            onClick={onDelete}
-          >
-            {t('common.delete')}
-          </Button>
-        </div>
+      </div>
+      <p className="truncate text-sm text-gray-700 dark:text-gray-300">
+        <span className="md:hidden">{t('admin.membersPage.teamsLine', { teams: teamsLine })}</span>
+        <span className="hidden md:inline">{teamsLine}</span>
+      </p>
+      <AdminMemberOrgRoleSelect
+        busy={busy}
+        canChange={canChangeOrgRole}
+        isOrgAdmin={row.is_org_admin}
+        subjectName={name}
+        onChange={onOrgRoleChange}
+      />
+      <div className="flex items-center justify-end gap-1">
+        <HeaderIconButton
+          aria-label={t('admin.membersPage.editAria', { name })}
+          disabled={busy}
+          title={t('admin.membersPage.edit')}
+          onClick={onEdit}
+        >
+          <Icon className="h-4 w-4" name="edit" />
+        </HeaderIconButton>
+        <HeaderIconButton
+          aria-label={t('admin.membersPage.deleteAria', { name })}
+          disabled={busy || !canDelete}
+          title={canDelete ? t('common.delete') : t('admin.membersPage.cannotDeleteSelfTitle')}
+          tone="danger"
+          onClick={onDelete}
+        >
+          <Icon className="h-4 w-4" name="trash" />
+        </HeaderIconButton>
       </div>
     </li>
   );

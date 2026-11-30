@@ -228,7 +228,7 @@ export default function TrackerPage() {
             issueTrackerProviderKind,
             'admin.tracker.tablistAria'
           )}
-          className={tabList}
+          className={`${tabList} mt-4`}
           role="tablist"
         >
           <Button

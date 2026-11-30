@@ -6,7 +6,7 @@ import type { FormEvent } from 'react';
 import { Button } from '@/components/Button';
 import { useI18n } from '@/contexts/LanguageContext';
 import { AdminSyncProgressPanel } from '@/features/admin/AdminSyncProgressPanel';
-import { cardBody, cardShell, muted, pageStack } from '@/features/admin/adminUiTokens';
+import { adminFormWidth, cardShell, muted, pageStack } from '@/features/admin/adminUiTokens';
 import { AdminPageHeader } from '@/features/admin/components/AdminPageHeader';
 import { AdminSyncStateBlock } from '@/features/admin/components/AdminSyncSectionBlocks';
 import { AdminSyncSectionSettingsForm } from '@/features/admin/components/AdminSyncSectionSettingsForm';
@@ -60,8 +60,8 @@ export function AdminSyncSection({
   return (
     <div className={pageStack}>
       <AdminPageHeader description={t('admin.syncPage.intro')} title={t('admin.syncPage.title')} />
-      <section aria-labelledby={ariaLabelledBy} className={cardShell} id={id} role="tabpanel">
-      <div className={`${cardBody} space-y-4`}>
+      <section aria-labelledby={ariaLabelledBy} className={`${cardShell} ${adminFormWidth}`} id={id} role="tabpanel">
+      <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-3 gap-y-2">
           <div className="flex flex-wrap gap-2">
             <Button

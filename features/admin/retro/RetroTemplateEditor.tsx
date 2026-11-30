@@ -10,7 +10,7 @@ import toast from 'react-hot-toast';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { useI18n } from '@/contexts/LanguageContext';
-import { adminListShell, cardShell } from '@/features/admin/adminUiTokens';
+import { adminFormWidth, adminListBox, adminListShell } from '@/features/admin/adminUiTokens';
 import { RetroTemplateColumnRow } from '@/features/admin/retro/RetroTemplateColumnRow';
 import { readApiErrorMessage } from '@/lib/api/readApiError';
 import { saveAdminRetroColumnTemplate } from '@/lib/api/retroColumnTemplate';
@@ -62,8 +62,8 @@ export function RetroTemplateEditor({ initialColumns, organizationId }: RetroTem
   }
 
   return (
-    <form className="space-y-4" onSubmit={save}>
-      <div className={cardShell}>
+    <form className={`${adminFormWidth} space-y-4 pt-5`} onSubmit={save}>
+      <div className={`${adminListBox} !mt-0`}>
         <ul className={adminListShell}>
           {columns.map((column, index) => (
             <RetroTemplateColumnRow
@@ -80,17 +80,19 @@ export function RetroTemplateEditor({ initialColumns, organizationId }: RetroTem
             />
           ))}
         </ul>
-        <div className="flex items-center gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-700">
+        <div className="flex items-center gap-2 border-t border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-700 dark:bg-white/[0.03]">
           <Input
             aria-label={t('admin.retroTemplate.addColumn')}
             className="min-w-0 flex-1"
             placeholder={t('admin.retroTemplate.columnName')}
+            size="sm"
             value={draftTitle}
             onChange={(event) => setDraftTitle(event.target.value)}
           />
           <Button
-            className="h-10 min-w-48 shrink-0 whitespace-nowrap px-5"
+            className="h-8 shrink-0 whitespace-nowrap"
             disabled={!draftTitle.trim()}
+            size="sm"
             type="button"
             variant="outline"
             onClick={addColumn}
@@ -100,7 +102,7 @@ export function RetroTemplateEditor({ initialColumns, organizationId }: RetroTem
         </div>
       </div>
       <p className="text-sm text-gray-500 dark:text-gray-400">{t('admin.retroTemplate.agreementsHint')}</p>
-      <Button disabled={saving} type="submit">
+      <Button className="h-8" disabled={saving} size="sm" type="submit">
         {saving ? t('admin.retroTemplate.saving') : t('admin.retroTemplate.save')}
       </Button>
     </form>
