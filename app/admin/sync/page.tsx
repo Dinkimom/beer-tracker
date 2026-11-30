@@ -255,7 +255,6 @@ export default function SyncPage() {
       }}
       onFullRescan={() => void postFullRescan()}
       onIncrementalSync={() => void postIncrementalSync()}
-      onRefreshStatus={() => void loadSyncStatus({ silent: false })}
       onSaveSettings={(e) => void saveSyncSettings(e)}
     />
     </>

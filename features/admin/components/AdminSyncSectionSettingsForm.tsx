@@ -4,9 +4,9 @@ import type { FormEvent } from 'react';
 
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
+import { ToggleTrack } from '@/components/ToggleTrack';
 import { useI18n } from '@/contexts/LanguageContext';
 import {
-  adminFormCheckbox,
   hCard,
   label,
 } from '@/features/admin/adminUiTokens';
@@ -53,15 +53,21 @@ export function AdminSyncSectionSettingsForm({
       onSubmit={onSaveSettings}
     >
       <h3 className={hCard}>{t('admin.syncPage.settingsTitle')}</h3>
-      <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-        <input
-          checked={formEnabled}
-          className={adminFormCheckbox}
-          type="checkbox"
-          onChange={(e) => onFormEnabledChange(e.target.checked)}
-        />
-        {t('admin.syncPage.syncEnabled')}
-      </label>
+      <div className="flex items-center gap-2.5">
+        <button
+          aria-checked={formEnabled}
+          className="inline-flex shrink-0 cursor-pointer rounded-full transition-all duration-200 hover:brightness-95 active:scale-[0.98]"
+          id="set-enabled"
+          role="switch"
+          type="button"
+          onClick={() => onFormEnabledChange(!formEnabled)}
+        >
+          <ToggleTrack checked={formEnabled} />
+        </button>
+        <label className="cursor-pointer text-sm text-gray-700 dark:text-gray-300" htmlFor="set-enabled">
+          {t('admin.syncPage.syncEnabled')}
+        </label>
+      </div>
       <AdminSyncQueuesField
         connectOrgId={connectOrgId}
         disabled={settingsSaving}

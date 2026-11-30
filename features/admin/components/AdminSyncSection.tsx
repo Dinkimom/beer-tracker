@@ -30,7 +30,6 @@ interface AdminSyncSectionProps {
   onFormOverlapChange: (value: string) => void;
   onFullRescan: () => void;
   onIncrementalSync: () => void;
-  onRefreshStatus: () => void;
   onSaveSettings: (e: FormEvent) => void;
 }
 
@@ -53,7 +52,6 @@ export function AdminSyncSection({
   onFormOverlapChange,
   onFullRescan,
   onIncrementalSync,
-  onRefreshStatus,
   onSaveSettings,
 }: AdminSyncSectionProps) {
   const { has, t } = useI18n();
@@ -62,16 +60,6 @@ export function AdminSyncSection({
       <AdminPageHeader
         actions={
           <>
-            <Button
-              className="h-8"
-              disabled={syncStatusLoading || !connectOrgId}
-              size="sm"
-              type="button"
-              variant="outline"
-              onClick={onRefreshStatus}
-            >
-              {syncStatusLoading ? t('admin.syncPage.refreshLoading') : t('admin.syncPage.refresh')}
-            </Button>
             <Button
               className="h-8"
               disabled={!connectOrgId}

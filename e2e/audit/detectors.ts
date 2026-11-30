@@ -308,13 +308,16 @@ function domFindings(page: Page): Promise<Finding[]> {
   });
 }
 
-/** Стили, по которым видно наведение: фон, цвет, рамка, тень, прозрачность — у кнопки и её содержимого. */
+/**
+ * Стили, по которым видно наведение: фон, цвет, рамка, тень, прозрачность, фильтр (тумблер темнеет через
+ * `hover:brightness-95` — фон у него несёт состояние) — у кнопки и её содержимого.
+ */
 function hoverSignature(el: Element): string {
   return [el, ...el.querySelectorAll('*')]
     .slice(0, 12)
     .map((node) => {
       const s = getComputedStyle(node);
-      return [s.backgroundColor, s.color, s.borderColor, s.boxShadow, s.opacity, s.textDecorationLine, s.fill, s.stroke].join('|');
+      return [s.backgroundColor, s.color, s.borderColor, s.boxShadow, s.opacity, s.textDecorationLine, s.fill, s.stroke, s.filter].join('|');
     })
     .join(';');
 }

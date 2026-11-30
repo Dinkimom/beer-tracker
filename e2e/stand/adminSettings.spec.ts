@@ -79,10 +79,14 @@ test('TC-170: параметры синхронизации сохраняютс
   const interval = page.getByLabel(sync.intervalMinutes);
   await expect(interval).toHaveValue('15');
   await interval.fill('30');
+  const enabled = page.getByRole('switch', { name: sync.syncEnabled });
+  await expect(enabled).toHaveAttribute('aria-checked', 'true');
+  await enabled.click();
   const saved = page.waitForResponse((r) => /sync\/settings$/.test(new URL(r.url()).pathname) && r.request().method() !== 'GET');
   await page.getByRole('button', { name: sync.save }).click();
   expect((await saved).ok()).toBe(true);
 
   await page.reload();
   await expect(page.getByLabel(sync.intervalMinutes)).toHaveValue('30');
+  await expect(page.getByRole('switch', { name: sync.syncEnabled })).toHaveAttribute('aria-checked', 'false');
 });

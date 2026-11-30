@@ -2162,9 +2162,7 @@ export const enMessages = {
       validationWarning: 'Settings failed validation: {message}',
       title: 'Synchronization',
       intro:
-        'Exports statuses, comments, and change history from {tracker}. The planner uses them for the actual timeline: when an issue was in progress, in review, and in test. Team queues and projects are included, along with any extra ones added in the settings below. This page refreshes on its own.',
-      refreshLoading: 'Loading…',
-      refresh: 'Refresh',
+        'Exports statuses, comments, and change history from {tracker}. The planner uses them for the actual timeline: when an issue was in progress, in review, and in test.',
       runNow: 'Run now',
       fullRescan: 'Full rebuild',
       settingsTitle: 'Synchronization parameters',
