@@ -14,7 +14,6 @@ import { useI18n } from '@/contexts/LanguageContext';
 import { useBacklog } from '@/features/backlog/hooks/useBacklog';
 import { useDemoPlannerBoardsQueryScope } from '@/features/board/demoPlannerBoardsQueryScope';
 import { filterTasksByName, filterTasksByStatus } from '@/features/task/hooks/useTaskFilteringHelpers';
-import { useSelectedBoardStorage } from '@/hooks/useLocalStorage';
 import { createSprint } from '@/lib/beerTrackerApi';
 
 import { useActiveTask } from '../hooks/useActiveTask';
@@ -35,16 +34,14 @@ import { CreateSprintModal } from './CreateSprintModal';
 import { SprintColumn } from './SprintColumn';
 
 interface BacklogPageProps {
-  /** Для демо-планера: доска из страницы, без чтения localStorage выбранной доски. */
-  lockedBoardId?: number;
+  /** Доска страницы: её называет адрес планера (в демо — фикстура). */
+  boardId: number;
   sprints: SprintListItem[];
   sprintsLoading: boolean;
 }
 
-export function BacklogPage({ lockedBoardId, sprints, sprintsLoading }: BacklogPageProps) {
+export function BacklogPage({ boardId: selectedBoardId, sprints, sprintsLoading }: BacklogPageProps) {
   const { t } = useI18n();
-  const [storedBoardId] = useSelectedBoardStorage();
-  const selectedBoardId = lockedBoardId ?? storedBoardId;
   const isDemoPlannerBoards = useDemoPlannerBoardsQueryScope();
   const queryClient = useQueryClient();
   const [isCreateSprintModalOpen, setIsCreateSprintModalOpen] = useState(false);

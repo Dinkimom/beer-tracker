@@ -51,3 +51,36 @@ test('TC-161: смена спринта в селекторе меняет ад�
   await expect(page).toHaveURL(plannerPath(boardId, sprints.next));
   await expectBoardLoaded(page);
 });
+
+test('TC-162: ссылка на другой спринт открывает его, а не последний открытый', async ({ page }) => {
+  const { boardId, sprints } = seed();
+  await page.goto(`/planner/${boardId}/sprint/${sprints.current}`);
+  await expectBoardLoaded(page);
+
+  // В памяти браузера — текущий спринт; адрес называет прошлый, и он главнее.
+  // Прошлый спринт пуст (вкладка «Задачи» без счётчика) — признак загрузки здесь селектор спринта.
+  await page.goto(`/planner/${boardId}/sprint/${sprints.previous}`);
+  await expect(page.getByRole('button', { name: new RegExp(`^${sprints.previous} `) }).first()).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page).toHaveURL(plannerPath(boardId, sprints.previous));
+
+  await test.step('корень теперь ведёт на него', async () => {
+    await page.goto('/');
+    await page.waitForURL(plannerPath(boardId, sprints.previous));
+  });
+});
+
+test('TC-163: адрес доски без спринта приводит к её спринту; спринта, которого нет, — к активному', async ({ page }) => {
+  const { boardId, sprints } = seed();
+  await page.goto(`/planner/${boardId}/sprint/${sprints.current}`);
+  await expectBoardLoaded(page);
+
+  await page.goto(`/planner/${boardId}`);
+  await page.waitForURL(plannerPath(boardId, sprints.current));
+  await expectBoardLoaded(page);
+
+  await page.goto(`/planner/${boardId}/sprint/987654`);
+  await page.waitForURL(plannerPath(boardId, sprints.current));
+  await expectBoardLoaded(page);
+});

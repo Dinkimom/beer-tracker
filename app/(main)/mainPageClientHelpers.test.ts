@@ -1,316 +1,145 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  getPlannerPathStorageSync,
-  getPlannerPathSyncRedirectTarget,
-  isPlannerDeepLinkStorageSyncPending,
-  plannerPathSelectionKey,
-  resolvePlannerQueryBoardId,
-  shouldKeepPlannerPathSprint,
-  shouldRedirectToSelectBoard,
-} from './mainPageClientHelpers';
+import { plannerCanonicalRedirect, resolvePlannerBoard, resolvePlannerSprint } from './mainPageClientHelpers';
 
 const BOOKING_BOARD = 14684;
+const MY_TEAM_BOARD = 15000;
 const STALE_YANDEX_BOARD = 31;
 
 function getBoardById(id: number) {
-  return id === BOOKING_BOARD ? { id } : null;
+  return id === BOOKING_BOARD || id === MY_TEAM_BOARD ? { id } : null;
 }
 
-const redirectBase = {
+const boardBase = {
+  boardsLoading: false,
   getBoardById,
-  isMounted: true,
-  isPlannerDeepLink: false,
-  selectedBoardId: null as number | null,
+  myTeamBoardId: null as number | null,
+  pathname: '/',
+  storedBoardId: null as number | null,
 };
 
-describe('resolvePlannerQueryBoardId', () => {
+describe('resolvePlannerBoard', () => {
   it('waits until the boards list has loaded', () => {
     expect(
-      resolvePlannerQueryBoardId({
-        boardsLoading: true,
-        getBoardById,
-        selectedBoardId: BOOKING_BOARD,
-      })
-    ).toBeNull();
+      resolvePlannerBoard({ ...boardBase, boardsLoading: true, pathname: `/planner/${BOOKING_BOARD}/sprint/7` })
+    ).toEqual({ boardId: null, needsBoardPick: false });
   });
 
-  it('returns the stored board only when it is in the org team list', () => {
+  it('takes the board from the planner URL, not from the last opened one', () => {
     expect(
-      resolvePlannerQueryBoardId({
-        boardsLoading: false,
-        getBoardById,
-        selectedBoardId: BOOKING_BOARD,
-      })
-    ).toBe(BOOKING_BOARD);
+      resolvePlannerBoard({ ...boardBase, pathname: `/planner/${BOOKING_BOARD}/sprint/7`, storedBoardId: MY_TEAM_BOARD })
+    ).toEqual({ boardId: BOOKING_BOARD, needsBoardPick: false });
   });
 
-  it('ignores a leftover board id that is not in GET /api/boards', () => {
+  it('sends a link to a board outside the org team list to the picker, even with a known stored board', () => {
     expect(
-      resolvePlannerQueryBoardId({
-        boardsLoading: false,
-        getBoardById,
-        selectedBoardId: STALE_YANDEX_BOARD,
+      resolvePlannerBoard({
+        ...boardBase,
+        myTeamBoardId: MY_TEAM_BOARD,
+        pathname: `/planner/${STALE_YANDEX_BOARD}/sprint/7`,
+        storedBoardId: BOOKING_BOARD,
       })
-    ).toBeNull();
+    ).toEqual({ boardId: null, needsBoardPick: true });
+  });
+
+  it('opens the last opened board on the root path', () => {
+    expect(resolvePlannerBoard({ ...boardBase, myTeamBoardId: MY_TEAM_BOARD, storedBoardId: BOOKING_BOARD })).toEqual({
+      boardId: BOOKING_BOARD,
+      needsBoardPick: false,
+    });
+  });
+
+  it('ignores a leftover board id that is not in GET /api/boards and falls back to the own team board', () => {
+    expect(
+      resolvePlannerBoard({ ...boardBase, myTeamBoardId: MY_TEAM_BOARD, storedBoardId: STALE_YANDEX_BOARD })
+    ).toEqual({ boardId: MY_TEAM_BOARD, needsBoardPick: false });
+  });
+
+  it('sends a user without a known board to the picker', () => {
+    expect(resolvePlannerBoard(boardBase)).toEqual({ boardId: null, needsBoardPick: true });
+    expect(resolvePlannerBoard({ ...boardBase, storedBoardId: STALE_YANDEX_BOARD })).toEqual({
+      boardId: null,
+      needsBoardPick: true,
+    });
   });
 });
 
-describe('shouldRedirectToSelectBoard', () => {
-  it('does not redirect before mount', () => {
-    expect(
-      shouldRedirectToSelectBoard({
-        ...redirectBase,
-        boardsLoading: false,
-        isMounted: false,
-        selectedBoardId: STALE_YANDEX_BOARD,
-      })
-    ).toBe(false);
+const SPRINTS = [
+  { id: 76985, status: 'released' },
+  { id: 78804, status: 'in_progress' },
+  { id: 78900, status: 'draft' },
+];
+
+const sprintBase = {
+  boardId: BOOKING_BOARD as number | null,
+  pathname: `/planner/${BOOKING_BOARD}/sprint/78900`,
+  sprints: SPRINTS,
+  storedBoardId: BOOKING_BOARD as number | null,
+  storedSprintId: 76985 as number | null,
+};
+
+describe('resolvePlannerSprint', () => {
+  it('follows the URL sprint, not the last opened one: a notification link is never reverted', () => {
+    expect(resolvePlannerSprint(sprintBase)).toBe(78900);
   });
 
-  it('sends a user without a stored board to the picker', () => {
-    expect(
-      shouldRedirectToSelectBoard({
-        ...redirectBase,
-        boardsLoading: false,
-        selectedBoardId: null,
-      })
-    ).toBe(true);
+  it('keeps the URL sprint until the sprints list has loaded', () => {
+    expect(resolvePlannerSprint({ ...sprintBase, pathname: `/planner/${BOOKING_BOARD}/sprint/1`, sprints: [] })).toBe(1);
   });
 
-  it('waits for the boards list before choosing a board for a user without one', () => {
-    expect(
-      shouldRedirectToSelectBoard({
-        ...redirectBase,
-        boardsLoading: true,
-        selectedBoardId: null,
-      })
-    ).toBe(false);
+  it('replaces a URL sprint that is missing from the board list with the active one', () => {
+    expect(resolvePlannerSprint({ ...sprintBase, pathname: `/planner/${BOOKING_BOARD}/sprint/1` })).toBe(78804);
   });
 
-  it('waits for the boards list before treating a stored id as stale', () => {
-    expect(
-      shouldRedirectToSelectBoard({
-        ...redirectBase,
-        boardsLoading: true,
-        selectedBoardId: STALE_YANDEX_BOARD,
-      })
-    ).toBe(false);
+  it('opens the last opened sprint of the same board on the root path', () => {
+    expect(resolvePlannerSprint({ ...sprintBase, pathname: '/' })).toBe(76985);
   });
 
-  it('sends a leftover board id that is not in the team list to the picker', () => {
-    expect(
-      shouldRedirectToSelectBoard({
-        ...redirectBase,
-        boardsLoading: false,
-        selectedBoardId: STALE_YANDEX_BOARD,
-      })
-    ).toBe(true);
+  it('does not carry the last opened sprint over to another board', () => {
+    expect(resolvePlannerSprint({ ...sprintBase, pathname: '/', storedBoardId: MY_TEAM_BOARD })).toBe(78804);
   });
 
-  it('keeps a stored board that belongs to the org', () => {
-    expect(
-      shouldRedirectToSelectBoard({
-        ...redirectBase,
-        boardsLoading: false,
-        selectedBoardId: BOOKING_BOARD,
-      })
-    ).toBe(false);
+  it('on a board-only path opens the last opened sprint of that board, else the active one', () => {
+    const pathname = `/planner/${BOOKING_BOARD}`;
+    expect(resolvePlannerSprint({ ...sprintBase, pathname })).toBe(76985);
+    expect(resolvePlannerSprint({ ...sprintBase, pathname, storedBoardId: MY_TEAM_BOARD })).toBe(78804);
   });
 
-  it('does not bounce a deep link to a known board while the list is loading', () => {
-    expect(
-      shouldRedirectToSelectBoard({
-        ...redirectBase,
-        boardsLoading: true,
-        isPlannerDeepLink: true,
-        plannerBoardId: BOOKING_BOARD,
-        selectedBoardId: null,
-      })
-    ).toBe(false);
-  });
-
-  it('does not bounce a deep link once the board is in the list', () => {
-    expect(
-      shouldRedirectToSelectBoard({
-        ...redirectBase,
-        boardsLoading: false,
-        isPlannerDeepLink: true,
-        plannerBoardId: BOOKING_BOARD,
-        selectedBoardId: BOOKING_BOARD,
-      })
-    ).toBe(false);
+  it('has no sprint without a board or when the board has no sprints', () => {
+    expect(resolvePlannerSprint({ ...sprintBase, boardId: null })).toBeNull();
+    expect(resolvePlannerSprint({ ...sprintBase, pathname: '/', sprints: [], storedSprintId: null })).toBeNull();
   });
 });
 
-describe('plannerPathSelectionKey', () => {
-  it('reads board and sprint from a planner path', () => {
-    expect(plannerPathSelectionKey('/planner/12/sprint/34')).toBe('12-34');
+describe('plannerCanonicalRedirect', () => {
+  const base = { boardId: BOOKING_BOARD as number | null, pathname: '/', searchParamsKey: 'tab=retro', sprintId: 78804 as number | null };
+
+  it('rewrites the root path to the canonical planner URL and keeps the query', () => {
+    expect(plannerCanonicalRedirect(base)).toBe(`/planner/${BOOKING_BOARD}/sprint/78804?tab=retro`);
   });
 
-  it('returns null outside the planner', () => {
-    expect(plannerPathSelectionKey('/')).toBeNull();
-    expect(plannerPathSelectionKey('/select-board')).toBeNull();
-  });
-});
-
-describe('isPlannerDeepLinkStorageSyncPending', () => {
-  it('blocks path-sync until the planner URL is written to storage', () => {
-    expect(
-      isPlannerDeepLinkStorageSyncPending({
-        lastSyncedPlannerKey: null,
-        pathname: '/planner/12/sprint/34',
-        plannerDeepLinkKey: '12-34',
-      })
-    ).toBe(true);
+  it('rewrites a planner URL whose sprint was replaced', () => {
+    expect(plannerCanonicalRedirect({ ...base, pathname: `/planner/${BOOKING_BOARD}/sprint/1`, searchParamsKey: '' })).toBe(
+      `/planner/${BOOKING_BOARD}/sprint/78804`
+    );
   });
 
-  it('blocks path-sync when the URL already changed but props still have the previous sprint', () => {
-    expect(
-      isPlannerDeepLinkStorageSyncPending({
-        lastSyncedPlannerKey: '12-34',
-        pathname: '/planner/12/sprint/34',
-        plannerDeepLinkKey: '12-56',
-      })
-    ).toBe(true);
+  it('keeps the URL that already names the board and sprint', () => {
+    expect(plannerCanonicalRedirect({ ...base, pathname: `/planner/${BOOKING_BOARD}/sprint/78804` })).toBeNull();
   });
 
-  it('blocks path-sync when lastSynced still points at the previous sprint', () => {
-    expect(
-      isPlannerDeepLinkStorageSyncPending({
-        lastSyncedPlannerKey: '12-56',
-        pathname: '/planner/12/sprint/34',
-        plannerDeepLinkKey: '12-56',
-      })
-    ).toBe(true);
+  it('names a board without sprints by the board-only path', () => {
+    expect(plannerCanonicalRedirect({ ...base, sprintId: null })).toBe(`/planner/${BOOKING_BOARD}?tab=retro`);
+    expect(plannerCanonicalRedirect({ ...base, pathname: `/planner/${BOOKING_BOARD}`, sprintId: null })).toBeNull();
   });
 
-  it('allows path-sync after URL, storage key and page props agree', () => {
-    expect(
-      isPlannerDeepLinkStorageSyncPending({
-        lastSyncedPlannerKey: '12-34',
-        pathname: '/planner/12/sprint/34',
-        plannerDeepLinkKey: '12-34',
-      })
-    ).toBe(false);
+  it('moves a board-only path to the sprint path once a sprint is chosen', () => {
+    expect(plannerCanonicalRedirect({ ...base, pathname: `/planner/${BOOKING_BOARD}`, searchParamsKey: '' })).toBe(
+      `/planner/${BOOKING_BOARD}/sprint/78804`
+    );
   });
 
-  it('does not treat the root path as a pending deep link', () => {
-    expect(
-      isPlannerDeepLinkStorageSyncPending({
-        lastSyncedPlannerKey: null,
-        pathname: '/',
-        plannerDeepLinkKey: null,
-      })
-    ).toBe(false);
-  });
-});
-
-describe('getPlannerPathStorageSync', () => {
-  it('writes the URL sprint into storage on the first planner path', () => {
-    expect(
-      getPlannerPathStorageSync({
-        lastSyncedPlannerKey: null,
-        pathname: '/planner/12/sprint/34',
-      })
-    ).toEqual({ boardId: 12, key: '12-34', sprintId: 34 });
-  });
-
-  it('follows a notification navigation to another sprint before page props update', () => {
-    expect(
-      getPlannerPathStorageSync({
-        lastSyncedPlannerKey: '12-56',
-        pathname: '/planner/12/sprint/34',
-      })
-    ).toEqual({ boardId: 12, key: '12-34', sprintId: 34 });
-  });
-
-  it('is a no-op when storage already matches the URL', () => {
-    expect(
-      getPlannerPathStorageSync({
-        lastSyncedPlannerKey: '12-34',
-        pathname: '/planner/12/sprint/34',
-      })
-    ).toBeNull();
-  });
-});
-
-describe('getPlannerPathSyncRedirectTarget', () => {
-  const pathSyncBase = {
-    boardsLoading: false,
-    isMounted: true,
-    pathname: '/planner/12/sprint/34',
-    searchParamsKey: 'focusTask=DEV-1',
-    selectedBoardId: 12,
-    selectedSprintId: 56,
-    sprints: [{ id: 34 }, { id: 56 }],
-  };
-
-  it('does not revert a notification URL while deep-link sync is pending', () => {
-    expect(
-      getPlannerPathSyncRedirectTarget({
-        ...pathSyncBase,
-        isPlannerDeepLinkSyncPending: () => true,
-      })
-    ).toBeNull();
-  });
-
-  it('does not revert a link to an in-progress sprint when storage still has another sprint', () => {
-    expect(
-      getPlannerPathSyncRedirectTarget({
-        ...pathSyncBase,
-        isPlannerDeepLinkSyncPending: () => false,
-      })
-    ).toBeNull();
-  });
-
-  it('does not rewrite the path until the sprints list has loaded', () => {
-    expect(
-      getPlannerPathSyncRedirectTarget({
-        ...pathSyncBase,
-        isPlannerDeepLinkSyncPending: () => false,
-        sprints: [],
-      })
-    ).toBeNull();
-  });
-
-  it('rewrites a stale URL sprint that is missing from the board list', () => {
-    expect(
-      getPlannerPathSyncRedirectTarget({
-        ...pathSyncBase,
-        isPlannerDeepLinkSyncPending: () => false,
-        sprints: [{ id: 56 }],
-      })
-    ).toBe('/planner/12/sprint/56?focusTask=DEV-1');
-  });
-
-  it('keeps the current URL when storage already matches the path', () => {
-    expect(
-      getPlannerPathSyncRedirectTarget({
-        ...pathSyncBase,
-        isPlannerDeepLinkSyncPending: () => false,
-        selectedSprintId: 34,
-      })
-    ).toBeNull();
-  });
-});
-
-describe('shouldKeepPlannerPathSprint', () => {
-  it('keeps the URL sprint when it is still on the board', () => {
-    expect(
-      shouldKeepPlannerPathSprint({
-        pathname: '/planner/12/sprint/34',
-        sprints: [{ id: 34 }, { id: 56 }],
-      })
-    ).toBe(true);
-  });
-
-  it('allows a rewrite when the URL sprint is gone from the list', () => {
-    expect(
-      shouldKeepPlannerPathSprint({
-        pathname: '/planner/12/sprint/34',
-        sprints: [{ id: 56 }],
-      })
-    ).toBe(false);
+  it('stays put while there is no board to name', () => {
+    expect(plannerCanonicalRedirect({ ...base, boardId: null })).toBeNull();
   });
 });

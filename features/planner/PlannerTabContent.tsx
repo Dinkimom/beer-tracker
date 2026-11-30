@@ -38,10 +38,7 @@ const RetroPage = dynamic(
 
 interface PlannerTabContentProps {
   activeTab: SprintTab;
-  /**
-   * Демо-планер: организация, чьи правила интеграции берёт доска. Доска тогда задана страницей
-   * (`lockedBoardId`), а не выбором, сохранённым в браузере.
-   */
+  /** Демо-планер: организация, чьи правила интеграции берёт доска. */
   demoRulesOrganizationId?: string;
   goalTaskIds: string[];
   loading: boolean;
@@ -74,13 +71,11 @@ export function PlannerTabContent({
   tasksPending,
   onTasksReload,
 }: PlannerTabContentProps) {
-  const lockedBoardId = demoRulesOrganizationId == null ? undefined : selectedBoardId;
-
   return (
     <>
       {activeTab === 'backlog' && (
         <BacklogPage
-          lockedBoardId={lockedBoardId}
+          boardId={selectedBoardId}
           sprints={sprintSelection.sprints}
           sprintsLoading={sprintSelection.sprintsLoading}
         />
@@ -90,10 +85,10 @@ export function PlannerTabContent({
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <SprintPlanner
             {...sprintSelection}
+            boardId={selectedBoardId}
             demoPlannerRulesOrganizationId={demoRulesOrganizationId}
             goalTaskIds={goalTaskIds}
             loading={loading}
-            lockedBoardId={lockedBoardId}
             sprintInfo={sprintInfo}
             tasksReloading={reloadTasksPending}
             onTasksReload={onTasksReload}

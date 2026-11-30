@@ -1,31 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 
-import { parsePlannerPath } from '@/lib/planner/plannerUrl';
-import { resolveValidatedSprintId } from '@/lib/planner/resolveValidatedSprintId';
+import { isPlannerPath } from '@/lib/planner/plannerUrl';
 
-import {
-  getCanonicalPlannerRedirectTarget,
-  getPlannerPathStorageSync,
-  getPlannerPathSyncRedirectTarget,
-  isPlannerDeepLinkStorageSyncPending,
-  resolveSprintListValidationAction,
-  shouldRedirectToSelectBoard,
-} from './mainPageClientHelpers';
+import { plannerCanonicalRedirect } from './mainPageClientHelpers';
 
-/** Страница открыта по ссылке `/planner/:boardId/sprint/:sprintId`; `key` — `boardId-sprintId`. */
-interface PlannerDeepLink {
-  boardId: number;
-  key: string;
-  sprintId: number;
-}
-
-/** То, что страница знает до загрузки данных спринта: доски, адрес и прямая ссылка. */
+/** То, что страница знает до загрузки данных спринта: доски, адрес и роутер. */
 export interface MainPageShell {
   boardsLoading: boolean;
-  /** Прямая ссылка: доску проверяем в списке пользователя и синхронизируем хранилище; null — открыт корень. */
-  deepLink: PlannerDeepLink | null;
   isMounted: boolean;
-  /** Доска первой своей команды: открывается, когда сохранённой доски нет. */
+  /** Доска первой своей команды: открывается, когда последней открытой доски нет. */
   myTeamBoardId: number | null;
   pathname: string;
   router: { push: (url: string) => void; replace: (url: string, opts?: { scroll: boolean }) => void };
@@ -33,177 +16,54 @@ export interface MainPageShell {
   getBoardById: (id: number) => unknown;
 }
 
+/**
+ * Адрес планера и память о последнем открытом. Доска и спринт уже выбраны по адресу
+ * (`resolvePlannerBoard`, `resolvePlannerSprint`); здесь — три следствия этого выбора:
+ * запомнить его, увести на выбор команды, если доски нет, и привести адрес к каноническому.
+ * Обратного пути «хранилище → адрес» нет, поэтому переход по ссылке ничто не откатывает.
+ */
 export function useMainPageClientRedirects({
-  boardsLoading,
-  deepLink,
-  getBoardById,
+  boardId,
   isMounted,
-  myTeamBoardId,
+  needsBoardPick,
   pathname,
   router,
   searchParamsKey,
-  selectedBoardId,
-  selectedSprintId,
-  setSelectedBoardId,
-  setSelectedSprintIdState,
-  sprints,
-}: MainPageShell & {
-  selectedBoardId: number | null;
-  selectedSprintId: number | null;
-  setSelectedBoardId: (id: number | null) => void;
-  setSelectedSprintIdState: (value: number | ((current: number | null) => number | null) | null) => void;
-  sprints: Array<{ id: number; status?: string; archived?: boolean }>;
+  setStoredBoardId,
+  setStoredSprintId,
+  sprintId,
+}: Pick<MainPageShell, 'isMounted' | 'pathname' | 'router' | 'searchParamsKey'> & {
+  boardId: number | null;
+  /** Ни адрес, ни память, ни своя команда не дали доску из списка организации. */
+  needsBoardPick: boolean;
+  setStoredBoardId: (id: number | null) => void;
+  setStoredSprintId: (id: number | null) => void;
+  sprintId: number | null;
 }) {
-  // Эффекты зависят от значений ссылки, а не от объекта: он пересоздаётся на каждом рендере страницы.
-  const isPlannerDeepLink = deepLink != null;
-  const plannerBoardId = deepLink?.boardId;
-  const plannerDeepLinkKey = deepLink?.key ?? null;
-
-  /** Сохранённый спринт сверяется со списком доски; спринт из адреса имеет приоритет. */
-  const updateSprintIdWithValidation = useCallback(
-    (list: Array<{ id: number; status?: string; archived?: boolean }>) => {
-      const urlSprintId = parsePlannerPath(pathname)?.sprintId ?? null;
-      setSelectedSprintIdState((currentSprintId) => {
-        const next = resolveValidatedSprintId(currentSprintId, list, urlSprintId);
-        if (currentSprintId != null && next !== currentSprintId && !list.some((s) => s.id === currentSprintId)) {
-          console.warn(`Stored sprint ${currentSprintId} is not in the board sprint list, picking another one`);
-        }
-        return next;
-      });
-    },
-    [pathname, setSelectedSprintIdState]
-  );
-
-  const lastSyncedPlannerKeyRef = useRef<string | null>(null);
-  const isPlannerDeepLinkSyncPending = useCallback(
-    () =>
-      isPlannerDeepLinkStorageSyncPending({
-        lastSyncedPlannerKey: lastSyncedPlannerKeyRef.current,
-        pathname,
-        plannerDeepLinkKey,
-      }),
-    [pathname, plannerDeepLinkKey]
-  );
-
-  /**
-   * URL (pathname) → storage сразу. Не берём board/sprint из props страницы: при
-   * `router.push` из уведомлений `usePathname` обновляется раньше `use(params)`,
-   * и запись «старых» props откатывает переход. Path-sync (storage → URL)
-   * блокируется, пока ключ pathname не записан и пока props не догнали URL.
-   */
+  // Память о последнем открытом: с неё начинает корень `/` и её читают экраны вне этой страницы.
   useLayoutEffect(() => {
-    if (!isMounted) return;
-    const next = getPlannerPathStorageSync({
-      lastSyncedPlannerKey: lastSyncedPlannerKeyRef.current,
-      pathname,
-    });
-    if (!next) return;
-    lastSyncedPlannerKeyRef.current = next.key;
-    setSelectedBoardId(next.boardId);
-    setSelectedSprintIdState(next.sprintId);
-  }, [isMounted, pathname, setSelectedBoardId, setSelectedSprintIdState]);
-
-  useLayoutEffect(() => {
-    if (!isMounted || !isPlannerDeepLink || boardsLoading) return;
-    if (plannerBoardId == null || getBoardById(plannerBoardId)) return;
-    router.replace('/select-board');
-  }, [isMounted, isPlannerDeepLink, boardsLoading, plannerBoardId, getBoardById, router]);
+    if (!isMounted || boardId == null) return;
+    setStoredBoardId(boardId);
+    setStoredSprintId(sprintId);
+  }, [boardId, isMounted, setStoredBoardId, setStoredSprintId, sprintId]);
 
   useEffect(() => {
-    const next = getCanonicalPlannerRedirectTarget({
-      boardsLoading,
-      getBoardById,
-      isMounted,
-      isPlannerDeepLinkSyncPending,
-      pathname,
-      searchParamsKey,
-      selectedBoardId,
-      selectedSprintId,
-    });
-    if (!next) return;
-    router.replace(next, { scroll: false });
-  }, [
-    isMounted,
-    boardsLoading,
-    isPlannerDeepLinkSyncPending,
-    pathname,
-    selectedBoardId,
-    selectedSprintId,
-    getBoardById,
-    router,
-    searchParamsKey,
-  ]);
-
-  useEffect(() => {
-    const next = getPlannerPathSyncRedirectTarget({
-      boardsLoading,
-      isMounted,
-      isPlannerDeepLinkSyncPending,
-      pathname,
-      searchParamsKey,
-      selectedBoardId,
-      selectedSprintId,
-      sprints,
-    });
-    if (!next) return;
-    router.replace(next, { scroll: false });
-  }, [
-    isMounted,
-    boardsLoading,
-    isPlannerDeepLinkSyncPending,
-    pathname,
-    selectedBoardId,
-    selectedSprintId,
-    router,
-    searchParamsKey,
-    sprints,
-  ]);
-
-  useEffect(() => {
-    if (
-      !shouldRedirectToSelectBoard({
-        boardsLoading,
-        getBoardById,
-        isMounted,
-        isPlannerDeepLink,
-        plannerBoardId,
-        selectedBoardId,
-      })
-    ) {
+    if (!isMounted || !needsBoardPick) return;
+    if (isPlannerPath(pathname)) {
+      // Ссылка на доску, которой нет у пользователя: память не трогаем — она про его собственную доску.
+      router.replace('/select-board');
       return;
     }
-    setSelectedSprintIdState(null);
-    if (myTeamBoardId != null) {
-      setSelectedBoardId(myTeamBoardId);
-      return;
-    }
-    setSelectedBoardId(null);
+    setStoredBoardId(null);
+    setStoredSprintId(null);
     router.push('/select-board');
-  }, [
-    boardsLoading,
-    getBoardById,
-    isMounted,
-    isPlannerDeepLink,
-    myTeamBoardId,
-    plannerBoardId,
-    router,
-    selectedBoardId,
-    setSelectedBoardId,
-    setSelectedSprintIdState,
-  ]);
+  }, [isMounted, needsBoardPick, pathname, router, setStoredBoardId, setStoredSprintId]);
 
   useEffect(() => {
-    const action = resolveSprintListValidationAction({
-      isPlannerDeepLinkSyncPending,
-      selectedBoardId,
-      sprintsLength: sprints.length,
-    });
-    if (action === 'clear-sprint') {
-      setSelectedSprintIdState(null);
-      return;
+    if (!isMounted) return;
+    const next = plannerCanonicalRedirect({ boardId, pathname, searchParamsKey, sprintId });
+    if (next) {
+      router.replace(next, { scroll: false });
     }
-    if (action === 'validate') {
-      updateSprintIdWithValidation(sprints);
-    }
-  }, [isPlannerDeepLinkSyncPending, sprints, selectedBoardId, setSelectedSprintIdState, updateSprintIdWithValidation]);
+  }, [boardId, isMounted, pathname, router, searchParamsKey, sprintId]);
 }

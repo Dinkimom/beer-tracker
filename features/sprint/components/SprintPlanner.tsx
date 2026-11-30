@@ -8,15 +8,12 @@ import { useSprintPlannerViewModel } from './SprintPlanner/hooks/useSprintPlanne
 import { SprintPlannerView } from './SprintPlanner/SprintPlannerView';
 
 interface SprintPlannerProps {
+  /** Доска страницы: её называет адрес планера (в демо — фикстура). На неё идут все запросы данных. */
+  boardId: number;
   /** Для `/demo/planner`: UUID организации в БД для загрузки правил интеграции без активного tenant. */
   demoPlannerRulesOrganizationId?: string;
   goalTaskIds?: string[];
   loading?: boolean;
-  /**
-   * Если задан — запросы данных планера (задачи, отпуска, кэш-ключи React Query и т.д.) идут на эту доску,
-   * а не на `selectedBoardId` из localStorage основного планера.
-   */
-  lockedBoardId?: number;
   selectedSprintId: number | null;
   sprintInfo: SprintInfo | null;
   sprints: SprintListItem[];
@@ -38,12 +35,12 @@ export const SprintPlanner = observer(function SprintPlanner({
   onTasksReload,
   tasksReloading = false,
   demoPlannerRulesOrganizationId,
-  lockedBoardId,
+  boardId,
 }: SprintPlannerProps) {
   const viewModel = useSprintPlannerViewModel({
     demoPlannerRulesOrganizationId,
     goalTaskIds,
-    lockedBoardId,
+    boardId,
     onSprintChange,
     onTasksReload,
     selectedSprintId,

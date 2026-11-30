@@ -345,6 +345,20 @@
 - Ожидаемо: в адресе id выбранного спринта, доска показывает его; после перезагрузки открыт тот же спринт.
 - Автотест: e2e/stand/plannerUrl.spec.ts
 
+### TC-162: Ссылка на другой спринт
+- Контур: боевой
+- Код: app/(main)/mainPageClientHelpers.ts, app/(main)/useMainPageClientData.ts, app/(main)/useMainPageClientRedirects.ts
+- Шаги: открыть планер на текущем спринте; открыть ссылку `/planner/:доска/sprint/:спринт` с прошлым спринтом; открыть `/`.
+- Ожидаемо: открывается спринт из ссылки, адрес не откатывается на последний открытый; после этого корень ведёт на спринт из ссылки.
+- Автотест: e2e/stand/plannerUrl.spec.ts
+
+### TC-163: Адрес доски без спринта и адрес с несуществующим спринтом
+- Контур: боевой
+- Код: app/(main)/planner/, app/(main)/mainPageClientHelpers.ts, lib/planner/plannerUrl.ts
+- Шаги: открыть `/planner/:доска`; открыть `/planner/:доска/sprint/:спринт` со спринтом, которого у доски нет.
+- Ожидаемо: в обоих случаях адрес переписывается на спринт доски (последний открытый, иначе активный), доска загружена.
+- Автотест: e2e/stand/plannerUrl.spec.ts
+
 ### TC-157: Настройки трекера в админке
 - Контур: боевой
 - Код: app/admin/tracker/, features/admin/components/AdminTrackerSection.tsx, features/admin/components/AdminTrackerSectionTokenFields.tsx, features/admin/components/AdminTrackerIntegrationSection/

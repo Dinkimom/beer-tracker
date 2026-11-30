@@ -46,18 +46,6 @@ function computeMainPagePlannerAccessDenied(params: {
   );
 }
 
-function buildBoardChangeReplacePath(params: {
-  boardId: number;
-  searchParamsKey: string;
-  sprintToSelect: SprintListItem | null;
-}): string {
-  const pathBase =
-    params.sprintToSelect != null
-      ? buildPlannerPath(params.boardId, params.sprintToSelect.id)
-      : '/';
-  return appendQuery(pathBase, params.searchParamsKey);
-}
-
 const sprintTabParser = parseAsStringLiteral(SPRINT_TABS).withDefault('board');
 
 /**
@@ -66,13 +54,7 @@ const sprintTabParser = parseAsStringLiteral(SPRINT_TABS).withDefault('board');
  */
 let mainPageClientShellEverReady = false;
 
-interface MainPageClientProps {
-  /** Если открыто по ссылке `/planner/:boardId/sprint/:sprintId` — проверяем доску в списке пользователя и синхронизируем хранилище */
-  plannerBoardId?: number;
-  plannerSprintId?: number;
-}
-
-export default function MainPageClient({ plannerBoardId, plannerSprintId }: MainPageClientProps = {}) {
+export default function MainPageClient() {
   const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
@@ -86,12 +68,6 @@ export default function MainPageClient({ plannerBoardId, plannerSprintId }: Main
     },
     { shallow: false }
   );
-
-  // Страница ссылки сама отсекает нечисловые id, поэтому доска и спринт приходят только парой.
-  const deepLink =
-    plannerBoardId != null && plannerSprintId != null
-      ? { boardId: plannerBoardId, key: `${plannerBoardId}-${plannerSprintId}`, sprintId: plannerSprintId }
-      : null;
 
   const searchParamsKey = searchParams.toString();
 
@@ -129,8 +105,6 @@ export default function MainPageClient({ plannerBoardId, plannerSprintId }: Main
     selectedBoardId,
     selectedSprintId,
     selectedSprintName,
-    setSelectedBoardId,
-    setSelectedSprintId,
     showFullScreenLoading,
     sprintInfo,
     sprints,
@@ -141,7 +115,6 @@ export default function MainPageClient({ plannerBoardId, plannerSprintId }: Main
     activeTab,
     boardsLoading,
     boardSwitchPending: isBoardSwitchPending,
-    deepLink,
     getBoardById,
     isMounted,
     myTeamBoardId,
@@ -181,50 +154,34 @@ export default function MainPageClient({ plannerBoardId, plannerSprintId }: Main
     reloadTasksMutation.mutate(options);
   };
 
-  const handleBoardChange = useCallback(async (boardId: number | null) => {
-    if (!boardId) {
-      setSelectedBoardId(null);
-      router.push('/select-board');
-      return;
-    }
+  // Смена доски — это смена адреса: выбор и память о последнем открытом обновятся следом за ним.
+  const handleBoardChange = useCallback(
+    async (boardId: number | null) => {
+      if (!boardId) {
+        router.push('/select-board');
+        return;
+      }
+      if (boardId === selectedBoardId) {
+        return;
+      }
 
-    if (boardId === selectedBoardId) {
-      return;
-    }
-
-    setIsBoardSwitchPending(true);
-    try {
-      const sprintsData: SprintListItem[] = await queryClient.fetchQuery({
-        queryFn: () => fetchSprints(boardId),
-        queryKey: sprintsQueryKey(boardId),
-        staleTime: SPRINTS_STALE_TIME_MS,
-      });
-      const sprintToSelect = pickDefaultSprint(sprintsData);
-
-      setSelectedBoardId(boardId);
-      setSelectedSprintId(sprintToSelect?.id ?? null);
-
-      router.replace(
-        buildBoardChangeReplacePath({
-          boardId,
-          searchParamsKey,
-          sprintToSelect,
-        }),
-        { scroll: false }
-      );
-    } catch (err) {
-      console.error('Error loading sprints:', err);
-    } finally {
-      setIsBoardSwitchPending(false);
-    }
-  }, [
-    selectedBoardId,
-    setSelectedBoardId,
-    setSelectedSprintId,
-    router,
-    queryClient,
-    searchParamsKey,
-  ]);
+      setIsBoardSwitchPending(true);
+      try {
+        const sprintsData: SprintListItem[] = await queryClient.fetchQuery({
+          queryFn: () => fetchSprints(boardId),
+          queryKey: sprintsQueryKey(boardId),
+          staleTime: SPRINTS_STALE_TIME_MS,
+        });
+        const path = buildPlannerPath(boardId, pickDefaultSprint(sprintsData)?.id);
+        router.replace(appendQuery(path, searchParamsKey), { scroll: false });
+      } catch (err) {
+        console.error('Error loading sprints:', err);
+      } finally {
+        setIsBoardSwitchPending(false);
+      }
+    },
+    [selectedBoardId, router, queryClient, searchParamsKey]
+  );
 
   const plannerAccessDenied = computeMainPagePlannerAccessDenied({
     activeOrganizationCanUsePlanner: productTenant.activeOrganization?.canUsePlanner,

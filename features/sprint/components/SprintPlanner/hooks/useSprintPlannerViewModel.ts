@@ -33,9 +33,9 @@ import { useSprintPlannerViewModelInteractions } from './useSprintPlannerViewMod
 import { useSprintPlannerWorkflowScreens } from './useSprintPlannerWorkflowScreens';
 
 interface UseSprintPlannerViewModelParams {
+  boardId: number;
   demoPlannerRulesOrganizationId?: string;
   goalTaskIds: string[];
-  lockedBoardId?: number;
   selectedSprintId: number | null;
   sprintInfo: SprintInfo | null;
   sprints: SprintListItem[];
@@ -49,7 +49,7 @@ interface UseSprintPlannerViewModelParams {
 export function useSprintPlannerViewModel({
   demoPlannerRulesOrganizationId,
   goalTaskIds,
-  lockedBoardId,
+  boardId: boardIdForPlannerData,
   onSprintChange,
   onTasksReload,
   selectedSprintId,
@@ -72,7 +72,6 @@ export function useSprintPlannerViewModel({
 
   const preferences = useSprintPlannerLocalPreferences();
   const {
-    selectedBoardId,
     assigneeColumnWidth,
     setAssigneeColumnWidth,
     featureColumnWidth,
@@ -86,9 +85,6 @@ export function useSprintPlannerViewModel({
     linksDimOnHover,
     kanbanGroupBy,
   } = preferences;
-
-  const boardIdForPlannerData: number | null =
-    lockedBoardId !== undefined ? lockedBoardId : selectedBoardId;
 
   const plannerIntegrationRules = useSprintPlannerIntegrationRules({
     boardIdForPlannerData,

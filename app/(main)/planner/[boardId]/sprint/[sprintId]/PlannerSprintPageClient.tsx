@@ -21,5 +21,6 @@ export default function PlannerSprintPageClient({
     );
   }
 
-  return <MainPageClient plannerBoardId={boardId} plannerSprintId={sprintId} />;
+  // Доску и спринт планер читает из адреса сам: `usePathname` обновляется раньше, чем `use(params)`.
+  return <MainPageClient />;
 }

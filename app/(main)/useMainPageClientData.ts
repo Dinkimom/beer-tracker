@@ -1,13 +1,16 @@
 import type { SprintTab } from '@/components/PageHeader';
+import type { SprintListItem } from '@/types/tracker';
 
 import { useCallback } from 'react';
 
+import { useSprints } from '@/features/sprint/hooks/useSprints';
 import { useSelectedBoardStorage, useSelectedSprintStorage } from '@/hooks/useLocalStorage';
 import { useProductTenantOrganizations } from '@/hooks/useProductTenantOrganizations';
 
 import {
   canonicalPlannerUrl,
-  resolvePlannerQueryBoardId,
+  resolvePlannerBoard,
+  resolvePlannerSprint,
   resolveShowFullScreenLoading,
   resolveSprintDataErrorMessage,
   selectedSprintDisplayName,
@@ -15,11 +18,12 @@ import {
 import { type MainPageShell, useMainPageClientRedirects } from './useMainPageClientRedirects';
 import { useMainPageSprintBundle } from './useMainPageSprintBundle';
 
+const NO_SPRINTS: SprintListItem[] = [];
+
 export function useMainPageClientData({
   activeTab,
   boardsLoading,
   boardSwitchPending,
-  deepLink,
   getBoardById,
   isMounted,
   myTeamBoardId,
@@ -32,14 +36,24 @@ export function useMainPageClientData({
   boardSwitchPending: boolean;
   t: (key: string) => string;
 }) {
+  // Хранилище браузера — память о последнем открытом, а не источник выбора: доску и спринт называет адрес.
   const [storedBoardId, setSelectedBoardId] = useSelectedBoardStorage();
   const [storedSprintId, setSelectedSprintIdState] = useSelectedSprintStorage();
-  const queryBoardId = resolvePlannerQueryBoardId({
+  const { boardId: queryBoardId, needsBoardPick } = resolvePlannerBoard({
     boardsLoading,
     getBoardById,
-    selectedBoardId: storedBoardId,
+    myTeamBoardId,
+    pathname,
+    storedBoardId,
   });
-  const querySprintId = queryBoardId != null ? storedSprintId : null;
+  const { data: boardSprints } = useSprints(queryBoardId);
+  const querySprintId = resolvePlannerSprint({
+    boardId: queryBoardId,
+    pathname,
+    sprints: boardSprints ?? NO_SPRINTS,
+    storedBoardId,
+    storedSprintId,
+  });
 
   const sprintBundle = useMainPageSprintBundle({
     activeTab,
@@ -58,24 +72,19 @@ export function useMainPageClientData({
     tasksLoading,
     tasksPending,
   } = sprintBundle;
-  const effectiveSprintId = querySprintId ?? deepLink?.sprintId ?? null;
-  const selectedSprintFromList = sprints.find((s) => s.id === effectiveSprintId);
+  const selectedSprintFromList = sprints.find((s) => s.id === querySprintId);
   const selectedSprintName = selectedSprintDisplayName(selectedSprintFromList, sprintInfo);
 
   useMainPageClientRedirects({
-    boardsLoading,
-    deepLink,
-    getBoardById,
+    boardId: queryBoardId,
     isMounted,
-    myTeamBoardId,
+    needsBoardPick,
     pathname,
     router,
     searchParamsKey,
-    selectedBoardId: storedBoardId,
-    selectedSprintId: storedSprintId,
-    setSelectedBoardId,
-    setSelectedSprintIdState,
-    sprints,
+    setStoredBoardId: setSelectedBoardId,
+    setStoredSprintId: setSelectedSprintIdState,
+    sprintId: querySprintId,
   });
 
   const productTenant = useProductTenantOrganizations();
@@ -98,14 +107,14 @@ export function useMainPageClientData({
     tasksPending,
   });
 
+  // Смена спринта — это смена адреса; выбор и память обновятся следом за ним.
   const handleSprintChange = useCallback(
     (sprintId: number | null) => {
-      setSelectedSprintIdState(sprintId);
       if (queryBoardId != null && sprintId != null) {
         router.replace(canonicalPlannerUrl(queryBoardId, sprintId, searchParamsKey), { scroll: false });
       }
     },
-    [setSelectedSprintIdState, queryBoardId, router, searchParamsKey]
+    [queryBoardId, router, searchParamsKey]
   );
 
   return {
@@ -117,8 +126,6 @@ export function useMainPageClientData({
     selectedBoardId: queryBoardId,
     selectedSprintId: querySprintId,
     selectedSprintName,
-    setSelectedBoardId,
-    setSelectedSprintId: setSelectedSprintIdState,
     showFullScreenLoading,
     sprintInfo,
     sprints,

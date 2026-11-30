@@ -2,11 +2,12 @@
 const PLANNER_FOCUS_TASK_QUERY_KEY = 'focusTask';
 
 /**
- * Канонический путь к планировщику спринта (доска + спринт в URL для прямых ссылок).
+ * Канонический путь планера: доска и спринт в адресе — источник выбора и прямая ссылка.
+ * У доски без спринтов спринта в пути нет (`/planner/:доска`).
  * Query-параметры (page, tab, фильтры) добавляются отдельно.
  */
-export function buildPlannerPath(boardId: number, sprintId: number): string {
-  return `/planner/${boardId}/sprint/${sprintId}`;
+export function buildPlannerPath(boardId: number, sprintId?: number | null): string {
+  return sprintId == null ? `/planner/${boardId}` : `/planner/${boardId}/sprint/${sprintId}`;
 }
 
 export function appendPlannerFocusTaskQuery(path: string, focusTaskId: string): string {
@@ -34,12 +35,13 @@ export function setPlannerFocusTaskQuery(params: URLSearchParams, focusTaskId: s
   }
 }
 
-const PLANNER_PATH_RE = /^\/planner\/(\d+)\/sprint\/(\d+)(?:\/|$)/;
+const PLANNER_PATH_RE = /^\/planner\/(\d+)(?:\/sprint\/(\d+))?(?:\/|$)/;
 
-export function parsePlannerPath(pathname: string): { boardId: number; sprintId: number } | null {
+/** Доска и спринт из адреса планера; `sprintId: null` — путь доски без спринта. */
+export function parsePlannerPath(pathname: string): { boardId: number; sprintId: number | null } | null {
   const m = pathname.match(PLANNER_PATH_RE);
   if (!m) return null;
-  return { boardId: parseInt(m[1], 10), sprintId: parseInt(m[2], 10) };
+  return { boardId: parseInt(m[1], 10), sprintId: m[2] == null ? null : parseInt(m[2], 10) };
 }
 
 export function isPlannerPath(pathname: string): boolean {

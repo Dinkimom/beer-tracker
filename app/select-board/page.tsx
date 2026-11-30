@@ -25,7 +25,7 @@ function plannerUrlAfterBoardSelect(boardId: number, sprint: SprintListItem | nu
   if (sprint) {
     return `${buildPlannerPath(boardId, sprint.id)}?page=sprints&tab=board`;
   }
-  return '/';
+  return buildPlannerPath(boardId);
 }
 
 export default function SelectBoardPage() {

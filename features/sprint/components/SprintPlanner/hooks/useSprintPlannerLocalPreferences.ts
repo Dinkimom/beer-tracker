@@ -7,7 +7,6 @@ import {
   useLinksDimOnHoverStorage,
   useOccupancyAssigneeFilterStorage,
   useParticipantsColumnWidthStorage,
-  useSelectedBoardStorage,
   useSwimlaneFactTimelineVisibleStorage,
   useSwimlaneImagesVisibleStorage,
   useSwimlaneLinksVisibilityStorage,
@@ -15,11 +14,10 @@ import {
 } from '@/hooks/useLocalStorage';
 
 /**
- * Настройки планировщика из localStorage (доска, свимлейн, канбан, синхронизация с трекером).
+ * Настройки планировщика из localStorage (свимлейн, канбан, синхронизация с трекером).
  * Собраны в одном месте, чтобы не размазывать десяток хуков по SprintPlanner.
  */
 export function useSprintPlannerLocalPreferences() {
-  const [selectedBoardId] = useSelectedBoardStorage();
   const [assigneeColumnWidth, setAssigneeColumnWidth] =
     useParticipantsColumnWidthStorage(DEVELOPER_COLUMN_WIDTH);
   const [featureColumnWidth, setFeatureColumnWidth] =
@@ -35,7 +33,6 @@ export function useSprintPlannerLocalPreferences() {
   const [kanbanGroupBy] = useKanbanGroupByStorage();
 
   return {
-    selectedBoardId,
     assigneeColumnWidth,
     setAssigneeColumnWidth,
     featureColumnWidth,
