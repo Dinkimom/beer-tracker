@@ -422,8 +422,8 @@ export function createSprintContextMcpServer(input: {
           sprintId,
         });
         const reviewHint = result.persistNotes
-          ? 'Review translucent drafts on the planner plus summary/scheduleBefore→schedule/positionChanges/capacityPreview, then call apply_plan_patch with the same ops + applyToken and confirm=true.'
-          : 'Review summary/scheduleBefore→schedule/positionChanges/capacityPreview (no draft notes written). Call apply_plan_patch with the same ops + applyToken and confirm=true to write.';
+          ? 'Review translucent drafts on the planner plus summary/scheduleBefore→schedule/positionChanges/capacityPreview, then call apply_plan_patch with the ops of this result + applyToken and confirm=true.'
+          : 'Review summary/scheduleBefore→schedule/positionChanges/capacityPreview (no draft notes written). Call apply_plan_patch with the ops of this result + applyToken and confirm=true to write.';
         const hint =
           result.hints && result.hints.length > 0
             ? `${result.hints.join(' ')} ${reviewHint}`
@@ -442,7 +442,7 @@ export function createSprintContextMcpServer(input: {
     'apply_plan_patch',
     {
       description:
-        'Apply a previously proposed plan patch. Requires confirm=true and the applyToken from propose_plan_patch (same ops). The patch is applied in one transaction: draft notes are confirmed and ops written together. onError=stop (default): any failed op rolls back the whole patch (rolledBack=true, nothing applied; the token stays usable for a retry). onError=continue: a failed op is skipped, the rest are applied and per-op errors reported. Each applyToken works once: a repeat returns already_applied — propose again for a new token. upsertPosition writes the card start/deadline to the tracker issue (like a move on the board) and, with syncToTracker=true, first adds the issue to the tracker sprint and assigns; deletePosition without moveToSprintId clears the issue start/deadline in the tracker; deletePosition with moveToSprintId moves the issue to that tracker sprint after the patch is saved (a tracker failure is a warning on that op; the BT change stays). Returns schedule + capacity. Not silent — refuse without confirm.',
+        'Apply a previously proposed plan patch. Requires confirm=true and the applyToken and the ops array from the propose_plan_patch result (the server fills in note heights there, so they may differ from the ops you sent). The patch is applied in one transaction: draft notes are confirmed and ops written together. onError=stop (default): any failed op rolls back the whole patch (rolledBack=true, nothing applied; the token stays usable for a retry). onError=continue: a failed op is skipped, the rest are applied and per-op errors reported. Each applyToken works once: a repeat returns already_applied — propose again for a new token. upsertPosition writes the card start/deadline to the tracker issue (like a move on the board) and, with syncToTracker=true, first adds the issue to the tracker sprint and assigns; deletePosition without moveToSprintId clears the issue start/deadline in the tracker; deletePosition with moveToSprintId moves the issue to that tracker sprint after the patch is saved (a tracker failure is a warning on that op; the BT change stays). Returns schedule + capacity. Not silent — refuse without confirm.',
       inputSchema: {
         applyToken: z.string().min(1).describe('Token from propose_plan_patch'),
         confirm: z
@@ -452,7 +452,7 @@ export function createSprintContextMcpServer(input: {
           .enum(['continue', 'stop'])
           .optional()
           .describe('stop (default): roll back the whole patch on the first failed op. continue: skip failed ops, apply the rest.'),
-        ops: SprintPlanPatchOpsSchema.describe('Exact ops array from propose_plan_patch'),
+        ops: SprintPlanPatchOpsSchema.describe('The ops array from the propose_plan_patch result, as returned'),
         sprintId: z.number().int().positive().describe('Tracker sprint id'),
       },
     },

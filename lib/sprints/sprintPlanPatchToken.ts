@@ -16,8 +16,27 @@ interface PlanPatchTokenPayload {
   v: 1;
 }
 
+/**
+ * JSON с ключами по алфавиту. Propose хеширует ops после подбора высоты заметок
+ * (`height` дописывается в конец объекта), apply — после zod-разбора (ключи в порядке
+ * схемы): без сортировки одни и те же ops дают разный хеш.
+ */
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => canonicalJson(item ?? null)).join(',')}]`;
+  }
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value)
+      .filter(([, item]) => item !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`);
+    return `{${entries.join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
 export function hashSprintPlanPatchOps(ops: SprintPlanPatchOp[]): string {
-  return createHash('sha256').update(JSON.stringify(ops)).digest('hex');
+  return createHash('sha256').update(canonicalJson(ops)).digest('hex');
 }
 
 export function proposalIdFromOpsHash(opsHash: string): string {
@@ -159,7 +178,11 @@ export function verifySprintPlanPatchToken(input: {
     return { ok: false, error: 'invalid_apply_token: sprint/org mismatch' };
   }
   if (payload.opsHash !== hashSprintPlanPatchOps(input.ops)) {
-    return { ok: false, error: 'invalid_apply_token: ops hash mismatch' };
+    return {
+      ok: false,
+      error:
+        'invalid_apply_token: ops hash mismatch — pass the ops array from the propose_plan_patch result (it carries the fitted note heights), not the ops you sent',
+    };
   }
   return { draftNoteIds: payload.draftNoteIds ?? [], exp: payload.exp, ok: true };
 }

@@ -136,4 +136,46 @@ describe('sprintPlanPatchToken', () => {
       ok: true,
     });
   });
+
+  it('accepts the same ops with keys in another order (fitted note height appended last)', () => {
+    const fitted = [
+      {
+        assigneeId: '__team__',
+        day: 0,
+        op: 'createNote',
+        part: 0,
+        text: 'A',
+        width: 2,
+        height: 1,
+      },
+    ] as SprintPlanPatchOp[];
+    const parsedOrder = [
+      {
+        assigneeId: '__team__',
+        day: 0,
+        height: 1,
+        op: 'createNote',
+        part: 0,
+        text: 'A',
+        width: 2,
+      },
+    ] as SprintPlanPatchOp[];
+    const token = signSprintPlanPatchToken({ ops: fitted, organizationId: 'org-1', sprintId: 1152 });
+    expect(
+      verifySprintPlanPatchToken({ applyToken: token, ops: parsedOrder, organizationId: 'org-1', sprintId: 1152 })
+    ).toMatchObject({ ok: true });
+  });
+
+  it('still rejects ops without the fitted height and says which ops to pass', () => {
+    const fitted = [
+      { assigneeId: '__team__', day: 0, op: 'createNote', part: 0, text: 'A', height: 1 },
+    ] as SprintPlanPatchOp[];
+    const sent = [
+      { assigneeId: '__team__', day: 0, op: 'createNote', part: 0, text: 'A' },
+    ] as SprintPlanPatchOp[];
+    const token = signSprintPlanPatchToken({ ops: fitted, organizationId: 'org-1', sprintId: 1152 });
+    expect(
+      verifySprintPlanPatchToken({ applyToken: token, ops: sent, organizationId: 'org-1', sprintId: 1152 })
+    ).toMatchObject({ ok: false, error: expect.stringContaining('propose_plan_patch result') });
+  });
 });
