@@ -137,10 +137,13 @@ export function AdminPlannerTimelinePage() {
       {isError ? <p className={muted}>{t('admin.plannerTimeline.loadFailed')}</p> : null}
       {scale && !isLoading ? (
         <form
-          className="grid items-start gap-x-16 gap-y-6 pt-5 text-sm xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]"
+          className={`grid items-start gap-x-16 gap-y-6 pt-5 text-sm ${
+            scale.estimateUnit === 'custom' ? '' : 'xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]'
+          }`}
           onSubmit={onSubmit}
         >
-          {/* Слева — настройки и «Сохранить», справа — шкала, которая из них получается. */}
+          {/* Слева — настройки и «Сохранить», справа — шкала, которая из них получается.
+              У своей таблицы превью нет, а ползункам нужна ширина — колонка одна. */}
           <div className="space-y-6">
           <fieldset className="space-y-2">
             <legend className={hCard}>{t('admin.plannerTimeline.slotsTitle')}</legend>
@@ -191,7 +194,7 @@ export function AdminPlannerTimelinePage() {
             {saving ? t('admin.plannerTimeline.saving') : t('admin.plannerTimeline.save')}
           </Button>
           </div>
-          <div className="max-w-2xl">
+          <div className="max-w-2xl empty:hidden">
             <PlannerTimelinePresetPreview scale={scale} />
           </div>
         </form>

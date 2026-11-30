@@ -35,7 +35,7 @@ export function PlannerTimelineCustomStepsFields({
   const last = steps[steps.length - 1];
 
   return (
-    <div className="space-y-3">
+    <div className="max-w-3xl space-y-3">
       <div className="grid w-full grid-cols-[2.5rem_7.25rem_minmax(0,1fr)_10.5rem] items-center gap-x-3 gap-y-3">
         <span />
         <span />
