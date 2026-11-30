@@ -26,7 +26,25 @@ const SwimlaneDiagramCanvas = dynamic(
 interface SwimlaneDiagramEditorProps {
   initialScene: ExcalidrawCommentScene;
   onClose: () => void;
-  onSave: (scene: ExcalidrawCommentScene) => void;
+  /** Записать сцену; `false` — не получилось (окно повторит позже). */
+  onSave: (scene: ExcalidrawCommentScene) => Promise<boolean>;
+}
+
+type DiagramSaveState = 'failed' | 'saved' | 'saving' | 'tooLarge';
+
+/** Пауза в рисовании, после которой схема сохраняется сама. */
+const AUTOSAVE_DELAY_MS = 800;
+const AUTOSAVE_RETRY_DELAY_MS = 3000;
+
+const SAVE_STATE_LABEL_KEYS = {
+  failed: 'sprintPlanner.swimlane.quickAddMenu.diagramEditorSaveFailed',
+  saved: 'sprintPlanner.swimlane.quickAddMenu.diagramEditorSaved',
+  saving: 'sprintPlanner.swimlane.quickAddMenu.diagramEditorSaving',
+  tooLarge: 'sprintPlanner.swimlane.quickAddMenu.diagramTooLarge',
+} as const;
+
+function isSceneTooLarge(scene: ExcalidrawCommentScene): boolean {
+  return new TextEncoder().encode(serializeExcalidrawScene(scene)).length > EXCALIDRAW_SCENE_MAX_BYTES;
 }
 
 export function SwimlaneDiagramEditor({
@@ -35,24 +53,79 @@ export function SwimlaneDiagramEditor({
   onSave,
 }: SwimlaneDiagramEditorProps) {
   const { t } = useI18n();
-  const [getScene, setGetScene] = useState<(() => ExcalidrawCommentScene) | null>(null);
+  const getSceneRef = useRef<(() => ExcalidrawCommentScene) | null>(null);
   const [nameDraft, setNameDraft] = useState(initialScene.name?.trim() ?? '');
+  const [savedName, setSavedName] = useState(initialScene.name?.trim() ?? '');
   const [canvasRevision, setCanvasRevision] = useState<string | null>(null);
   const [savedCanvasRevision, setSavedCanvasRevision] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<DiagramSaveState>('saved');
+  /** Правка, которую уже отказались сохранять из-за размера: не повторять, пока она та же. */
+  const [rejectedKey, setRejectedKey] = useState<string | null>(null);
   const latestCanvasRevisionRef = useRef<string | null>(null);
   const canvasBaselineReadyRef = useRef(false);
+  const [baselineReady, setBaselineReady] = useState(false);
   const namePlaceholder = t('sprintPlanner.swimlane.quickAddMenu.diagramNamePlaceholder');
-  const canSave = isDiagramEditorDirty({
+  const dirty = isDiagramEditorDirty({
     canvasRevision,
-    initialName: initialScene.name,
+    initialName: savedName,
     nameDraft,
     savedCanvasRevision,
   });
+  const changeKey = `${canvasRevision ?? ''}\n${nameDraft.trim()}`;
 
-  useEscapeKey(onClose);
+  const readScene = useCallback(
+    (): ExcalidrawCommentScene => ({ ...(getSceneRef.current?.() ?? initialScene), name: nameDraft }),
+    [initialScene, nameDraft]
+  );
 
-  const handleApiReady = useCallback((readScene: () => ExcalidrawCommentScene) => {
-    setGetScene(() => readScene);
+  const saveNow = useCallback(async () => {
+    const scene = readScene();
+    if (isSceneTooLarge(scene)) {
+      setRejectedKey(changeKey);
+      setSaveState('tooLarge');
+      return;
+    }
+    setSaveState('saving');
+    const ok = await onSave(scene);
+    if (!ok) {
+      setSaveState('failed');
+      return;
+    }
+    setSavedCanvasRevision(canvasRevision);
+    setSavedName(nameDraft.trim());
+    setSaveState('saved');
+  }, [canvasRevision, changeKey, nameDraft, onSave, readScene]);
+
+  useEffect(() => {
+    if (!dirty || saveState === 'saving' || rejectedKey === changeKey) {
+      return;
+    }
+    const delay = saveState === 'failed' ? AUTOSAVE_RETRY_DELAY_MS : AUTOSAVE_DELAY_MS;
+    const timeoutId = window.setTimeout(() => void saveNow(), delay);
+    return () => window.clearTimeout(timeoutId);
+  }, [changeKey, dirty, rejectedKey, saveNow, saveState]);
+
+  /** Закрытие не ждёт сети: несохранённый хвост уходит вдогонку, ошибка — тостом. */
+  const handleClose = useCallback(() => {
+    if (dirty) {
+      const scene = readScene();
+      if (isSceneTooLarge(scene)) {
+        toast.error(t('sprintPlanner.swimlane.quickAddMenu.diagramTooLarge'));
+      } else {
+        onSave(scene).then((ok) => {
+          if (!ok) {
+            toast.error(t('sprintPlanner.swimlane.quickAddMenu.createDiagramFailed'));
+          }
+        });
+      }
+    }
+    onClose();
+  }, [dirty, onClose, onSave, readScene, t]);
+
+  useEscapeKey(handleClose);
+
+  const handleApiReady = useCallback((read: () => ExcalidrawCommentScene) => {
+    getSceneRef.current = read;
   }, []);
 
   const handleContentRevision = useCallback((revision: string) => {
@@ -68,6 +141,7 @@ export function SwimlaneDiagramEditor({
     // Excalidraw шлёт onChange на загрузке и подгонке камеры. База — сцена после этого.
     const timeoutId = window.setTimeout(() => {
       canvasBaselineReadyRef.current = true;
+      setBaselineReady(true);
       const revision = latestCanvasRevisionRef.current;
       if (revision == null) {
         return;
@@ -78,21 +152,14 @@ export function SwimlaneDiagramEditor({
     return () => window.clearTimeout(timeoutId);
   }, []);
 
-  const handleSave = () => {
-    if (!canSave) {
-      return;
-    }
-    const scene = {
-      ...(getScene?.() ?? initialScene),
-      name: nameDraft,
-    };
-    const serialized = serializeExcalidrawScene(scene);
-    if (new TextEncoder().encode(serialized).length > EXCALIDRAW_SCENE_MAX_BYTES) {
-      toast.error(t('sprintPlanner.swimlane.quickAddMenu.diagramTooLarge'));
-      return;
-    }
-    onSave(scene);
-  };
+  const pending = dirty && saveState === 'saved';
+  const statusKey = pending ? SAVE_STATE_LABEL_KEYS.saving : SAVE_STATE_LABEL_KEYS[saveState];
+  let saveStateAttr: string = saveState;
+  if (!baselineReady) {
+    saveStateAttr = 'loading';
+  } else if (pending) {
+    saveStateAttr = 'pending';
+  }
 
   return createPortal(
     <div
@@ -100,7 +167,7 @@ export function SwimlaneDiagramEditor({
       className="fixed inset-0 flex flex-col bg-black/70 p-4"
       role="dialog"
       style={{ zIndex: ZIndex.modalBackdrop }}
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div
         className="flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-lg bg-white dark:bg-gray-900"
@@ -117,26 +184,26 @@ export function SwimlaneDiagramEditor({
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
-                handleSave();
+                event.currentTarget.blur();
               }
             }}
           />
-          <div className="flex items-center gap-2">
-            <Button
-              className="!h-8 !min-h-0 !rounded-lg !px-3 !py-0"
-              disabled={!canSave}
-              type="button"
-              variant="primary"
-              onClick={handleSave}
+          <div className="flex items-center gap-3">
+            <span
+              className={`whitespace-nowrap font-sans text-xs ${
+                saveState === 'failed' || saveState === 'tooLarge' ? 'text-red-600 dark:text-red-400' : 'text-ds-text-muted'
+              }`}
+              data-diagram-save-state={saveStateAttr}
+              role="status"
             >
-              {t('sprintPlanner.swimlane.quickAddMenu.diagramEditorSave')}
-            </Button>
+              {baselineReady ? t(statusKey) : null}
+            </span>
             <Button
               aria-label={t('sprintPlanner.swimlane.quickAddMenu.diagramEditorClose')}
               className="!h-8 !w-8 !min-h-0 !min-w-0 !rounded-lg !p-0"
               type="button"
               variant="secondary"
-              onClick={onClose}
+              onClick={handleClose}
             >
               <Icon className="h-4 w-4" name="close" size="sm" />
             </Button>

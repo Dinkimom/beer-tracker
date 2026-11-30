@@ -6,11 +6,12 @@ import {
   trimExcalidrawSceneName,
   type ExcalidrawCommentScene,
 } from '@/lib/comments/excalidrawCommentPayload';
+import { mergeExcalidrawScenes } from '@/lib/comments/excalidrawSceneMerge';
 
 import {
   getPlannerCommentStoredBytes,
   insertPlannerFileComment,
-  overwritePlannerCommentStoredBytes,
+  updatePlannerCommentStoredBytes,
 } from './sprintPlannerFilesRepository';
 
 const DIAGRAM_SCENE_CONTENT_TYPE = 'application/json';
@@ -66,27 +67,46 @@ function assertDiagramSceneSize(serialized: string): boolean {
   return Buffer.byteLength(serialized, 'utf8') <= EXCALIDRAW_SCENE_MAX_BYTES;
 }
 
-type PutDiagramSceneResult = 'not_found' | 'ok' | 'too_large';
+type PutDiagramSceneResult =
+  | { scene: ExcalidrawCommentScene; status: 'ok' }
+  | { status: 'not_found' }
+  | { status: 'too_large' };
 
+function parseStoredDiagramScene(data: Buffer): ExcalidrawCommentScene {
+  if (data.length === 0) {
+    return emptyExcalidrawCommentScene();
+  }
+  return parseExcalidrawSceneJson(data.toString('utf8')) ?? emptyExcalidrawCommentScene();
+}
+
+/**
+ * Сохранить присланную копию схемы, слив её с записанной (правки других людей не теряются).
+ * Возвращает сцену после слияния — её и показывать.
+ */
 export async function putSprintCommentDiagramScene(input: {
   commentId: string;
   organizationId: string;
   scene: ExcalidrawCommentScene;
   sprintId: number;
 }): Promise<PutDiagramSceneResult> {
-  const serialized = serializeExcalidrawScene(input.scene);
-  if (!assertDiagramSceneSize(serialized)) {
-    return 'too_large';
-  }
-  const data = Buffer.from(serialized, 'utf8');
-  const written = await overwritePlannerCommentStoredBytes({
+  const outcome = await updatePlannerCommentStoredBytes<PutDiagramSceneResult>({
     commentId: input.commentId,
     contentType: DIAGRAM_SCENE_CONTENT_TYPE,
-    data,
     kind: 'diagram',
     organizationId: input.organizationId,
     sprintId: input.sprintId,
-    text: trimExcalidrawSceneName(input.scene.name) ?? '',
+    update: (current) => {
+      const merged = mergeExcalidrawScenes(parseStoredDiagramScene(current), input.scene);
+      const serialized = serializeExcalidrawScene(merged);
+      if (!assertDiagramSceneSize(serialized)) {
+        return { result: { status: 'too_large' } };
+      }
+      return {
+        data: Buffer.from(serialized, 'utf8'),
+        result: { scene: merged, status: 'ok' },
+        text: trimExcalidrawSceneName(merged.name) ?? '',
+      };
+    },
   });
-  return written ? 'ok' : 'not_found';
+  return outcome.found ? outcome.result : { status: 'not_found' };
 }

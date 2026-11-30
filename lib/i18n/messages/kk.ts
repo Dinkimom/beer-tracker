@@ -1596,6 +1596,12 @@ export const kkMessages = {
     },
     swimlane: {
       quickAddPreviewTitle: 'Жаңа тапсырма',
+      weekendColumns: {
+        activity: 'Демалыс күндері: {items}',
+        fact: 'мәртебе өзгерісі',
+        hide: 'Демалыс күндерін жасыру',
+        show: 'Демалыс күндерін көрсету {range}',
+      },
       lanes: {
         fact: 'Факт',
       },
@@ -1761,7 +1767,9 @@ export const kkMessages = {
         commentGhostPlaceholder: 'Жазба',
         commentPlaceholder: 'Жазба мәтіні. @ — атап өту; - [ ] — чеклист тармағы',
         diagramEditorClose: 'Схеманы жабу',
-        diagramEditorSave: 'Сақтау',
+        diagramEditorSaveFailed: 'Сақталмады, қайталаймын',
+        diagramEditorSaved: 'Сақталды',
+        diagramEditorSaving: 'Сақталуда…',
         diagramEditorTitle: 'Схема',
         diagramNamePlaceholder: 'Схема атауы',
         diagramTooLarge: 'Схема сақтау үшін тым үлкен',

@@ -4,7 +4,7 @@ import { randomUUID } from 'crypto';
 
 import { resolveCommentCreatedBy } from '@/lib/comments/commentCreatedBy';
 import { DEFAULT_STICKY_NOTE_COLOR } from '@/lib/comments/stickyNoteColor';
-import { pool, qualifyBeerTrackerTables, query } from '@/lib/db';
+import { pool, qualifyBeerTrackerTables, query, runBeerTrackerTransaction } from '@/lib/db';
 import { parseS3KeyPrefix } from '@/lib/env';
 import { deletePlannerStoredObject, getPlannerObjectStore } from '@/lib/storage/getPlannerObjectStore';
 import { buildPlannerObjectKey } from '@/lib/storage/plannerObjectKey';
@@ -161,33 +161,58 @@ export async function getPlannerCommentStoredBytes(input: {
   return { contentType: fileRef.contentType, data: stored.body };
 }
 
-export async function overwritePlannerCommentStoredBytes(input: {
+/**
+ * Прочитать, изменить и записать файл заметки под блокировкой строки `planner_files`: два
+ * одновременных сохранения одной схемы идут друг за другом, второе видит запись первого.
+ * `update` возвращает новые байты и подпись заметки, либо `null` — ничего не писать.
+ */
+export function updatePlannerCommentStoredBytes<T>(input: {
   commentId: string;
   contentType: string;
-  data: Buffer;
   kind: PlannerFileCommentKind;
   organizationId: string;
   sprintId: number;
-  text?: string;
-}): Promise<boolean> {
-  const fileRef = await getPlannerCommentFileRef(input);
-  if (!fileRef) {
-    return false;
-  }
-  await getPlannerObjectStore().putObject(fileRef.storageKey, input.data, input.contentType);
-  await query('UPDATE planner_files SET byte_size = $1 WHERE organization_id = $2 AND id = $3', [
-    input.data.length,
-    input.organizationId,
-    fileRef.fileId,
-  ]);
-  if (input.text !== undefined) {
-    await query(
-      `UPDATE comments SET text = $1, updated_at = CURRENT_TIMESTAMP
-        WHERE organization_id = $2 AND id = $3`,
-      [input.text, input.organizationId, input.commentId]
+  update: (current: Buffer) => { data: Buffer; result: T; text?: string } | { result: T };
+}): Promise<{ found: false } | { found: true; result: T }> {
+  return runBeerTrackerTransaction(async (tx) => {
+    const locked = await tx(
+      `SELECT f.id, f.storage_key, f.byte_size
+         FROM planner_files f
+         INNER JOIN comments c ON c.image_file_id = f.id
+        WHERE c.organization_id = $1
+          AND c.sprint_id = $2
+          AND c.id = $3
+          AND c.kind = $4
+        LIMIT 1
+          FOR UPDATE OF f`,
+      [...sprintTenantParams(input), input.commentId, input.kind]
     );
-  }
-  return true;
+    const row = locked.rows[0] as { byte_size: number; id: string; storage_key: string } | undefined;
+    if (!row?.storage_key) {
+      return { found: false as const };
+    }
+    const store = getPlannerObjectStore();
+    const current =
+      Number(row.byte_size) > 0 ? ((await store.getObject(row.storage_key))?.body ?? Buffer.alloc(0)) : Buffer.alloc(0);
+    const next = input.update(current);
+    if (!('data' in next)) {
+      return { found: true as const, result: next.result };
+    }
+    await store.putObject(row.storage_key, next.data, input.contentType);
+    await tx('UPDATE planner_files SET byte_size = $1 WHERE organization_id = $2 AND id = $3', [
+      next.data.length,
+      input.organizationId,
+      row.id,
+    ]);
+    if (next.text !== undefined) {
+      await tx(
+        `UPDATE comments SET text = $1, updated_at = CURRENT_TIMESTAMP
+          WHERE organization_id = $2 AND id = $3`,
+        [next.text, input.organizationId, input.commentId]
+      );
+    }
+    return { found: true as const, result: next.result };
+  });
 }
 
 export function insertFileCommentSql(): string {

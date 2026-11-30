@@ -1595,6 +1595,12 @@ export const enMessages = {
     },
     swimlane: {
       quickAddPreviewTitle: 'New task',
+      weekendColumns: {
+        activity: 'On the weekend: {items}',
+        fact: 'status change',
+        hide: 'Hide weekends',
+        show: 'Show weekend {range}',
+      },
       lanes: {
         fact: 'Fact',
       },
@@ -1760,7 +1766,9 @@ export const enMessages = {
         commentGhostPlaceholder: 'Note',
         commentPlaceholder: 'Note text. @ — mention; - [ ] — checklist item',
         diagramEditorClose: 'Close diagram',
-        diagramEditorSave: 'Save',
+        diagramEditorSaveFailed: 'Not saved, retrying',
+        diagramEditorSaved: 'Saved',
+        diagramEditorSaving: 'Saving…',
         diagramEditorTitle: 'Diagram',
         diagramNamePlaceholder: 'Diagram name',
         diagramTooLarge: 'The diagram is too large to save',

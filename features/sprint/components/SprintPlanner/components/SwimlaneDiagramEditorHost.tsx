@@ -4,7 +4,6 @@ import type { Comment } from '@/types';
 
 import { observer } from 'mobx-react-lite';
 import { useEffect, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 
 import { useI18n } from '@/contexts/LanguageContext';
 import { SwimlaneDiagramEditor } from '@/features/comments/components/SwimlaneDiagramEditor';
@@ -157,37 +156,41 @@ export const SwimlaneDiagramEditorHost = observer(function SwimlaneDiagramEditor
       key={`${commentId}:${scene.name ?? ''}`}
       initialScene={scene}
       onClose={sprintPlannerUi.tools.closeDiagramEditor}
-      onSave={(nextScene) => {
+      onSave={(nextScene) =>
         persistScene({
           commentId,
-          failedMessage: t('sprintPlanner.swimlane.quickAddMenu.createDiagramFailed'),
+          commentText: comment?.text,
           onCommentUpdate,
           scene: nextScene,
           sprintId,
-        });
-        sprintPlannerUi.tools.closeDiagramEditor();
-      }}
+        })
+      }
     />
   );
 });
 
-function persistScene(input: {
+/** Запись схемы; сервер сливает её с чужими правками, итог — в кэш превью карточки. */
+async function persistScene(input: {
   commentId: string;
-  failedMessage: string;
+  commentText: string | undefined;
   onCommentUpdate?: (commentId: string, text: string) => void;
   scene: ExcalidrawCommentScene;
   sprintId: number | null;
-}): void {
+}): Promise<boolean> {
   rememberPlannerDiagramScene(input.commentId, input.scene);
-  input.onCommentUpdate?.(input.commentId, trimExcalidrawSceneName(input.scene.name) ?? '');
-  if (input.sprintId == null) {
-    return;
+  const name = trimExcalidrawSceneName(input.scene.name) ?? '';
+  if (name !== (input.commentText ?? '').trim()) {
+    input.onCommentUpdate?.(input.commentId, name);
   }
-  saveSprintCommentDiagram(input.sprintId, input.commentId, input.scene)
-    .then((saved) => {
-      if (!saved) {
-        toast.error(input.failedMessage);
-      }
-    })
-    .catch(() => undefined);
+  if (input.sprintId == null) {
+    return true;
+  }
+  const saved = await saveSprintCommentDiagram(input.sprintId, input.commentId, input.scene);
+  if (!saved) {
+    return false;
+  }
+  if (saved.scene) {
+    rememberPlannerDiagramScene(input.commentId, saved.scene);
+  }
+  return true;
 }

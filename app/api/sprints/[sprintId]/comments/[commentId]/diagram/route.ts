@@ -72,17 +72,17 @@ export async function PUT(
       scene: parsed.scene,
       sprintId: parsedParams.sprintId,
     });
-    if (result === 'not_found') {
+    if (result.status === 'not_found') {
       return NextResponse.json({ error: 'Diagram not found' }, { status: 404 });
     }
-    if (result === 'too_large') {
+    if (result.status === 'too_large') {
       return NextResponse.json({ error: 'Diagram is too large' }, { status: 400 });
     }
 
     notifySprintRealtime(request, tenantResult.ctx.organizationId, parsedParams.sprintId, [
       'comments',
     ]);
-    return NextResponse.json({ scene: parsed.scene });
+    return NextResponse.json({ scene: result.scene });
   } catch (error) {
     console.error('Error saving comment diagram:', error);
     return NextResponse.json({ error: 'Failed to save diagram' }, { status: 500 });

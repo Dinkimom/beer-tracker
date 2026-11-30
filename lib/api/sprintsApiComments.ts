@@ -198,20 +198,21 @@ export async function moveSprintComments(
   }
 }
 
+/** Сохранить схему; сервер сливает её с чужими правками и возвращает итог (демо — без итога). */
 export async function saveSprintCommentDiagram(
   sprintId: number,
   commentId: string,
   scene: ExcalidrawCommentScene
-): Promise<boolean> {
+): Promise<{ scene: ExcalidrawCommentScene | null } | null> {
   try {
-    await getPlannerBeerTrackerApi().put(
+    const { data } = await getPlannerBeerTrackerApi().put<{ scene?: ExcalidrawCommentScene }>(
       `/sprints/${sprintId}/comments/${commentId}/diagram`,
       scene
     );
-    return true;
+    return { scene: data?.scene ?? null };
   } catch (error) {
     console.error(`Failed to save diagram for comment ${commentId}:`, error);
-    return false;
+    return null;
   }
 }
 

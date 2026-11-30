@@ -1596,6 +1596,12 @@ export const ruMessages = {
     },
     swimlane: {
       quickAddPreviewTitle: 'Новая задача',
+      weekendColumns: {
+        activity: 'В выходные: {items}',
+        fact: 'смена статуса',
+        hide: 'Скрыть выходные',
+        show: 'Показать выходные {range}',
+      },
       lanes: {
         fact: 'Факт',
       },
@@ -1761,7 +1767,9 @@ export const ruMessages = {
         commentGhostPlaceholder: 'Заметка',
         commentPlaceholder: 'Текст заметки. @ — упомянуть; - [ ] — пункт чеклиста',
         diagramEditorClose: 'Закрыть схему',
-        diagramEditorSave: 'Сохранить',
+        diagramEditorSaveFailed: 'Не сохранилось, повторим',
+        diagramEditorSaved: 'Сохранено',
+        diagramEditorSaving: 'Сохранение…',
         diagramEditorTitle: 'Схема',
         diagramNamePlaceholder: 'Название схемы',
         diagramTooLarge: 'Схема слишком большая, чтобы сохранить',

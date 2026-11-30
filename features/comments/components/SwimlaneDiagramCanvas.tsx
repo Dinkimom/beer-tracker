@@ -24,6 +24,7 @@ interface ExcalidrawSceneApi {
   getAppState: () => { viewBackgroundColor: string };
   getFiles: () => Record<string, unknown>;
   getSceneElements: () => readonly unknown[];
+  getSceneElementsIncludingDeleted: () => readonly unknown[];
   onChange?: (callback: (elements: readonly unknown[]) => void) => () => void;
   refresh: () => void;
   scrollToContent: (
@@ -39,7 +40,8 @@ function readSceneFromApi(
   const files = api.getFiles();
   return {
     v: 1,
-    elements: [...api.getSceneElements()],
+    // Удалённые — тоже: на сервере сцена сливается с чужой копией, и без отметки удаления элемент вернётся.
+    elements: [...api.getSceneElementsIncludingDeleted()],
     ...(typeof initialScene.name === 'string' && initialScene.name.trim()
       ? { name: initialScene.name.trim() }
       : {}),
