@@ -324,6 +324,27 @@
 - Ожидаемо: в трекере задача уходит из текущего спринта в выбранный (спринты той же доски заменяются, а не копятся); с доски текущего спринта карточка пропадает.
 - Автотест: e2e/stand/planner.spec.ts
 
+### TC-159: Корень открывает последнюю доску и спринт
+- Контур: боевой
+- Код: app/(main)/useMainPageClientRedirects.ts, app/(main)/mainPageClientHelpers.ts, app/(main)/useMainPageClientData.ts, lib/planner/plannerUrl.ts
+- Шаги: открыть планер по ссылке `/planner/:доска/sprint/:спринт`, затем открыть `/`.
+- Ожидаемо: адрес становится каноническим — `/planner/:доска/sprint/:спринт` последней открытой доски и спринта, доска загружена.
+- Автотест: e2e/stand/plannerUrl.spec.ts
+
+### TC-160: Ссылка на чужую доску
+- Контур: боевой
+- Код: app/(main)/useMainPageClientRedirects.ts, app/(main)/mainPageClientHelpers.ts
+- Шаги: открыть `/planner/:доска/sprint/:спринт` с доской, которой нет среди команд пользователя.
+- Ожидаемо: переход на выбор команды (`/select-board`).
+- Автотест: e2e/stand/plannerUrl.spec.ts
+
+### TC-161: Смена спринта меняет адрес
+- Контур: боевой
+- Код: app/(main)/useMainPageClientData.ts, app/(main)/useMainPageClientRedirects.ts, features/sprint/components/SprintSelectorWithCreate.tsx
+- Шаги: в селекторе спринта выбрать другой спринт; перезагрузить страницу.
+- Ожидаемо: в адресе id выбранного спринта, доска показывает его; после перезагрузки открыт тот же спринт.
+- Автотест: e2e/stand/plannerUrl.spec.ts
+
 ### TC-157: Настройки трекера в админке
 - Контур: боевой
 - Код: app/admin/tracker/, features/admin/components/AdminTrackerSection.tsx, features/admin/components/AdminTrackerSectionTokenFields.tsx, features/admin/components/AdminTrackerIntegrationSection/
