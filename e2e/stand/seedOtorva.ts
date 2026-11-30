@@ -8,19 +8,20 @@ import type { Task } from '@/types';
 
 import { buildDemoBacklogTasks, buildDemoDevelopers, buildDemoSprintTasks } from '@/lib/demo/demoFixtureSeedTasks';
 
-import { STAND_ADMIN, STAND_OTORVA_URL } from './stand';
+import { STAND_ADMIN, STAND_LEAD, STAND_LEAD_TEAM, STAND_OTORVA_URL, STAND_PEOPLE_SECRET } from './stand';
 
-export interface StandSeed {
+export interface StandOtorvaSeed {
   boardId: number;
   /** Ключ фикстуры (`DEMO-101`) → ключ otorva. */
   keys: Record<string, string>;
+  /** Id профиля otorva тимлида `STAND_LEAD` (в `people` его нет — там только люди фикстуры). */
+  leadId: string;
   /** Email человека фикстуры → id профиля otorva. */
   people: Record<string, string>;
+  /** Вторая доска (очередь `PLAT`) с одним текущим спринтом без задач. */
+  platform: { boardId: number; sprintId: number };
   sprints: { current: number; next: number; previous: number };
 }
-
-/** Пароль людей фикстуры в otorva: стенд одноразовый. */
-const PEOPLE_SECRET = 'stand-people-123';
 
 /** Шагов по линейному workflow otorva от начального статуса: беклог → готово к работе → в работе → … → закрыт. */
 const STEPS_BY_STATUS_TYPE: Record<string, number> = { done: 8, inProgress: 2, new: 0, paused: 5 };
@@ -81,27 +82,43 @@ async function createPeople(api: Api): Promise<Record<string, string>> {
       email: dev.email,
       first_name: first,
       last_name: rest.join(' '),
-      password: PEOPLE_SECRET,
+      password: STAND_PEOPLE_SECRET,
     });
     people[dev.email ?? dev.id] = profile.id;
   }
   return people;
 }
 
-async function createSprints(api: Api, boardId: number): Promise<StandSeed['sprints']> {
+function createSprint(api: Api, boardId: number, name: string, from: Date, status: string): Promise<{ id: number }> {
+  return api<{ id: number }>('POST', '/sprints', {
+    board_id: boardId,
+    end_date: isoDay(addDays(from, 11)),
+    name,
+    start_date: isoDay(from),
+    status,
+  });
+}
+
+async function createSprints(api: Api, boardId: number): Promise<StandOtorvaSeed['sprints']> {
   const start = currentSprintStart(new Date());
-  const sprint = (name: string, from: Date, status: string) =>
-    api<{ id: number }>('POST', '/sprints', {
-      board_id: boardId,
-      end_date: isoDay(addDays(from, 11)),
-      name,
-      start_date: isoDay(from),
-      status,
-    });
-  const previous = await sprint('Спринт 1', addDays(start, -14), 'released');
-  const current = await sprint('Спринт 2', start, 'in_progress');
-  const next = await sprint('Спринт 3', addDays(start, 14), 'draft');
+  const previous = await createSprint(api, boardId, 'Спринт 1', addDays(start, -14), 'released');
+  const current = await createSprint(api, boardId, 'Спринт 2', start, 'in_progress');
+  const next = await createSprint(api, boardId, 'Спринт 3', addDays(start, 14), 'draft');
   return { current: current.id, next: next.id, previous: previous.id };
+}
+
+/** Вторая доска со своим тимлидом: смена доски в планере и «тимлид видит только свою команду» в админке. */
+async function createPlatform(api: Api): Promise<Pick<StandOtorvaSeed, 'leadId' | 'platform'>> {
+  const lead = await api<{ id: string }>('POST', '/profiles', {
+    email: STAND_LEAD.email,
+    first_name: STAND_LEAD.firstName,
+    last_name: STAND_LEAD.lastName,
+    password: STAND_PEOPLE_SECRET,
+  });
+  const queue = await api<{ id: string }>('POST', '/queues', { key: 'PLAT', name: STAND_LEAD_TEAM });
+  const board = await api<{ id: number }>('POST', '/boards', { name: STAND_LEAD_TEAM, queue_ids: [queue.id] });
+  const sprint = await createSprint(api, board.id, 'Платформа 1', currentSprintStart(new Date()), 'in_progress');
+  return { leadId: lead.id, platform: { boardId: board.id, sprintId: sprint.id } };
 }
 
 async function moveToStatus(api: Api, taskId: string, steps: number): Promise<void> {
@@ -151,19 +168,15 @@ export async function standOtorvaApi(): Promise<Api> {
   return createApi(await otorvaLogin(STAND_ADMIN.email, STAND_ADMIN.secret));
 }
 
-export async function seedStandOtorva(): Promise<StandSeed> {
-  const api = await standOtorvaApi();
-  const people = await createPeople(api);
-  const queue = await api<{ id: string }>('POST', '/queues', { key: 'DEMO', name: 'Демо' });
-  const board = await api<{ id: number }>('POST', '/boards', { name: 'Демо', queue_ids: [queue.id] });
-  const sprints = await createSprints(api, board.id);
+/** Задачи фикстур демо в очереди `DEMO`: родители, задачи текущего спринта, бэклог. Ключи пишет в `seed.keys`. */
+async function seedTasks(api: Api, seed: StandOtorvaSeed, queueId: string): Promise<void> {
   const types = await api<{ id: string; key: string }[]>('GET', '/task-types?limit=200');
   const ctx: SeedContext = {
     api,
     developers: new Map(buildDemoDevelopers().map((d) => [d.id, d.email ?? d.id])),
-    keys: {},
-    people,
-    queueId: queue.id,
+    keys: seed.keys,
+    people: seed.people,
+    queueId,
     typeIds: new Map(types.map((t) => [t.key, t.id])),
   };
 
@@ -174,10 +187,24 @@ export async function seedStandOtorva(): Promise<StandSeed> {
     parents.set(parent.key, id);
   }
   for (const task of sprintTasks) {
-    await createTask(ctx, task, sprints.current, task.parent ? (parents.get(task.parent.key) ?? null) : null);
+    await createTask(ctx, task, seed.sprints.current, task.parent ? (parents.get(task.parent.key) ?? null) : null);
   }
   for (const task of buildDemoBacklogTasks()) {
     await createTask(ctx, task, null, null);
   }
-  return { boardId: board.id, keys: ctx.keys, people, sprints };
+}
+
+/** `tasks: false` — только люди, очереди, доски и спринты: онбордингу хватает их, задачи идут дольше всего. */
+export async function seedStandOtorva(options: { tasks?: boolean } = {}): Promise<StandOtorvaSeed> {
+  const api = await standOtorvaApi();
+  const people = await createPeople(api);
+  const queue = await api<{ id: string }>('POST', '/queues', { key: 'DEMO', name: 'Демо' });
+  const board = await api<{ id: number }>('POST', '/boards', { name: 'Демо', queue_ids: [queue.id] });
+  const sprints = await createSprints(api, board.id);
+  const platform = await createPlatform(api);
+  const seed: StandOtorvaSeed = { boardId: board.id, keys: {}, people, sprints, ...platform };
+  if (options.tasks !== false) {
+    await seedTasks(api, seed, queue.id);
+  }
+  return seed;
 }

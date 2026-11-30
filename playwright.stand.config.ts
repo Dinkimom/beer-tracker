@@ -2,9 +2,10 @@ import { defineConfig } from '@playwright/test';
 
 /**
  * Стенд регресса на встроенном трекере otorva (`pnpm e2e:stand`, scripts/e2e/stand.sh): пустые база планера
- * и otorva, настоящий вход, настоящая запись в трекер. Спеки — `e2e/stand`, по порядку: онбординг создаёт
- * организацию и первого админа otorva, сид наполняет трекер из фикстур демо, дальше — сценарии планера.
- * Состояние общее (одна база на прогон), поэтому один воркер и без ретраев: упавший шаг ломает следующие.
+ * и otorva, настоящий вход, настоящая запись в трекер. Спеки — `e2e/stand`. Сначала сид (`seed.setup.ts`):
+ * организация, трекер из фикстур демо, команды, сессии ролей и снимок данных `seeded`. Каждая спека перед
+ * своим файлом возвращает стенд к снимку (`restoreStand`), поэтому порядок файлов не важен, а сохранять
+ * можно. База одна на всех, поэтому один воркер; ретраев нет — внутри файла шаги идут на общих данных.
  */
 const port = Number(process.env.E2E_STAND_PORT ?? 3100);
 
@@ -14,11 +15,12 @@ export default defineConfig({
   fullyParallel: false,
   outputDir: 'e2e/.results/stand/artifacts',
   projects: [
-    { name: 'stand-onboarding', testMatch: 'onboarding.spec.ts' },
+    { name: 'stand-seed', testMatch: 'seed.setup.ts' },
     {
-      dependencies: ['stand-onboarding'],
+      dependencies: ['stand-seed'],
       name: 'stand',
-      testIgnore: 'onboarding.spec.ts',
+      testMatch: '*.spec.ts',
+      // Сессия админа организации; другая роль — `test.use({ storageState: STAND_STATES.lead })`.
       use: { storageState: 'e2e/.results/stand/admin-state.json' },
     },
   ],

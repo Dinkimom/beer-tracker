@@ -1,13 +1,22 @@
-import fs from 'node:fs';
+import type { BrowserContextOptions } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
 
 import { buildDemoDevelopers } from '@/lib/demo/demoFixtureSeedTasks';
 
 import { seedStandOtorva } from './seedOtorva';
-import { STAND_ADMIN, STAND_ADMIN_STATE, STAND_SEED_FILE, STAND_TEAM, ui } from './stand';
+import { restoreStand, sessionState, STAND_ADMIN, STAND_TEAM, ui } from './stand';
 
+/**
+ * Первая настройка через интерфейс — на пустом стенде (снимок `empty`): остальные спеки получают готовые
+ * организацию и команды от сида (`seed.setup.ts`) и этот файл им не нужен. Шаги идут по порядку на
+ * данных друг друга; сессию админа держит сам файл.
+ */
 test.describe.configure({ mode: 'serial' });
+test.use({ storageState: { cookies: [], origins: [] } });
+test.beforeAll(() => restoreStand('empty'));
+
+let adminState: BrowserContextOptions['storageState'];
 
 test('TC-134: онбординг на встроенном трекере и вход по email и паролю', async ({ browser, page }) => {
   await page.goto('/register');
@@ -40,28 +49,17 @@ test('TC-134: онбординг на встроенном трекере и в�
   await signIn.getByLabel(ui.auth.otorva.passwordLabel, { exact: true }).fill(STAND_ADMIN.secret);
   await signIn.keyboard.press('Enter');
   await signIn.waitForURL(/\/select-board/);
-  // Сессия этого входа (cookie + токен в localStorage) — для сценариев после онбординга. Без кэша
-  // React Query (`components/QueryProvider.tsx`): в нём список досок до создания команды (TC-135), он
-  // «свежий» 30 минут, и планер в новом контексте ушёл бы на выбор команды, не перезапросив доски.
-  const state = await context.storageState();
-  for (const origin of state.origins) {
-    origin.localStorage = origin.localStorage.filter((item) => item.name !== 'beer-tracker-query-cache');
-  }
-  fs.writeFileSync(STAND_ADMIN_STATE, JSON.stringify(state));
+  adminState = await sessionState(context);
   await context.close();
-});
-
-test('сид встроенного трекера из фикстур демо', async () => {
-  const seed = await seedStandOtorva();
-  fs.writeFileSync(STAND_SEED_FILE, JSON.stringify(seed, null, 2));
-  expect(Object.keys(seed.keys).length).toBeGreaterThan(10);
 });
 
 /** Роль планера для человека фикстуры (`roleTitle`) — системные роли из базовой миграции. */
 const ROLE_BY_TITLE: Record<string, string> = { Backend: 'Бэкенд', Frontend: 'Фронтенд', Mobile: 'Фронтенд', QA: 'QA' };
 
 test('TC-135: команда на доске встроенного трекера с составом из трекера', async ({ browser }) => {
-  const context = await browser.newContext({ storageState: STAND_ADMIN_STATE });
+  // Очередь, доска и люди трекера — через его API: в интерфейсе планера их не завести.
+  await seedStandOtorva({ tasks: false });
+  const context = await browser.newContext({ storageState: adminState });
   const page = await context.newPage();
   await page.goto('/admin/teams');
   await page.getByRole('button', { name: ui.admin.newTeamForm.openButton }).click();

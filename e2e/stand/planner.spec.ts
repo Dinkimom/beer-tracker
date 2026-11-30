@@ -1,15 +1,13 @@
 import type { Page } from '@playwright/test';
 
-import fs from 'node:fs';
-
 import { expect, test } from '@playwright/test';
 
 import { buildDemoBacklogTasks, buildDemoSprintTasks } from '@/lib/demo/demoFixtureSeedTasks';
 
 import { cardPlacement, dragCardToCell, plannedCard, sidebarCard, sidebarTasksTab } from '../swimlane';
 
-import { type StandSeed, standOtorvaApi } from './seedOtorva';
-import { STAND_SEED_FILE, ui } from './stand';
+import { standOtorvaApi } from './seedOtorva';
+import { readStandSeed as seed, restoreStand, ui } from './stand';
 
 /**
  * Планер на встроенном трекере стенда: данные — из otorva (сид из фикстур демо), запись — в otorva и
@@ -24,7 +22,7 @@ interface OtorvaTask {
   status_id: string;
 }
 
-const seed = (): StandSeed => JSON.parse(fs.readFileSync(STAND_SEED_FILE, 'utf8')) as StandSeed;
+test.beforeAll(() => restoreStand());
 
 async function openStandPlanner(page: Page): Promise<void> {
   const { boardId, people, sprints } = seed();

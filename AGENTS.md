@@ -55,7 +55,7 @@ UI планера можно проверять на **`/demo/planner`**, без
 | `pnpm e2e` | Функциональные e2e (Playwright) на `/demo/planner` против запущенного dev-сервера |
 | `pnpm e2e:visual` | Визуальный регресс в Linux-образе Playwright (Docker); `pnpm e2e:visual:update` — переснять эталоны |
 | `pnpm e2e:audit` | Аудит интерфейса (axe, обрезка текста, перекрытия, правила кнопок, непереведённые строки) в Docker на en, ru и ru + стресс-данных; `pnpm e2e:audit:update` — переписать список известных проблем |
-| `pnpm e2e:stand` | Стенд регресса на встроенном трекере: пустые база и otorva в Docker, планер на `:3100`, онбординг → сид из фикстур демо → сценарии с записью в трекер (`e2e/stand/`); см. [`docs/AGENT_TESTING_GUIDE.md`](./docs/AGENT_TESTING_GUIDE.md#стенд-регресса-встроенный-трекер) |
+| `pnpm e2e:stand` | Стенд регресса на встроенном трекере: пустые база и otorva в Docker, планер на `:3100`, сид через API (организация, две команды, сессии админа, тимлида и участника) → сценарии с записью в трекер и админка (`e2e/stand/`). Посмотреть самому: `bash scripts/e2e/stand.sh up --seeded`, вернуть данные — `restore seeded`; см. [`docs/AGENT_TESTING_GUIDE.md`](./docs/AGENT_TESTING_GUIDE.md#стенд-регресса-встроенный-трекер) |
 | `pnpm e2e:tour` | Кадры состояний демо (меню, окна, пустые результаты) и находки детекторов для разбора глазами — скилл `ui-audit`; `E2E_LANG=ru`, `E2E_FIXTURE=stress` |
 | `pnpm e2e:affected` | Кейсы `docs/TEST_CASES.md`, задетые текущим diff, и UI-файлы без кейса |
 | `pnpm check:e2e-cases` | Сверка каталога кейсов с кодом и спеками (входит в `pnpm test`) |

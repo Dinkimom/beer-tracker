@@ -2,9 +2,15 @@
 # Стенд регресса на встроенном трекере otorva: пустые PostgreSQL и otorva (docker-compose.stand.yml)
 # и отдельный dev-сервер планера хоста на порту стенда. Рабочий стек (pnpm docker:dev) не трогается.
 #
-#   bash scripts/e2e/stand.sh up     # поднять с нуля (старый стенд сносится)
-#   bash scripts/e2e/stand.sh down   # опустить и стереть данные
-#   bash scripts/e2e/stand.sh run [аргументы playwright]   # up → e2e/stand → down (pnpm e2e:stand)
+#   bash scripts/e2e/stand.sh up [--seeded]   # поднять с нуля (старый стенд сносится); --seeded — сразу с данными
+#   bash scripts/e2e/stand.sh down            # опустить и стереть данные
+#   bash scripts/e2e/stand.sh run [аргументы playwright]    # up → сид → e2e/stand → down (pnpm e2e:stand)
+#   bash scripts/e2e/stand.sh test [аргументы playwright]   # спеки на поднятом стенде с данными, без повторного сида
+#   bash scripts/e2e/stand.sh snapshot <имя> | restore <имя>   # снимок данных стенда и возврат к нему
+#
+# Снимки — данные баз планера и otorva (схема не трогается, серверы не перезапускаются): `empty` снимает up,
+# `seeded` — сид (e2e/stand/seed.setup.ts: организация, команды, люди, сессии админа, тимлида и участника).
+# Спеки возвращают стенд к снимку перед своим файлом, поэтому могут сохранять и не зависят от порядка.
 #
 # Порты: планер STAND_PORT (3100), PostgreSQL 55432, Redis 56379, otorva 58090.
 # otorva — готовые образы Docker Hub (OTORVA_IMAGE / OTORVA_MIGRATE_IMAGE), перед подъёмом скачивается свежий.
@@ -20,6 +26,9 @@ otorva_port="${STAND_OTORVA_PORT:-58090}"
 state_dir="e2e/.results/stand"
 pid_file="$state_dir/next.pid"
 compose=(docker compose -f docker-compose.stand.yml)
+# Секрет служебных роутов планера (`/api/internal/*`) — только для стенда: сброс кэша сервера после restore.
+internal_secret="stand-only-internal-secret-0123456789"
+databases=(beer_tracker otorva)
 
 stop_next() {
   if [[ -f "$pid_file" ]]; then
@@ -73,29 +82,72 @@ up() {
     OTORVA_BOOTSTRAP_TOKEN=stand-only-otorva-bootstrap-0123456789abcdef \
     YANDEX_OAUTH_CLIENT_ID= YANDEX_OAUTH_CLIENT_SECRET= \
     ATLASSIAN_OAUTH_CLIENT_ID= ATLASSIAN_OAUTH_CLIENT_SECRET= \
-    S3_ACCESS_KEY= S3_SECRET_KEY= SYNC_CRON_SECRET= \
+    S3_ACCESS_KEY= S3_SECRET_KEY= SYNC_CRON_SECRET="$internal_secret" \
     pnpm dev:skip-lint --port "$port" >"$state_dir/next.log" 2>&1 &
   echo $! >"$pid_file"
   set +m
 
   wait_url "http://localhost:$port/register" 240
+  snapshot empty
   echo "Стенд: планер http://localhost:$port, otorva http://127.0.0.1:$otorva_port"
 }
 
+db_sh() {
+  "${compose[@]}" exec -T db sh -euc "$1"
+}
+
+# Данные обеих баз — в файлы внутри контейнера базы (живут до down).
+snapshot() {
+  local name="${1:?имя снимка}" database
+  for database in "${databases[@]}"; do
+    # pg_dump предупреждает о циклических внешних ключах otorva — restore грузит данные с выключенными триггерами.
+    db_sh "pg_dump -U postgres --data-only --disable-triggers -d $database >/tmp/stand-$name-$database.sql 2>/tmp/stand-dump.err || { cat /tmp/stand-dump.err >&2; exit 1; }"
+  done
+}
+
+# Очистить все таблицы и залить данные снимка одной транзакцией: схема и соединения серверов остаются.
+restore() {
+  local name="${1:?имя снимка}" database
+  local truncate="SELECT 'TRUNCATE ' || string_agg(format('%I.%I', schemaname, tablename), ', ') || ' RESTART IDENTITY CASCADE;' FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')"
+  for database in "${databases[@]}"; do
+    db_sh "test -f /tmp/stand-$name-$database.sql || { echo 'Нет снимка $name — сначала: stand.sh up${name:+ (для seeded — up --seeded)}' >&2; exit 1; }
+      { echo 'BEGIN;'; psql -U postgres -d $database -XAtc \"$truncate\"; cat /tmp/stand-$name-$database.sql; echo 'COMMIT;'; } |
+        psql -U postgres -d $database -X -q -v ON_ERROR_STOP=1 >/dev/null"
+  done
+  "${compose[@]}" exec -T redis redis-cli FLUSHALL >/dev/null
+  # Сервер планера держит ответы трекера в памяти — после отката данных они устарели.
+  curl -s -f -o /dev/null -X POST -H "x-sync-cron-secret: $internal_secret" "http://localhost:$port/api/internal/cache/reset"
+}
+
+playwright_stand() {
+  E2E_STAND_PORT="$port" E2E_STAND_OTORVA_URL="http://127.0.0.1:$otorva_port/api/v1" \
+    pnpm exec playwright test --config=playwright.stand.config.ts "$@"
+}
+
 case "${1:-}" in
-  up) up ;;
+  up)
+    up
+    if [[ "${2:-}" == "--seeded" ]]; then
+      playwright_stand --project=stand-seed
+    fi
+    ;;
   down) down ;;
+  snapshot) snapshot "${2:-}" ;;
+  restore) restore "${2:-}" ;;
   run)
     shift
     up
     status=0
-    E2E_STAND_PORT="$port" E2E_STAND_OTORVA_URL="http://127.0.0.1:$otorva_port/api/v1" \
-      pnpm exec playwright test --config=playwright.stand.config.ts "$@" || status=$?
+    playwright_stand "$@" || status=$?
     [[ -n "${STAND_KEEP:-}" ]] || down
     exit "$status"
     ;;
+  test)
+    shift
+    playwright_stand --no-deps --project=stand "$@"
+    ;;
   *)
-    echo "usage: $0 up | down | run [playwright args]" >&2
+    echo "usage: $0 up [--seeded] | down | run [playwright args] | test [playwright args] | snapshot <name> | restore <name>" >&2
     exit 2
     ;;
 esac

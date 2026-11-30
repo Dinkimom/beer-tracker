@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-import { ui } from './stand';
+import { restoreStand, ui } from './stand';
+
+test.beforeAll(() => restoreStand());
 
 /**
  * TC-157: настройки трекера в админке. Форма интеграции собирается из срезов состояния (платформа, поля,

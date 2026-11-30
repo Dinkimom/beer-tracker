@@ -62,7 +62,7 @@
 | Организации (настройки для участников) | `/organizations`, `/organizations/[organizationId]/**` (planner-timeline, retro-template, holiday-country, planner-integration-rules, tracker-fields) | PostgreSQL; `tracker-fields` — + Tracker |
 | Админка организации | `/admin/organizations/[organizationId]/**` (участники, роли, команды, staff, трекер, интеграция, sync) | PostgreSQL; `tracker/verify`, `tracker-metadata`, `teams/tracker-catalog`, `users/search`, `tracker-integration/init-status-defaults` — + Tracker; `sync/*` — + очередь BullMQ (Redis) |
 | On-prem | `/onprem/setup-state`, `/onprem/default-organization` | PostgreSQL |
-| Внутренние (cron, контракт БД) | `/internal/sync/tick`, `/internal/sync/full-rescan`, `/internal/db-contract/status` | `sync/tick` — очередь BullMQ (Redis); `sync/full-rescan` — синк Tracker → `issue_snapshots` в запросе; `db-contract/status` — PostgreSQL |
+| Внутренние (cron, контракт БД) | `/internal/sync/tick`, `/internal/sync/full-rescan`, `/internal/db-contract/status`, `/internal/cache/reset` | `sync/tick` — очередь BullMQ (Redis); `sync/full-rescan` — синк Tracker → `issue_snapshots` в запросе; `db-contract/status` — PostgreSQL; `cache/reset` — сброс кэша ответов трекера в памяти сервера (стенд регресса после отката данных) |
 | MCP и OAuth для агентов | `/mcp`, `/oauth/authorize`, `/oauth/token`, `/oauth/register`, `/oauth/revoke` | PostgreSQL + все домены планера (инструменты MCP) |
 | Уведомления | `/notifications`, `/notifications/[notificationId]`, `.../read` | PostgreSQL (приложение) |
 | Аналитика | `/analytics/events` | PostgreSQL (приложение) |
