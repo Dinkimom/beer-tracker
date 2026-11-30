@@ -38,19 +38,15 @@ async function loadAddedIssueSnapshot(
   issueKey: string,
   request: Request
 ): Promise<AddedIssueSnapshot | null> {
-  let issue: IssueTrackerIssue | null;
-  try {
-    issue = await issueTracker.getIssue(issueKey);
-  } catch {
-    return null;
-  }
+  const organizationId = request.headers.get(TENANT_ORG_HEADER)?.trim();
+  // Настройки интеграции от задачи не зависят — читаем их, пока трекер отдаёт задачу.
+  const [issue, integration] = await Promise.all([
+    issueTracker.getIssue(issueKey).catch(() => null),
+    organizationId ? loadTrackerIntegrationForOrganization(organizationId) : null,
+  ]);
   if (!issue) {
     return null;
   }
-  const organizationId = request.headers.get(TENANT_ORG_HEADER)?.trim();
-  const integration = organizationId
-    ? await loadTrackerIntegrationForOrganization(organizationId)
-    : null;
   return {
     provider: issue.provider,
     task: issueTracker.mapIssueToTask(issue, integration),
@@ -78,8 +74,12 @@ export async function completeIssueSprintMembershipChange(input: {
   }
 
   // Задача из трекера после смены спринта: снимок в Postgres по ней отбирает бэклог — без
-  // обновления бэклог видел бы старый спринт до следующей синхронизации.
-  const snapshot = await loadAddedIssueSnapshot(input.issueTracker, input.issueKey, input.request);
+  // обновления бэклог видел бы старый спринт до следующей синхронизации. Статусы покинутых спринтов
+  // от задачи не зависят: оба обращения к трекеру идут разом, а не друг за другом.
+  const [snapshot, closed] = await Promise.all([
+    loadAddedIssueSnapshot(input.issueTracker, input.issueKey, input.request),
+    closedSprintIdsOf(input.issueTracker, removedSprintIds),
+  ]);
   if (snapshot) {
     await upsertIssueSnapshotsForOrg(input.issueTracker.organizationId, [snapshot.trackerIssue], {
       provider: snapshot.provider,
@@ -107,7 +107,6 @@ export async function completeIssueSprintMembershipChange(input: {
   });
 
   // Задача ушла из незакрытого спринта — её карточка и стрелки с его доски уходят (K4, K8).
-  const closed = await closedSprintIdsOf(input.issueTracker, removedSprintIds);
   await clearIssueCards({
     issueKey: input.issueKey,
     organizationId: input.issueTracker.organizationId,

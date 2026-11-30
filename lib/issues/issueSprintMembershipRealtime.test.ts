@@ -53,6 +53,30 @@ const issueTracker = {
 };
 
 describe('completeIssueSprintMembershipChange', () => {
+  it('статусы покинутых спринтов запрашивает, не дожидаясь задачи из трекера', async () => {
+    const pendingIssue: { release?: (value: IssueTrackerIssue) => void } = {};
+    const getSprint = vi.fn((sprintId: number) => Promise.resolve({ status: SPRINT_STATUS[sprintId] } as never));
+    const done = completeIssueSprintMembershipChange({
+      addedSprintIds: [11],
+      issueKey: 'BT-1',
+      issueTracker: {
+        ...issueTracker,
+        getIssue: () =>
+          new Promise<IssueTrackerIssue>((resolve) => {
+            pendingIssue.release = resolve;
+          }),
+        getSprint,
+      },
+      removedSprintIds: [10],
+      request: new Request('http://localhost/api/issues/BT-1/sprint', { headers: { [TENANT_ORG_HEADER]: 'org-1' } }),
+    });
+    await Promise.resolve();
+
+    expect(getSprint).toHaveBeenCalledWith(10);
+    pendingIssue.release?.(issue);
+    await done;
+  });
+
   it('задача ушла из незакрытого спринта — её карточка и стрелки с его доски уходят; закрытый не трогаем', async () => {
     vi.mocked(deleteTaskPosition).mockClear();
     vi.mocked(deleteTaskLinksForTask).mockClear();

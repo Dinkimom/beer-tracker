@@ -17,6 +17,28 @@ function invalidateBacklogCaches(boardIds: number[]): void {
   }
 }
 
+/**
+ * Замер этапов в заголовке `Server-Timing` (виден в DevTools → Network → Timing): сколько ушло на сам
+ * перенос в трекере и сколько — на то, что идёт следом (снимок задачи, статусы спринтов, доски).
+ */
+function startSprintChangeTiming() {
+  const startedAt = performance.now();
+  let trackerDoneAt = startedAt;
+  return {
+    success(): NextResponse {
+      const tracker = Math.round(trackerDoneAt - startedAt);
+      const followUp = Math.round(performance.now() - trackerDoneAt);
+      return NextResponse.json(
+        { success: true },
+        { headers: { 'Server-Timing': `tracker;dur=${tracker}, follow-up;dur=${followUp}` } }
+      );
+    },
+    trackerDone(): void {
+      trackerDoneAt = performance.now();
+    },
+  };
+}
+
 function parsePositiveSprintId(raw: string): number | null {
   const sprintId = Number.parseInt(raw, 10);
   if (!Number.isInteger(sprintId) || sprintId <= 0) {
@@ -65,8 +87,10 @@ export async function POST(
     }
 
     const { sprintId } = validation.data;
+    const timing = startSprintChangeTiming();
     const issueTracker = await getIssueTrackerProviderClientFromRequest(request);
     const result = await issueTracker.addIssueToSprint(issueKey, sprintId);
+    timing.trackerDone();
 
     invalidateBacklogCaches(result.backlogBoardIds);
     await completeIssueSprintMembershipChange({
@@ -77,7 +101,7 @@ export async function POST(
       request,
     });
 
-    return NextResponse.json({ success: true });
+    return timing.success();
   } catch (error) {
     console.error('Error updating issue sprint:', error);
     return NextResponse.json(
@@ -106,8 +130,10 @@ export async function DELETE(
       );
     }
 
+    const timing = startSprintChangeTiming();
     const issueTracker = await getIssueTrackerProviderClientFromRequest(request);
     const result = await issueTracker.removeIssueFromSprint(issueKey, sprintIdRaw);
+    timing.trackerDone();
     const removedSprintId = parsePositiveSprintId(sprintIdRaw);
 
     invalidateBacklogCaches(result.backlogBoardIds);
@@ -119,7 +145,7 @@ export async function DELETE(
       request,
     });
 
-    return NextResponse.json({ success: true });
+    return timing.success();
   } catch (error) {
     console.error('Error removing issue from sprint:', error);
     return NextResponse.json(
@@ -154,8 +180,10 @@ export async function PATCH(
 
     const sprintIds = validation.data.sprint.map(normalizeReplaceSprintId);
     const nextSprintIds = sprintIdsFromReplacePayload(sprintIds);
+    const timing = startSprintChangeTiming();
     const issueTracker = await getIssueTrackerProviderClientFromRequest(request);
     const result = await issueTracker.replaceIssueSprints(issueKey, sprintIds);
+    timing.trackerDone();
 
     invalidateBacklogCaches(result.backlogBoardIds);
     await completeIssueSprintMembershipChange({
@@ -166,7 +194,7 @@ export async function PATCH(
       request,
     });
 
-    return NextResponse.json({ success: true });
+    return timing.success();
   } catch (error) {
     console.error('Error updating issue sprint:', error);
     return NextResponse.json(
