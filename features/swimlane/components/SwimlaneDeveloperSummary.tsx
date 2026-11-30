@@ -8,10 +8,14 @@ import { OverflowTooltip } from '@/components/OverflowTooltip';
 import { DeveloperHeaderPoints } from '@/features/swimlane/components/DeveloperHeaderPoints';
 import { FeatureLanePlanTerm } from '@/features/swimlane/components/FeatureLanePlanTerm';
 import { FeatureLaneRowTitle } from '@/features/swimlane/components/FeatureLaneRowTitle';
-import { useAssigneeVelocityReadout } from '@/features/swimlane/hooks/useAssigneeVelocity';
+import {
+  useAssigneeVelocityLookup,
+  useAssigneeVelocityReadout,
+} from '@/features/swimlane/hooks/useAssigneeVelocity';
 import { useFeatureLanePlanTerm } from '@/features/swimlane/hooks/useFeatureLaneRoadmap';
 import { isFeatureLaneDraftRowId } from '@/features/swimlane/utils/featureSwimlaneRows';
 import { featureLaneTitleMaxLines } from '@/features/swimlane/utils/featureSwimlaneRowTitles';
+import { resolvePersonLoadReadout } from '@/features/swimlane/utils/personLoadReadout';
 import { useFeatureLaneColumnUi } from '@/features/task/components/TaskCard/FeatureLaneCardUiContext';
 import { getInitials } from '@/utils/displayUtils';
 
@@ -19,7 +23,7 @@ import { getInitials } from '@/utils/displayUtils';
 const PLAN_TERM_LINE_PX = 20;
 
 /**
- * Кто в строке и сколько у него работы: аватар, имя и итоги SP/TP с велосити.
+ * Кто в строке и сколько у него работы: аватар, имя, итоги SP/TP и шкала «занято из велосити».
  * В режиме фич строка — фича: вместо имени ключ и название, аватара и велосити нет.
  */
 export function SwimlaneDeveloperSummary({
@@ -39,6 +43,12 @@ export function SwimlaneDeveloperSummary({
     developer.role,
     points.hideTestPoints
   );
+  const velocityOf = useAssigneeVelocityLookup();
+  // Занято из велосити — та же мера, что в полосе нагрузки режима «по фичам».
+  const load =
+    velocityReadout && !isFeatureLane
+      ? resolvePersonLoadReadout(points, developer.role, velocityOf(developer.id, developer.name))
+      : null;
   const featureTitle = rowTitleById.get(developer.id);
   const planTerm = useFeatureLanePlanTerm(developer.id);
   // Переименовать можно только строку-черновик.
@@ -48,7 +58,7 @@ export function SwimlaneDeveloperSummary({
       : undefined;
 
   return (
-    <div className="flex min-w-0 w-full items-center gap-2.5">
+    <div className="flex min-w-0 w-full items-center gap-2.5" data-swimlane-summary="">
       {isFeatureLane ? null : (
         <Avatar
           avatarUrl={developer.avatarUrl}
@@ -76,6 +86,7 @@ export function SwimlaneDeveloperSummary({
         )}
         <div className="min-w-0 text-[11px] tabular-nums leading-tight text-gray-500 dark:text-gray-400">
           <DeveloperHeaderPoints
+            load={load}
             points={points}
             role={developer.role}
             showBothPointKinds={isFeatureLane}

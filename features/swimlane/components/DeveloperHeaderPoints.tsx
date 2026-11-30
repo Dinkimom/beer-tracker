@@ -7,12 +7,23 @@ import { Fragment } from 'react';
 import { TextTooltip } from '@/components/TextTooltip';
 import { useI18n } from '@/contexts/LanguageContext';
 import { UnestimatedTasksCount } from '@/features/sprint/components/UnestimatedTasksCount';
+import { PersonLoadBar } from '@/features/swimlane/components/PersonLoadBar';
+import { PersonLoadOverBadge } from '@/features/swimlane/components/PersonLoadOverBadge';
 import { formatPointsForDisplay, roundPointsForDisplay } from '@/lib/pointsUtils';
 
 interface DeveloperHeaderVelocityReadout {
   points: number;
   sprintCount: number;
   unit: 'sp' | 'tp';
+}
+
+/** Занято из велосити в очках велосити: короткая шкала и перегруз в строке велосити. */
+interface DeveloperHeaderLoad {
+  capacity: number | null;
+  over: number;
+  share: number | null;
+  unit: 'sp' | 'tp';
+  used: number;
 }
 
 
@@ -109,28 +120,56 @@ function developerHeaderPointTitleKey(showProgress: boolean, kind: 'sp' | 'tp'):
   return showProgress ? `${base}.tpProgress` : `${base}.tp`;
 }
 
-function renderVelocityLine(
-  velocity: DeveloperHeaderVelocityReadout,
+function renderLoadBar(
+  load: DeveloperHeaderLoad | null,
   t: (key: string, params?: Record<string, number | string>) => string
 ) {
+  if (load?.share == null || load.capacity == null) return null;
+  const usedOfCapacity = t('sprintPlanner.featureLanes.loadUsedOfCapacity', {
+    capacity: formatPointsForDisplay(load.capacity),
+    unit: load.unit,
+    used: formatPointsForDisplay(load.used),
+  });
   return (
-    <TextTooltip content={t(velocityTooltipKey(velocity.unit), { count: velocity.sprintCount })}>
-      <span>
-        {t('sprintPlanner.swimlane.velocityLabel', {
-          points: formatPointsForDisplay(velocity.points),
-        })}
+    <TextTooltip content={`${t('sprintPlanner.featureLanes.loadLabel')}: ${usedOfCapacity}`}>
+      <span className="block w-12 shrink-0 py-1">
+        <PersonLoadBar over={load.over > 0} share={load.share} />
       </span>
     </TextTooltip>
   );
 }
 
-/** Строка итогов в шапке дорожки: сделано/всего по SP и TP, неоценённые, средний велосити. */
+function renderVelocityLine(
+  velocity: DeveloperHeaderVelocityReadout | null,
+  load: DeveloperHeaderLoad | null,
+  t: (key: string, params?: Record<string, number | string>) => string
+) {
+  if (!velocity) return null;
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <TextTooltip content={t(velocityTooltipKey(velocity.unit), { count: velocity.sprintCount })}>
+        <span className="min-w-0 truncate">
+          {t('sprintPlanner.swimlane.velocityLabel', {
+            points: formatPointsForDisplay(velocity.points),
+          })}
+        </span>
+      </TextTooltip>
+      {renderLoadBar(load, t)}
+      {load && load.over > 0 ? <PersonLoadOverBadge over={load.over} unit={load.unit} /> : null}
+    </span>
+  );
+}
+
+/** Строка итогов в шапке дорожки: сделано/всего по SP и TP, неоценённые, занято из велосити. */
 export function DeveloperHeaderPoints({
+  load,
   points,
   role,
   showBothPointKinds,
   velocity,
 }: {
+  /** Сколько занято из велосити; null — велосити нет или строка — фича. */
+  load: DeveloperHeaderLoad | null;
   /** Итоги строки: объём, сделано, неоценённые; режим отдельных QA-задач — только SP. */
   points: SwimlanePointTotals;
   /** Разработчику показываем SP, тестировщику — TP. */
@@ -185,12 +224,11 @@ export function DeveloperHeaderPoints({
         </Fragment>
       ))
     : t('sprintPlanner.swimlane.noTasks');
-  const velocityLine = velocity ? renderVelocityLine(velocity, t) : null;
 
   return (
     <span className="flex min-w-0 flex-col gap-0.5">
       <span className="min-w-0 truncate">{sprintLine}</span>
-      {velocityLine ? <span className="min-w-0 truncate">{velocityLine}</span> : null}
+      {renderVelocityLine(velocity, load, t)}
     </span>
   );
 }

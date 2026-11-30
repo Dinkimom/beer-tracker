@@ -10,6 +10,8 @@ import { TextTooltip } from '@/components/TextTooltip';
 import { useI18n } from '@/contexts/LanguageContext';
 import { UnestimatedTasksCount } from '@/features/sprint/components/UnestimatedTasksCount';
 import { useSprintBoard } from '@/features/sprint/model/SprintBoardContext';
+import { PersonLoadBar } from '@/features/swimlane/components/PersonLoadBar';
+import { PersonLoadOverBadge } from '@/features/swimlane/components/PersonLoadOverBadge';
 import { useAssigneeVelocityLookup } from '@/features/swimlane/hooks/useAssigneeVelocity';
 import { resolvePersonLoadReadout } from '@/features/swimlane/utils/personLoadReadout';
 import { useRootStore } from '@/lib/layers';
@@ -22,10 +24,6 @@ const CELL_IDLE_CLASS =
   'border-gray-200 bg-white/60 hover:bg-gray-100 active:bg-gray-200 dark:border-gray-600 dark:bg-gray-800/60 dark:hover:bg-gray-700 dark:active:bg-gray-600';
 const CELL_PICKED_CLASS =
   'border-blue-500 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 dark:border-blue-400 dark:bg-blue-900/40 dark:hover:bg-blue-900/60 dark:active:bg-blue-900/80';
-
-function barClass(over: boolean): string {
-  return over ? 'bg-red-600 dark:bg-red-400' : 'bg-green-600 dark:bg-green-400';
-}
 
 /**
  * Полоса нагрузки в режиме «по фичам»: у каждого человека — сколько очков спринта стоит на нём из его
@@ -96,14 +94,7 @@ export const FeatureLanePeopleLoad = observer(function FeatureLanePeopleLoad() {
                 <span className="min-w-0 truncate text-xs font-semibold leading-tight text-gray-900 dark:text-gray-100">
                   {name}
                 </span>
-                {readout.share == null ? null : (
-                  <span aria-hidden className="h-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-600">
-                    <span
-                      className={`block h-full rounded-full ${barClass(isOver)}`}
-                      style={{ width: `${Math.round(readout.share * 100)}%` }}
-                    />
-                  </span>
-                )}
+                {readout.share == null ? null : <PersonLoadBar over={isOver} share={readout.share} />}
                 <span className="flex min-w-0 items-center gap-1.5 text-[11px] tabular-nums leading-tight text-ds-text-muted">
                   <span className="min-w-0 truncate">
                     {readout.capacity == null
@@ -115,14 +106,7 @@ export const FeatureLanePeopleLoad = observer(function FeatureLanePeopleLoad() {
                         })}
                   </span>
                   {unestimated > 0 ? <UnestimatedTasksCount count={unestimated} /> : null}
-                  {isOver ? (
-                    <span className="shrink-0 rounded-full bg-red-100 px-1.5 font-semibold text-red-700 dark:bg-red-900/50 dark:text-red-300">
-                      {t('sprintPlanner.featureLanes.loadOver', {
-                        points: formatPointsForDisplay(readout.over),
-                        unit: readout.unit,
-                      })}
-                    </span>
-                  ) : null}
+                  {isOver ? <PersonLoadOverBadge over={readout.over} unit={readout.unit} /> : null}
                 </span>
               </span>
             </button>

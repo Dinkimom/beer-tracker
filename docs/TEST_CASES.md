@@ -257,6 +257,13 @@
 - Ожидаемо: у человека, все задачи которого без оценки, в шапке строки — «Без оценки: N», а не «?sp»; у остальных рядом с «сделано/всего» — тот же счётчик, если неоценённые есть; скор, колонки канбана и плитки диаграммы сгорания показывают, сколько задач не оценено.
 - Автотест: e2e/functional/unestimatedTasks.spec.ts
 
+### TC-180: Занято из велосити в шапке строки человека
+- Контур: демо
+- Код: features/swimlane/components/DeveloperHeaderPoints.tsx, features/swimlane/components/SwimlaneDeveloperSummary.tsx, features/swimlane/components/PersonLoadBar.tsx, features/swimlane/components/PersonLoadOverBadge.tsx, features/swimlane/utils/personLoadReadout.ts
+- Шаги: открыть доску в режиме «По исполнителям»; посмотреть шапки строк людей; выбрать режим «По фичам».
+- Ожидаемо: в строке велосити, сразу после числа, — короткая шкала, заполненная на долю занятых очков от велосити человека (разработчик — SP, тестировщик — TP); занято больше велосити — шкала красная и за ней разница «+N»; в пределах велосити — зелёная, разницы нет; в шапках строк фич шкалы нет.
+- Автотест: e2e/functional/swimlaneLoadInHeader.spec.ts
+
 ### TC-153: Пивскор — прогноз и разбор по компонентам
 - Контур: демо
 - Код: features/sidebar/components/tabs/SprintScoreBlock.tsx, features/sidebar/components/tabs/SprintScoreInfoButton.tsx, features/sprint/components/SprintScoreComponentRow.tsx, features/sprint/components/SprintScoreMarkInline.tsx, features/sprint/components/SprintPlanner/components/SprintPlannerScoreMark.tsx, features/sprint/hooks/useSprintBeerScore.ts, lib/sprintMetrics/beerScore.ts
