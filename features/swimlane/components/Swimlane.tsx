@@ -14,6 +14,7 @@ import { useObjectStorageConfigured } from '@/contexts/ObjectStorageConfiguredCo
 import { sprintPlannerSwimlaneTimelineWidthCss } from '@/features/sprint/components/SprintPlanner/layout/sprintPlannerSwimlaneLayoutWidths';
 import { usePlannerOnboardingChrome } from '@/features/sprint/components/SprintPlanner/onboarding/plannerOnboardingChrome';
 import { canQuickAddOnSwimlaneLane } from '@/features/sprint/components/SprintPlanner/utils/swimlanePlacementToolbar';
+import { FeatureLanePlanDeadlineMark } from '@/features/swimlane/components/FeatureLanePlanDeadlineMark';
 import { SwimlaneInProgressFactLayer } from '@/features/swimlane/components/in-progress-fact';
 import { SwimlaneAvailabilityChips } from '@/features/swimlane/components/SwimlaneAvailabilityChips';
 import { SwimlaneAvailabilityPopoverGate } from '@/features/swimlane/components/SwimlaneAvailabilityPopoverGate';
@@ -302,6 +303,12 @@ function SwimlaneComponent({
               sprintStartDate,
               sprintTimelineWorkingDays,
             })}
+          />
+
+          <FeatureLanePlanDeadlineMark
+            rowId={developer.id}
+            sprintStartDate={sprintStartDate}
+            sprintTimelineWorkingDays={sprintTimelineWorkingDays}
           />
 
           {/* Зона карточек задач/комментов/факта */}

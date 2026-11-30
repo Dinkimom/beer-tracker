@@ -1,6 +1,7 @@
 import type { SprintStatus } from '@/types';
 
 import { WORKING_DAYS } from '@/constants';
+import { formatLocalDateToIsoDateOnly } from '@/lib/isoDateOnlyCalendar';
 
 import {
   addWorkingHoursForDay,
@@ -245,6 +246,20 @@ export function getWorkingDaysRange(startDate: Date, count: number): Date[] {
     d.setDate(d.getDate() + 1);
   }
   return days;
+}
+
+/**
+ * Индекс рабочего дня спринта для даты `YYYY-MM-DD` (0 — первый день); дата вне рабочих дней спринта — null.
+ */
+export function getSprintWorkingDayIndex(
+  sprintStartDate: Date,
+  workingDaysCount: number,
+  isoDate: string
+): number | null {
+  const index = getWorkingDaysRange(sprintStartDate, Math.max(1, workingDaysCount)).findIndex(
+    (day) => formatLocalDateToIsoDateOnly(day) === isoDate.slice(0, 10)
+  );
+  return index >= 0 ? index : null;
 }
 
 /**

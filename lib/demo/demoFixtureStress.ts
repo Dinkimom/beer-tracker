@@ -2,6 +2,7 @@ import type { DemoFixtureState } from './demoFixtureSeed';
 import type { Developer, Task } from '@/types';
 
 import { DEMO_SPRINT_ID } from './demoIds';
+import { buildDemoQuarterlyPlanContent } from './demoQuarterlyPlanSeed';
 
 /**
  * Стресс-вариант демо (`/demo/planner?fixture=stress`): те же экраны на неудобных данных — очень длинные
@@ -25,6 +26,26 @@ const STRESS_PEOPLE: Array<Pick<Developer, 'name' | 'roleTitle'>> = [
   { name: 'Siobhan Ní Bhriain-McAllister', roleTitle: 'QA Engineer' },
   { name: 'Rumpelstiltskin Q. Featherstonehaugh', roleTitle: 'Engineering Manager' },
 ];
+
+/**
+ * Вторая фича стресс-набора: строка роадмэпа «Receipts & invoices», которая по плану кончается в спринте
+ * (пт 23.10) — в режиме «по фичам» у неё отметка срока на сетке и «в этом спринте» в шапке.
+ */
+const STRESS_PLAN_FEATURE = { display: 'Receipts & invoices', id: 'DEMO-20', key: 'DEMO-20' };
+const STRESS_PLAN_FEATURE_TASKS = 2;
+const STRESS_PLAN_QUARTER = { quarter: 4, year: 2026 } as const;
+
+/** План квартала стресс-набора: направление привязано к фиче, его последняя полоса кончается в спринте. */
+function stressQuarterlyPlan(): DemoFixtureState['quarterlyPlans'][string] {
+  const content = buildDemoQuarterlyPlanContent(STRESS_PLAN_QUARTER);
+  const direction = content.directions.find((row) => row.title === STRESS_PLAN_FEATURE.display);
+  const lastEpic = content.epics.find((epic) => epic.title === 'Fiscal export fixes');
+  if (direction) direction.issueKey = STRESS_PLAN_FEATURE.key;
+  for (const assignment of content.assignments) {
+    if (lastEpic && assignment.epicId === lastEpic.id) assignment.weeks = 1;
+  }
+  return { content, version: 1 };
+}
 
 /** Задача стресс-набора без исполнителя; стоит на доске в строке «своего» человека. */
 const UNASSIGNED_STRESS_TASK_INDEX = 2;
@@ -55,7 +76,7 @@ function stressTasks(people: Developer[], template: Task): Task[] {
       name: `Stress task ${index + 1}: reconcile settlement reports between the payment provider and the ledger${LONG_TASK_TAIL}`,
       originalStatus: 'open',
       originalStatusDisplay: 'Open',
-      parent: undefined,
+      parent: index < STRESS_PLAN_FEATURE_TASKS ? STRESS_PLAN_FEATURE : undefined,
       qaEngineer: undefined,
       qaEngineerName: undefined,
       status: 'todo',
@@ -105,6 +126,7 @@ export function applyDemoStressVariant(state: DemoFixtureState): DemoFixtureStat
       task_id: task.id,
     }))
   );
+  state.quarterlyPlans[`${STRESS_PLAN_QUARTER.year}-Q${STRESS_PLAN_QUARTER.quarter}`] = stressQuarterlyPlan();
   state.backlogTasks = state.backlogTasks.map((task) => ({ ...task, name: `${task.name}${LONG_TASK_TAIL}` }));
   for (const items of Object.values(state.goals)) {
     for (const item of items) item.text = `${item.text}: verified on production traffic for a full week, with rollback plan`;

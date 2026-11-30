@@ -84,8 +84,15 @@
 - Контур: демо
 - Код: lib/quarterlyPlans/quarterlyPlanSprintFeatures.ts, features/swimlane/components/FeatureLanePlanTerm.tsx, features/swimlane/hooks/useFeatureLaneRoadmap.ts, features/sprint/components/SprintPlanner/feature-lanes/FeatureLanePlanSuggestions.tsx, features/sprint/components/SprintPlanner/feature-lanes/FeatureLaneAddRow.tsx
 - Шаги: выбрать режим «По фичам»; посмотреть шапку строки фичи, привязанной к строке роадмэпа; в строке «Добавить фичу» нажать на предложенную строку роадмэпа.
-- Ожидаемо: в шапке строки — «По плану до ДД.ММ» по последней полосе строки роадмэпа (план ждёт её в этом спринте или срок прошёл — это сказано рядом); рядом с «Добавить фичу» — эпики роадмэпа команды, чьи полосы задевают спринт, а на доске их нет; клик ставит строку фичи (непривязанную — черновой), и предложение пропадает.
+- Ожидаемо: в шапке строки — «По плану до ДД.ММ» по последней полосе строки роадмэпа (срок в этом спринте или уже прошёл — это сказано рядом); рядом с «Добавить фичу» — эпики роадмэпа команды, чьи полосы задевают спринт, а на доске их нет; клик ставит строку фичи (непривязанную — черновой), и предложение пропадает.
 - Автотест: e2e/functional/featureLaneRoadmap.spec.ts
+
+### TC-179: По фичам — отметка срока на сетке
+- Контур: демо
+- Код: features/swimlane/components/FeatureLanePlanDeadlineMark.tsx, features/swimlane/hooks/useFeatureLaneRoadmap.ts, features/swimlane/components/Swimlane.tsx
+- Шаги: открыть демо на стресс-данных (`?fixture=stress`), выбрать режим «По фичам», найти строку фичи «Receipts & invoices».
+- Ожидаемо: в шапке строки — «По плану до 23.10 · в этом спринте»; на сетке этой строки, на конце дня 23.10, — черта с подписью «План: 23.10»; у строки, срок которой позже спринта, черты нет; в режиме «По исполнителям» черт нет.
+- Автотест: e2e/functional/featureLaneDeadlineMark.spec.ts
 
 ### TC-013: Канбан — статус без колонки доски
 - Контур: демо

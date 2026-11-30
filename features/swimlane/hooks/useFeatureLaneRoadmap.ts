@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 
 import { useSprintQuarterPlans } from '@/features/sprint/hooks/useSprintGoalPlanRows';
 import { useFeatureLaneColumnUi } from '@/features/task/components/TaskCard/FeatureLaneCardUiContext';
+import { planTermOfFeature, type FeaturePlanTerm } from '@/lib/quarterlyPlans/quarterlyPlanSprintFeatures';
 
 /**
  * Планы кварталов спринта для режима «по фичам» и его окно. Вне режима спринтов в контексте нет —
@@ -20,4 +21,17 @@ export function useFeatureLaneRoadmap() {
   );
   const { plans } = useSprintQuarterPlans(sprintWindow, { refetchOnMount: false });
   return { plans, sprintWindow };
+}
+
+/**
+ * Срок строки фичи по роадмэпу: строка плана находится по ключу фичи (QK11). Не строка фичи, ключа или
+ * строки плана нет — null. Читают шапка строки и отметка срока на сетке.
+ */
+export function useFeatureLanePlanTerm(rowId: string): FeaturePlanTerm | null {
+  const featureKey = useFeatureLaneColumnUi().rowTitleById.get(rowId)?.key;
+  const { plans, sprintWindow } = useFeatureLaneRoadmap();
+  return useMemo(
+    () => (featureKey && sprintWindow ? planTermOfFeature(plans, featureKey, sprintWindow) : null),
+    [featureKey, plans, sprintWindow]
+  );
 }

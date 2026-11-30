@@ -35,7 +35,7 @@ export function FeatureLanePlanTerm({ term }: { term: FeaturePlanTerm }) {
       })}
     >
       <span
-        className={`min-w-0 truncate text-[11px] tabular-nums leading-tight text-gray-500 dark:text-gray-400 ${STATE_CLASS[term.state]}`}
+        className={`min-w-0 text-[11px] [overflow-wrap:anywhere] tabular-nums leading-tight text-gray-500 dark:text-gray-400 ${STATE_CLASS[term.state]}`}
         data-feature-plan-term={term.state}
       >
         {t('sprintPlanner.featureLanes.planTermUntil', { date: formatIsoDayMonth(term.endDate, locale) })}
