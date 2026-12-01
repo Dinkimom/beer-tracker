@@ -28,6 +28,7 @@ type TaskBriefNoteRelation = 'linked' | 'nearby' | 'parent';
 
 interface TaskBriefNote {
   authorName: string | null;
+  diagramGraph?: SprintContextNote['diagramGraph'];
   diagramText?: string[];
   id: string;
   kind: SprintContextNote['kind'];
@@ -162,6 +163,7 @@ function briefNotes(index: BriefIndex, taskId: string, parentKey: string | null)
     return [
       {
         authorName: note.authorName,
+        ...(note.diagramGraph ? { diagramGraph: note.diagramGraph } : {}),
         ...(note.diagramText?.length ? { diagramText: note.diagramText } : {}),
         id: note.id,
         kind: note.kind,

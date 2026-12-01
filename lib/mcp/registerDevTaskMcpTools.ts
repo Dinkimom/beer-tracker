@@ -24,7 +24,7 @@ export function registerDevTaskMcpTools(
     'get_task_brief',
     {
       description:
-        'Everything needed to start coding one task, in one call. issue: live tracker detail (description, comments, tracker links). planning: what only the Beer Tracker board knows — plan (assignee, schedule window, status; null if the task is not in this sprint), dependsOn (tasks with a board arrow into this one: do or check them first), blocks (tasks waiting for this one), feature (other tasks of the same parent or board feature draft), notes (sticky notes and diagrams: linked = arrow to the task, parent = about the task or its feature, nearby = on the assignee lane during the task window), sprintGoals. Use before implementing a task from an agent session.',
+        'Everything needed to start coding one task, in one call. issue: live tracker detail (description, comments, tracker links). planning: what only the Beer Tracker board knows — plan (assignee, schedule window, status; null if the task is not in this sprint), dependsOn (tasks with a board arrow into this one: do or check them first), blocks (tasks waiting for this one), feature (other tasks of the same parent or board feature draft), notes (sticky notes and diagrams: linked = arrow to the task, parent = about the task or its feature, nearby = on the assignee lane during the task window; diagrams carry diagramText and, when they have arrows, diagramGraph {nodes, edges from → to}), sprintGoals. Use before implementing a task from an agent session.',
       inputSchema: {
         issueKey: z.string().min(1).describe('Tracker issue key, e.g. RND-123'),
         sprintId: z.number().int().positive().describe('Tracker sprint id of the board the task is planned on'),

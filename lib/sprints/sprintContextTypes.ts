@@ -1,3 +1,4 @@
+import type { DiagramGraph } from '@/lib/comments/excalidrawSceneGraph';
 import type { StickyNoteColor } from '@/lib/comments/stickyNoteColor';
 import type { AgentReactionView } from '@/lib/comments/stickyNoteReaction';
 import type { DomainRole, Platform } from '@/lib/roles/catalog';
@@ -104,6 +105,8 @@ export interface SprintContextNote {
   /** Sticky color as rendered (text notes only; unset color renders yellow). */
   color?: StickyNoteColor;
   day: number | null;
+  /** Схема: фигуры с подписями и стрелки между ними; только если на схеме есть привязанные стрелки. */
+  diagramGraph?: DiagramGraph;
   diagramText?: string[];
   /** Card height on the swimlane in rows (1 = one task card). */
   height: number;

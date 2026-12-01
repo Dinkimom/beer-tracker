@@ -2,8 +2,8 @@ import type { ExcalidrawCommentScene } from '@/lib/comments/excalidrawCommentPay
 
 import { isRecord } from '@/lib/isRecord';
 
-
-function readElementText(element: Record<string, unknown>): string | null {
+/** Текст элемента: `originalText` (без переносов по ширине), иначе `text`; пустой — `null`. */
+export function readExcalidrawElementText(element: Record<string, unknown>): string | null {
   for (const key of ['originalText', 'text'] as const) {
     const value = element[key];
     if (typeof value !== 'string') {
@@ -27,7 +27,7 @@ export function extractExcalidrawSceneText(scene: ExcalidrawCommentScene): strin
     if (!isRecord(element) || element.isDeleted === true) {
       continue;
     }
-    const text = readElementText(element);
+    const text = readExcalidrawElementText(element);
     if (!text || seen.has(text)) {
       continue;
     }
