@@ -43,7 +43,10 @@ export function useTrackerIntegrationLoadSave(options: {
   } = options;
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const [loading, setLoading] = useState(false);
+  // Загрузка стартует при монтировании: до её конца форма стоит на значениях по умолчанию, и правку,
+  // сделанную в это время, затёр бы пришедший конфиг.
+  const [loading, setLoading] = useState(Boolean(organizationId));
+  const [configLoaded, setConfigLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const onAfterIntegrationLoadRef = useRef(onAfterIntegrationLoad);
@@ -62,6 +65,7 @@ export function useTrackerIntegrationLoadSave(options: {
       toast.error(readApiErrorMessage(error, t("admin.plannerIntegration.loadFailed")));
     } finally {
       setLoading(false);
+      setConfigLoaded(true);
     }
   }, [applyLoadedConfig, organizationId, t]);
 
@@ -85,6 +89,8 @@ export function useTrackerIntegrationLoadSave(options: {
   );
 
   return {
+    /** Первая загрузка конфига завершилась (успешно или с ошибкой) — форму можно править. */
+    configLoaded,
     load,
     loading,
     saveTrackerIntegration,

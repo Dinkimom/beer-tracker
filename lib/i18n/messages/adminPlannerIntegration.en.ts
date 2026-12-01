@@ -10,6 +10,7 @@ export const adminPlannerIntegrationEn = {
   notSelected: 'Not selected',
   searchField: 'Search field…',
   loadFailed: 'Could not load',
+  configLoading: 'Loading settings…',
   saveFailed: 'Could not save',
   saved: 'Saved',
   loadMetaFailed: 'Could not load metadata',

@@ -59,7 +59,7 @@ export function AdminTrackerIntegrationSection({
     trackerStatusesList,
   });
 
-  const { load, loading, saveTrackerIntegration, saving } =
+  const { configLoaded, load, loading, saveTrackerIntegration, saving } =
     useTrackerIntegrationLoadSave({
       applyLoadedConfig: form.persistence.applyLoadedConfig,
       onAfterIntegrationLoad: form.persistence.bumpIntegrationLoadNonce,
@@ -125,7 +125,13 @@ export function AdminTrackerIntegrationSection({
           id={`ti-subtab-panel-${activeSubtab}`}
           role="tabpanel"
         >
-          {activeSubtab === "process-setup" ? (
+          {configLoaded ? null : (
+            <p className={`text-sm ${muted}`} role="status">
+              {t("admin.plannerIntegration.configLoading")}
+            </p>
+          )}
+
+          {configLoaded && activeSubtab === "process-setup" ? (
             <AdminTrackerIntegrationProcessSetupPanel
               fieldRows={fieldRows}
               fields={form.fields}
@@ -135,7 +141,7 @@ export function AdminTrackerIntegrationSection({
             />
           ) : null}
 
-          {activeSubtab === "statuses-mapping" ? (
+          {configLoaded && activeSubtab === "statuses-mapping" ? (
             <TrackerStatusMappingPanel
               getStoredPaletteKey={(k) => statuses.paletteByKey[k] ?? ""}
               isEmpty={statuses.tableRows.length === 0}

@@ -10,6 +10,7 @@ export const adminPlannerIntegrationRu = {
   notSelected: 'Не выбрано',
   searchField: 'Поиск поля…',
   loadFailed: 'Не удалось загрузить',
+  configLoading: 'Загрузка настроек…',
   saveFailed: 'Не удалось сохранить',
   saved: 'Сохранено',
   loadMetaFailed: 'Не удалось загрузить метаданные',

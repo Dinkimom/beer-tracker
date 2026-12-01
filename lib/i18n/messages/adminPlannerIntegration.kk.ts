@@ -10,6 +10,7 @@ export const adminPlannerIntegrationKk = {
   notSelected: 'Таңдалмаған',
   searchField: 'Өрісті іздеу…',
   loadFailed: 'Жүктеу мүмкін болмады',
+  configLoading: 'Баптаулар жүктелуде…',
   saveFailed: 'Сақтау мүмкін болмады',
   saved: 'Сақталды',
   loadMetaFailed: 'Метадеректерді жүктеу мүмкін болмады',
