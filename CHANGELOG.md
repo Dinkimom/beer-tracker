@@ -2,6 +2,18 @@
 
 Notable changes to Beer Tracker, newest first. English first, then Russian.
 
+## [1.42.1] — 2026-12-01
+
+### English
+
+- Admin, tracker integration: a change made while the settings were still loading was overwritten by the loaded settings, and «Save» stored the wrong value. The tabs now appear only after the settings are loaded, with «Loading settings…» until then.
+- Docker Hub images `dinkimom/beer-tracker` and `dinkimom/beer-tracker-sync-worker` tags `1.42.1` and `latest` (`linux/amd64`, `linux/arm64`).
+
+### Русский
+
+- Админка, интеграция трекера: правку, сделанную, пока настройки ещё загружались, затирали пришедшие настройки, и «Сохранить» записывала не то значение. Теперь вкладки появляются только после загрузки, до неё — «Загрузка настроек…».
+- Образы Docker Hub `dinkimom/beer-tracker` и `dinkimom/beer-tracker-sync-worker`, теги `1.42.1` и `latest` (`linux/amd64`, `linux/arm64`).
+
 ## [1.42.0] — 2026-12-01
 
 ### English
