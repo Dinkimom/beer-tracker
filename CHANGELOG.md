@@ -2,6 +2,44 @@
 
 Notable changes to Beer Tracker, newest first. English first, then Russian.
 
+## [1.42.0] — 2026-12-01
+
+### English
+
+- «By features» mode reads the roadmap: the feature row header shows «Planned until DD.MM» from its roadmap row, and a line on the grid marks the planned end day when it falls inside the sprint. «Add feature» offers roadmap epics of the team that touch the sprint but are not on the board yet.
+- «By features» mode: a load strip under the controls shows how much of each person's velocity is taken; overload is red with the difference. Click a person to highlight only their cards.
+- Swimlane: the velocity line in a person's row header has a short «taken of velocity» bar, red with «+N sp» on overload.
+- «By features» mode: the full feature title is shown, the assignee sits on the left in the card footer, and the note author is readable in the dark theme.
+- Diagram window saves by itself after a short pause and on close; the header shows «Saving… / Saved / Not saved». Two people editing one diagram no longer lose each other's changes.
+- Admin panel redesigned: the same shell as the planner, sections in one panel, pages at full width, tables for teams, users and roles, a toggle for sync, equal heights of buttons and fields. Tracker integration shows status and field names instead of keys, dialogs use plain words.
+- Built-in tracker: the integration settings no longer call the Yandex Tracker API; fields and statuses come from the built-in tracker.
+- Planner address is the only source of the board and sprint: `/planner/<board>/sprint/<sprint>`, and `/planner/<board>` for a board without sprints.
+- Undo and redo no longer change card estimates.
+- Moving a task to another sprint takes one fewer round trip to the tracker.
+- Escape cancels dragging a card on the swimlane and in the sidebar.
+- The border of an added estimate on a card lines up with the day divider.
+- MCP: notes and arrows between them can be created in one patch (`ref`), with one confirmation instead of two; a note without a height is applied correctly.
+- Demo planner: the tab lives in the address (`?tab=metrics`).
+- Docker Hub images `dinkimom/beer-tracker` and `dinkimom/beer-tracker-sync-worker` tags `1.42.0` and `latest` (`linux/amd64`, `linux/arm64`).
+
+### Русский
+
+- Режим «По фичам» читает роадмэп: в шапке строки фичи — «По плану до ДД.ММ» по её строке роадмэпа, а черта на сетке отмечает день окончания по плану, если он внутри спринта. «Добавить фичу» предлагает эпики роадмэпа команды, которые задевают спринт, но ещё не на доске.
+- Режим «По фичам»: полоса нагрузки под панелью контролов показывает, сколько велосити каждого человека занято; перегруз — красным и разницей. Клик по человеку подсвечивает только его карточки.
+- Свимлейн: в строке велосити шапки человека — короткая шкала «занято из велосити», красная и с «+N sp» при перегрузе.
+- Режим «По фичам»: название фичи видно целиком, исполнитель — слева в подвале карточки, автор заметки читается в тёмной теме.
+- Окно схемы сохраняется само после короткой паузы и при закрытии; в шапке статус «Сохранение… / Сохранено / Не сохранилось». Двое в одной схеме больше не теряют правки друг друга.
+- Новая админка: оболочка как у планера, разделы в одной панели, страницы на всю ширину, команды, пользователи и роли — таблицами, тумблер синхронизации, единая высота кнопок и полей. Интеграция трекера показывает названия статусов и полей вместо ключей, окна — без жаргона.
+- Встроенный трекер: настройки интеграции больше не ходят в API Яндекс Трекера; поля и статусы берутся из встроенного трекера.
+- Доску и спринт планера называет только адрес: `/planner/<доска>/sprint/<спринт>`, а для доски без спринтов — `/planner/<доска>`.
+- Отмена и повтор больше не меняют оценки карточек.
+- Перенос задачи в другой спринт — на одно обращение к трекеру меньше.
+- Escape отменяет перетаскивание карточки на свимлейне и в сайдбаре.
+- Граница добавленной оценки на карточке совпадает с разделителем дня.
+- MCP: заметки и стрелки между ними создаются одним патчем (`ref`) и одним подтверждением вместо двух; заметка без высоты применяется корректно.
+- Демо планера: вкладка хранится в адресе (`?tab=metrics`).
+- Образы Docker Hub `dinkimom/beer-tracker` и `dinkimom/beer-tracker-sync-worker`, теги `1.42.0` и `latest` (`linux/amd64`, `linux/arm64`).
+
 ## [1.41.0] — 2026-11-29
 
 ### English
