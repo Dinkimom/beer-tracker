@@ -1,9 +1,10 @@
 import type { Task } from '@/types';
 
 import { QueryClient } from '@tanstack/react-query';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
+  loadSprintTasksForQuery,
   patchSprintInfoInTasksQueries,
   patchSprintTaskStatusInQueries,
   patchSprintTasksQuery,
@@ -314,6 +315,31 @@ describe('removeSprintTaskFromQueries', () => {
     expect(qc.getQueryData<typeof bundle>(sprintTasksQueryKey(5, 1))?.tasks.map((task) => task.id)).toEqual([
       'BT-2',
     ]);
+  });
+});
+
+describe('loadSprintTasksForQuery', () => {
+  const response = (ids: string[]) => ({
+    developers: [],
+    sprintInfo: null,
+    tasks: ids.map((id) => ({ id, name: id })) as Task[],
+  });
+
+  it('first load may use the server PG snapshot', async () => {
+    const fetchTasks = vi.fn().mockResolvedValue(response(['BT-1']));
+
+    await loadSprintTasksForQuery(5, 1, undefined, fetchTasks);
+
+    expect(fetchTasks).toHaveBeenCalledWith(5, 1, undefined, undefined);
+  });
+
+  it('reload of a list already on screen skips the PG snapshot', async () => {
+    const fetchTasks = vi.fn().mockResolvedValue(response(['BT-1', 'BT-2']));
+
+    const result = await loadSprintTasksForQuery(5, null, response(['BT-1', 'BT-2']), fetchTasks);
+
+    expect(fetchTasks).toHaveBeenCalledWith(5, undefined, undefined, { skipSnapshots: true });
+    expect(result.tasks.map((task) => task.id)).toEqual(['BT-1', 'BT-2']);
   });
 });
 

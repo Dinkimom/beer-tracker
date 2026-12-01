@@ -1,6 +1,7 @@
 /**
  * Задачи спринта для GET /api/tracker: память → issue_snapshots → Tracker.
- * На холодной доске in-memory кэш пуст; снимок PG закрывает TTFB без живого поиска.
+ * На холодной доске in-memory кэш пуст; снимок PG закрывает TTFB без живого поиска — только этому
+ * запросу: в кэш он не идёт (отстаёт от трекера и отобран по команде доски), кэш заполняет фоновый поиск.
  * `skipSnapshots` (фоновое обновление планера): память → Tracker, без снимка PG,
  * который может отставать от уже показанных клиенту данных.
  */
@@ -179,7 +180,9 @@ async function loadUnorderedSprintIssues(
   if (!params.forceRefresh && !params.skipSnapshots) {
     const fromPg = await loadSprintIssuesFromSnapshots(params, deps);
     if (fromPg.length > 0) {
-      deps.setCached(params.organizationId, params.sprintId, fromPg, params.sprintStatus);
+      // Снимок — быстрый ответ только этому запросу, в общий кэш его не кладём: он отстаёт от трекера
+      // и отбирает задачи по команде доски. Из кэша его получили бы фоновые обновления других вкладок,
+      // и часть задач пропадала бы с их досок. Кэш заполнит обновление из трекера.
       deps.scheduleTrackerRefresh(params.sprintId, params.issueTracker, params.organizationId);
       return fromPg;
     }

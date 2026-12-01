@@ -314,6 +314,30 @@ export function resetPlannerPaletteQueryCaches(
 }
 
 /**
+ * Загрузка списка задач спринта для кэша `useTasks`.
+ *
+ * Снимок задач в PG на сервере — только для первой загрузки: он отстаёт от трекера и отбирает
+ * задачи по команде доски, а трекер отдаёт весь спринт. Перезагрузка списка, который уже на экране
+ * (realtime без payload, смена правил), снимок не берёт — иначе часть задач пропадала с доски до
+ * следующего фонового обновления.
+ */
+export async function loadSprintTasksForQuery(
+  sprintId: number,
+  boardId: number | null | undefined,
+  previous: TasksResponse | undefined,
+  fetchTasks: typeof fetchSprintTasks = fetchSprintTasks
+): Promise<TasksResponse> {
+  const data = await fetchTasks(
+    sprintId,
+    boardId || undefined,
+    undefined,
+    previous ? { skipSnapshots: true } : undefined
+  );
+  // Перезагрузка списка (realtime, смена правил) не стирает черновики и свежие статусы на экране.
+  return reconcileFetchedSprintTasks(data, previous);
+}
+
+/**
  * Хук для загрузки задач спринта
  */
 export function useTasks(sprintId: number | null, boardId?: number | null) {
@@ -322,13 +346,11 @@ export function useTasks(sprintId: number | null, boardId?: number | null) {
   const queryKey = sprintTasksQueryKey(sprintId, boardId, forDemoPlanner);
   return useQuery({
     queryKey,
-    queryFn: async (): Promise<TasksResponse> => {
+    queryFn: (): Promise<TasksResponse> => {
       if (!sprintId) {
-        throw new Error('Sprint ID is required');
+        return Promise.reject(new Error('Sprint ID is required'));
       }
-      const data = await fetchSprintTasks(sprintId, boardId || undefined);
-      // Перезагрузка списка (realtime, смена правил) не стирает черновики и свежие статусы на экране.
-      return reconcileFetchedSprintTasks(data, queryClient.getQueryData<TasksResponse>(queryKey));
+      return loadSprintTasksForQuery(sprintId, boardId, queryClient.getQueryData<TasksResponse>(queryKey));
     },
     enabled: !!sprintId,
     staleTime: 1000 * 60 * 2, // 2 минуты (задачи меняются чаще)

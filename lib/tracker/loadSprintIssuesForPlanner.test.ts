@@ -40,7 +40,7 @@ describe('loadSprintIssuesForPlanner', () => {
     expect(deps.scheduleTrackerRefresh).not.toHaveBeenCalled();
   });
 
-  it('serves a PG snapshot and warms Tracker in the background', async () => {
+  it('serves a PG snapshot to this request only and warms Tracker in the background', async () => {
     const deps = createDeps();
 
     const result = await loadSprintIssuesForPlanner(baseParams, deps);
@@ -52,7 +52,8 @@ describe('loadSprintIssuesForPlanner', () => {
       sprintId: '1974',
       sprintName: '',
     });
-    expect(deps.setCached).toHaveBeenCalledWith(baseParams.organizationId, 1974, [issue('PG-1'), issue('PG-2')], undefined);
+    // Снимок отстаёт и отобран по команде — из общего кэша его получили бы фоновые обновления других вкладок.
+    expect(deps.setCached).not.toHaveBeenCalled();
     expect(deps.scheduleTrackerRefresh).toHaveBeenCalledWith(
       1974,
       baseParams.issueTracker,
