@@ -22,9 +22,15 @@ test('TC-179: по фичам — отметка срока по роадмэп�
   const mark = page.locator('[data-swimlane="DEMO-20"] [data-feature-plan-deadline="2026-10-23"]');
   await expect(mark).toHaveText('Plan: 10/23');
 
-  // Черта стоит на правом краю сетки строки: 23.10 — последний рабочий день спринта.
+  // Черта стоит на правом краю сетки строки: 23.10 — последний рабочий день спринта. Сетка растягивается
+  // по ширине после первой раскладки — под нагрузкой разовый замер ловил её недорисованной.
   await mark.scrollIntoViewIfNeeded();
-  const lane = (await page.locator('[data-swimlane="DEMO-20"]').boundingBox())!;
-  const line = (await mark.boundingBox())!;
-  expect(Math.abs(lane.x + lane.width - (line.x + line.width))).toBeLessThanOrEqual(3);
+  const lane = page.locator('[data-swimlane="DEMO-20"]');
+  await expect
+    .poll(async () => {
+      const laneBox = (await lane.boundingBox())!;
+      const lineBox = (await mark.boundingBox())!;
+      return Math.abs(laneBox.x + laneBox.width - (lineBox.x + lineBox.width));
+    })
+    .toBeLessThanOrEqual(3);
 });

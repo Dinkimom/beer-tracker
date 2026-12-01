@@ -147,8 +147,11 @@ for (const theme of THEMES) {
       await page.waitForLoadState('networkidle');
       await page.mouse.move(0, 0);
       // Окно появляется с анимацией, вкладка под ушедшим курсором меняет фон: кадр и детекторы — после переходов,
-      // иначе окно полупрозрачное, а выбранная вкладка без подсветки.
-      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+      // иначе окно полупрозрачное, а выбранная вкладка без подсветки. Отменённый переход (элемент перерисовался)
+      // отклоняет `finished` с AbortError — он тоже закончен.
+      await page.evaluate(() =>
+        Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined)))
+      );
       const shot = path.join(SHOTS_DIR, language, `${screen.name}-${theme}.png`);
       fs.mkdirSync(path.dirname(shot), { recursive: true });
       await page.screenshot({ fullPage: true, path: shot });
