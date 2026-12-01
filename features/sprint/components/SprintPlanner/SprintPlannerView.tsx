@@ -16,6 +16,7 @@ import { SprintBoardContext } from '../../model/SprintBoardContext';
 
 import { SprintPlannerBoardViews } from './board';
 import { ModalsSection } from './components/ModalsSection';
+import { PlannerBoardZoom } from './components/PlannerBoardZoom';
 import { SidebarSection } from './components/SidebarSection';
 import { SprintPlannerControlsBar } from './components/SprintPlannerControlsBar';
 import { SprintPlannerPresenceSync } from './components/SprintPlannerPresenceSync';
@@ -86,6 +87,7 @@ export function SprintPlannerView({
               <SprintPlannerBoardViews kanban={kanban} swimlanes={swimlanes} viewMode={viewMode} />
               {placementToolbar ? <SwimlanePlacementToolbar {...placementToolbar} /> : null}
           </div>
+          <PlannerBoardZoom frame={boardFrameEl} zoomable={viewMode === 'full' || viewMode === 'features'} />
           <div
             ref={setControlsEl}
             className={`absolute inset-x-0 top-0 ${FLOATING_TOOLBAR_GLASS}`}
@@ -94,7 +96,7 @@ export function SprintPlannerView({
             <SprintPlannerControlsBar {...controls} />
             <div
               ref={setDaysSlotEl}
-              style={daysChrome ? { minHeight: DAYS_HEADER_ROW_HEIGHT_PX } : undefined}
+              style={daysChrome ? { minHeight: `calc(${DAYS_HEADER_ROW_HEIGHT_PX}px * var(--planner-zoom, 1))` } : undefined}
             />
           </div>
           </div>

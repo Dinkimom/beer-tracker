@@ -5,6 +5,7 @@ import { AgentChatView } from './agentChatView';
 import { AnnotationToolsView } from './annotationToolsView';
 import { PlannerFocusView } from './plannerFocusView';
 import { PlannerOverlaysView } from './plannerOverlaysView';
+import { PlannerZoomView } from './plannerZoomView';
 import { SwimlaneCardsView } from './swimlaneCardsView';
 
 /**
@@ -30,6 +31,9 @@ export class SprintPlannerUiStore {
   /** Подсветка карточек и поиск по имени. */
   readonly focus = new PlannerFocusView();
 
+  /** Масштаб свимлейна (Ctrl/⌘ + колесо); при смене спринта остаётся. */
+  readonly zoom = new PlannerZoomView();
+
   constructor() {
     makeObservable(this, {
       clearTransientUiOnSprintChange: action.bound,
@@ -42,7 +46,7 @@ export class SprintPlannerUiStore {
     this.sessionId = uuid();
   }
 
-  /** Сброс преходящего UI при смене спринта; сайдбар, цвет и буфер заметки остаются. */
+  /** Сброс преходящего UI при смене спринта; сайдбар, цвет, буфер заметки и масштаб остаются. */
   clearTransientUiOnSprintChange(): void {
     this.cards.reset();
     this.overlays.reset();

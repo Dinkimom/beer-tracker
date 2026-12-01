@@ -17,6 +17,7 @@ import { sprintPlannerSwimlaneTimelineWidthCss } from '@/features/sprint/compone
 import { SprintPlannerTimelineFill } from '@/features/sprint/components/SprintPlanner/layout/SprintPlannerTimelineFill';
 import { usePlannerChromeSlot } from '@/features/sprint/components/SprintPlanner/plannerChromeSlot';
 import { useFeatureLaneColumnUi } from '@/features/task/components/TaskCard/FeatureLaneCardUiContext';
+import { PLANNER_ZOOM_CHANGE_EVENT } from '@/lib/planner/plannerZoomAnchor';
 
 import { DaysRow } from './DaysHeader/components/DaysRow';
 import { FeatureRowsSettingsPopup } from './DaysHeader/components/FeatureRowsSettingsPopup';
@@ -24,6 +25,9 @@ import { ParticipantsSettingsPopup } from './DaysHeader/components/ParticipantsS
 
 /** Высота шапки дат / левой колонки свимлейна — как в занятости (40 + 1px бордер). */
 export const DAYS_HEADER_ROW_HEIGHT_PX = 41;
+
+/** Пауза после последнего шага масштаба, после которой шапку снова ведёт scroll-timeline. */
+const DAYS_HEADER_ZOOM_SETTLE_MS = 200;
 
 function canLinkDaysScrollTimeline(): boolean {
   return typeof CSS !== 'undefined'
@@ -116,27 +120,50 @@ export function DaysHeader({
       // Диапазон задаём до класса анимации и держим равным max scrollLeft.
       // Слушатель scroll обновляет шапку на кадр позже колонок.
       const linked = canLinkDaysScrollTimeline();
+      // Шапку за прокруткой ведёт scroll-timeline (композитор) или, без его поддержки, слушатель scroll.
+      let following = false;
+      // Шапка масштабирована вместе с доской (`--planner-zoom`): размеры скролла (px экрана) переводим
+      // в её единицы. Масштаб читаем из той же переменной и в тот же момент, что и размеры, — без рассинхрона.
       const applyMetrics = () => {
-        const span = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
-        track.style.width = `${Math.max(scroller.scrollWidth - participantsColumnWidth, 0)}px`;
+        const zoom = Number.parseFloat(getComputedStyle(scroller).getPropertyValue('--planner-zoom')) || 1;
+        const span = Math.max(0, scroller.scrollWidth - scroller.clientWidth) / zoom;
+        track.style.width = `${Math.max(scroller.scrollWidth / zoom - participantsColumnWidth, 0)}px`;
         track.style.setProperty('--planner-days-scroll-span', `${span}px`);
-        if (!linked) {
-          track.style.transform = `translate3d(${-scroller.scrollLeft}px, 0, 0)`;
+        if (!following) {
+          track.style.transform = `translate3d(${-scroller.scrollLeft / zoom}px, 0, 0)`;
         }
       };
+      const setFollowing = (on: boolean) => {
+        following = on;
+        track.classList.toggle('planner-days-scroll-track', on);
+        if (on) track.style.transform = '';
+      };
+      // Во время масштаба прокрутка, её максимум и размах меняются разом, и композитор рисует кадр со старым
+      // размахом — шапка дёргается. Пока крутят колесо, сдвиг ставим из JS в том же обработчике, потом обратно.
+      let zoomSettleTimer = 0;
+      const onZoomChange = () => {
+        if (linked) {
+          setFollowing(false);
+          window.clearTimeout(zoomSettleTimer);
+          zoomSettleTimer = window.setTimeout(() => {
+            applyMetrics();
+            setFollowing(true);
+          }, DAYS_HEADER_ZOOM_SETTLE_MS);
+        }
+        applyMetrics();
+      };
       applyMetrics();
-      track.classList.toggle('planner-days-scroll-track', linked);
-      if (linked) {
-        track.style.transform = '';
-      } else {
-        scroller.addEventListener('scroll', applyMetrics, { passive: true });
-      }
+      setFollowing(linked);
+      scroller.addEventListener('scroll', applyMetrics, { passive: true });
+      scroller.addEventListener(PLANNER_ZOOM_CHANGE_EVENT, onZoomChange);
       const observer = new ResizeObserver(applyMetrics);
       observer.observe(scroller);
       const content = scroller.firstElementChild;
       if (content) observer.observe(content);
       cleanup = () => {
+        window.clearTimeout(zoomSettleTimer);
         scroller.removeEventListener('scroll', applyMetrics);
+        scroller.removeEventListener(PLANNER_ZOOM_CHANGE_EVENT, onZoomChange);
         observer.disconnect();
       };
     };
@@ -152,7 +179,7 @@ export function DaysHeader({
         <div
           className="flex overflow-hidden border-b border-gray-200 dark:border-gray-700"
           data-planner-days-header
-          style={{ height: DAYS_HEADER_ROW_HEIGHT_PX, minHeight: DAYS_HEADER_ROW_HEIGHT_PX }}
+          style={{ height: DAYS_HEADER_ROW_HEIGHT_PX, minHeight: DAYS_HEADER_ROW_HEIGHT_PX, zoom: 'var(--planner-zoom, 1)' }}
         >
             <div
               className="relative flex shrink-0 items-center justify-between gap-3 overflow-hidden border-r border-gray-200 py-2 pl-4 pr-2 dark:border-r-gray-600"

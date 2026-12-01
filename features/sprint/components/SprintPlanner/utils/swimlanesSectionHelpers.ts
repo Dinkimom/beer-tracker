@@ -80,10 +80,13 @@ export function togglePinnedSwimlaneRowId(ids: readonly string[], id: string): s
   return ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
 }
 
+/** Высота шапки планера в единицах масштабированной доски: шапка не масштабируется, строки под ней — да. */
+const PLANNER_CONTROLS_TOP_IN_BOARD = 'var(--planner-controls-h, 0px) / var(--planner-zoom, 1)';
+
 /** Смещение sticky-строки под шапкой планера. Строки остаются в одном родителе и не размонтируются. */
 export function pinnedSwimlaneFrameTop(offsetPx: number): string {
-  if (offsetPx <= 0) return 'var(--planner-controls-h, 0px)';
-  return `calc(var(--planner-controls-h, 0px) + ${offsetPx}px)`;
+  if (offsetPx <= 0) return `calc(${PLANNER_CONTROLS_TOP_IN_BOARD})`;
+  return `calc(${PLANNER_CONTROLS_TOP_IN_BOARD} + ${offsetPx}px)`;
 }
 
 export function applyPinnedSwimlaneFrameTops(frames: readonly HTMLElement[]): void {

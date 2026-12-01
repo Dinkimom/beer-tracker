@@ -395,8 +395,10 @@ export const SwimlanesSection = observer(function SwimlanesSection(props: Swimla
         className="relative flex min-h-full flex-col"
         style={{
           minWidth: swimlanesRowWidth,
-          paddingTop: 'var(--planner-controls-h, 0px)',
+          // Масштаб доски (Ctrl/⌘ + колесо): шапка поверх доски не масштабируется, отступ под неё — в px экрана.
+          paddingTop: 'calc(var(--planner-controls-h, 0px) / var(--planner-zoom, 1))',
           width: swimlanesRowWidth,
+          zoom: 'var(--planner-zoom, 1)',
         }}
       >
         {onParticipantsColumnWidthChange ? (
@@ -445,6 +447,7 @@ export const SwimlanesSection = observer(function SwimlanesSection(props: Swimla
               className="sticky left-0 shrink-0 self-start"
               fillScrollport
               width={participantsColumnWidth}
+              zoom={sprintPlannerUi.zoom.effective}
             />
             {/*
               overflow-x-clip: холст SVG у Xarrow шире самой линии (контрольные точки кривой),

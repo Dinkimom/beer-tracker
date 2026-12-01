@@ -2057,7 +2057,7 @@ textarea:focus-visible,
 }
 
 .planner-lane-glass-fill {
-  top: var(--planner-controls-h, 0px);
+  top: calc(var(--planner-controls-h, 0px) / var(--planner-zoom, 1));
 }
 
 .planner-days-scroll-track {

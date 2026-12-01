@@ -12,6 +12,7 @@ import {
   SwimlaneArrowRedrawContext,
   SwimlaneArrowRedrawGenerationContext,
 } from '@/features/swimlane/SwimlaneArrowRedrawContext';
+import { PLANNER_ZOOM_COUNTER_STYLE } from '@/features/swimlane/utils/task-arrows/taskArrowsLayerStyle';
 import { useDocumentDarkClass } from '@/hooks/useDocumentDarkClass';
 import { getPhaseLinkArrowDefaultHex } from '@/utils/statusColors';
 
@@ -48,7 +49,7 @@ export function TaskSegmentArrowLinks({ links, tasksMap }: TaskSegmentArrowLinks
     <div
       aria-hidden
       className="pointer-events-none absolute inset-0 overflow-visible"
-      style={{ zIndex: ZIndex.contentOverlay }}
+      style={{ ...PLANNER_ZOOM_COUNTER_STYLE, zIndex: ZIndex.contentOverlay }}
     >
       {links.map((link) => {
         const task = tasksMap.get(link.taskId);

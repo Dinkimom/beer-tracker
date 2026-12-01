@@ -1638,6 +1638,11 @@ export const ruMessages = {
       },
       columnTitle: 'Команда',
       overtimeGraveyard: 'Кладбище овертайма',
+      zoom: {
+        label: 'Масштаб доски',
+        reset: 'Сбросить',
+        resetTitle: 'Вернуть масштаб 100%. Изменить — Ctrl или ⌘ + колесо',
+      },
       editParticipantsTitle: 'Редактировать участников',
       resizeParticipantsColumn: 'Изменить ширину колонки участников',
       noTasks: 'Нет задач',

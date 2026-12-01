@@ -8,6 +8,7 @@ import Xarrow, { useXarrow } from 'react-xarrows';
 import { ZIndex } from '@/constants';
 import { SwimlaneArrowRedrawGenerationContext } from '@/features/swimlane/SwimlaneArrowRedrawContext';
 import { SWIMLANE_LINK_PREVIEW_CURSOR_ID } from '@/features/swimlane/utils/swimlaneLinkingHelpers';
+import { PLANNER_ZOOM_COUNTER_STYLE } from '@/features/swimlane/utils/task-arrows/taskArrowsLayerStyle';
 import { resolveLinkArrowDrawTaskIds } from '@/utils/linkAnchors';
 
 import { TaskArrowLayer } from './TaskArrowLayer';
@@ -69,7 +70,7 @@ export function SwimlaneLinkPreviewArrow({
         <div
           className="pointer-events-none fixed h-px w-px"
           id={SWIMLANE_LINK_PREVIEW_CURSOR_ID}
-          style={{ left: cursorPos.x, top: cursorPos.y }}
+          style={{ ...PLANNER_ZOOM_COUNTER_STYLE, left: cursorPos.x, top: cursorPos.y }}
         />
       ) : null}
       <TaskArrowLayer zIndex={ZIndex.arrowsHovered}>

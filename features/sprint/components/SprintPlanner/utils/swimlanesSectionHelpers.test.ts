@@ -173,7 +173,7 @@ describe('togglePinnedSwimlaneRowId', () => {
 
 describe('pinnedSwimlaneFrameTop', () => {
   it('stacks pinned rows under the planner controls', () => {
-    expect(pinnedSwimlaneFrameTop(0)).toBe('var(--planner-controls-h, 0px)');
-    expect(pinnedSwimlaneFrameTop(48)).toBe('calc(var(--planner-controls-h, 0px) + 48px)');
+    expect(pinnedSwimlaneFrameTop(0)).toBe('calc(var(--planner-controls-h, 0px) / var(--planner-zoom, 1))');
+    expect(pinnedSwimlaneFrameTop(48)).toBe('calc(var(--planner-controls-h, 0px) / var(--planner-zoom, 1) + 48px)');
   });
 });

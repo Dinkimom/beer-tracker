@@ -15,6 +15,8 @@ interface PlannerParticipantsColumnGlassProps {
   scrollerSelector?: string;
   style?: CSSProperties;
   width: number;
+  /** Масштаб доски, внутри которой стоит плашка: высота видимой области пересчитывается в её единицы. */
+  zoom?: number;
 }
 
 /**
@@ -27,6 +29,7 @@ export function PlannerParticipantsColumnGlass({
   scrollerSelector = '.planner-board-scroll',
   style,
   width,
+  zoom = 1,
 }: PlannerParticipantsColumnGlassProps) {
   const paneRef = useRef<HTMLDivElement>(null);
 
@@ -38,7 +41,7 @@ export function PlannerParticipantsColumnGlass({
 
     const apply = () => {
       const controls = Number.parseFloat(getComputedStyle(scroller).getPropertyValue('--planner-controls-h')) || 0;
-      const paneHeight = Math.max(0, scroller.clientHeight - controls);
+      const paneHeight = Math.max(0, scroller.clientHeight - controls) / zoom;
       pane.style.height = `${paneHeight}px`;
       pane.style.marginBottom = `${-paneHeight}px`;
     };
@@ -47,7 +50,7 @@ export function PlannerParticipantsColumnGlass({
     const observer = new ResizeObserver(apply);
     observer.observe(scroller);
     return () => observer.disconnect();
-  }, [fillScrollport, scrollerSelector]);
+  }, [fillScrollport, scrollerSelector, zoom]);
 
   return (
     <div

@@ -1637,6 +1637,11 @@ export const enMessages = {
       },
       columnTitle: 'Team',
       overtimeGraveyard: 'Overtime graveyard',
+      zoom: {
+        label: 'Board zoom',
+        reset: 'Reset',
+        resetTitle: 'Back to 100%. Zoom with Ctrl or ⌘ + scroll wheel',
+      },
       editParticipantsTitle: 'Edit participants',
       resizeParticipantsColumn: 'Resize participants column width',
       noTasks: 'No tasks',

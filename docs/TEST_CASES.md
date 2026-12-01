@@ -152,6 +152,13 @@
 - Ожидаемо: позиция откатывается и возвращается; оценки перенесённой и остальных карточек не меняются (оценку меняет только отмена смены длительности).
 - Автотест: e2e/functional/swimlaneDnd.spec.ts
 
+### TC-182: Масштаб доски колесом
+- Контур: демо
+- Код: features/sprint/components/SprintPlanner/components/PlannerBoardZoom.tsx, lib/layers/application/mobx/stores/plannerZoomView.ts, lib/planner/plannerZoomAnchor.ts, features/sprint/components/DaysHeader.tsx, features/sprint/components/SprintPlanner/utils/swimlanesSectionHelpers.ts, features/swimlane/utils/task-arrows/taskArrowsLayerStyle.ts
+- Шаги: на свимлейне навести курсор на доску и прокрутить колесо с зажатым Ctrl (⌘ на Mac) вниз; перенести карточку в другую ячейку; нажать «Сбросить» в плашке масштаба.
+- Ожидаемо: доска плавно уменьшается целиком, без шагов; шапка дней остаётся над своими колонками, стрелки связей — у своих карточек; в углу доски плашка с процентом меньше 100% и кнопкой «Сбросить»; перенос кладёт карточку в ячейку под курсором; «Сбросить» возвращает 100%, плашка пропадает. На канбане масштаба нет.
+- Автотест: e2e/functional/swimlaneZoom.spec.ts
+
 ### TC-026: Сохранение позиций
 - Контур: боевой
 - Код: lib/layers/application/mobx/stores/, hooks/useTaskPositionsApi.ts

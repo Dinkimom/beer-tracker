@@ -1638,6 +1638,11 @@ export const kkMessages = {
       },
       columnTitle: 'Команда',
       overtimeGraveyard: 'Овертайм зираты',
+      zoom: {
+        label: 'Тақта масштабы',
+        reset: 'Қалпына келтіру',
+        resetTitle: '100% масштабқа қайтару. Өзгерту — Ctrl немесе ⌘ + дөңгелек',
+      },
       editParticipantsTitle: 'Қатысушыларды өңдеу',
       resizeParticipantsColumn: 'Қатысушылар бағанының енін өзгерту',
       noTasks: 'Тапсырмалар жоқ',
