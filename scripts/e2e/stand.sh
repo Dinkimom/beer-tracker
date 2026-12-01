@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Стенд регресса на встроенном трекере otorva: пустые PostgreSQL и otorva (docker-compose.stand.yml)
-# и отдельный dev-сервер планера хоста на порту стенда. Рабочий стек (pnpm docker:dev) не трогается.
+# и отдельный production-сервер планера хоста на порту стенда (scripts/e2e/server.sh). Рабочий стек (pnpm docker:dev) не трогается.
 #
 #   bash scripts/e2e/stand.sh up [--seeded]   # поднять с нуля (старый стенд сносится); --seeded — сразу с данными
 #   bash scripts/e2e/stand.sh down            # опустить и стереть данные
@@ -15,7 +15,7 @@
 #
 # Порты: планер STAND_PORT (3100), PostgreSQL 55432, Redis 56379, otorva 58090.
 # otorva — готовые образы Docker Hub (OTORVA_IMAGE / OTORVA_MIGRATE_IMAGE), перед подъёмом скачивается свежий.
-# Лог dev-сервера — e2e/.results/stand/next.log. STAND_KEEP=1 — не опускать после run (разбор падений).
+# Лог сборки и сервера — e2e/.results/stand/next.log. STAND_KEEP=1 — не опускать после run (разбор падений).
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -84,11 +84,11 @@ up() {
     YANDEX_OAUTH_CLIENT_ID= YANDEX_OAUTH_CLIENT_SECRET= \
     ATLASSIAN_OAUTH_CLIENT_ID= ATLASSIAN_OAUTH_CLIENT_SECRET= \
     S3_ACCESS_KEY= S3_SECRET_KEY= SYNC_CRON_SECRET="$internal_secret" \
-    pnpm dev:skip-lint --port "$port" >"$state_dir/next.log" 2>&1 &
+    bash scripts/e2e/server.sh "$port" >"$state_dir/next.log" 2>&1 &
   echo $! >"$pid_file"
   set +m
 
-  wait_url "http://localhost:$port/register" 240
+  wait_url "http://localhost:$port/register" 360
   snapshot empty
   echo "Стенд: планер http://localhost:$port, otorva http://127.0.0.1:$otorva_port"
 }
@@ -124,11 +124,8 @@ restore() {
 # зависит от шрифтов. Только читает, поэтому данные возвращаются к снимку один раз — до запуска.
 audit() {
   restore seeded
-  # На раннере CI два ядра на dev-сервер, базу и браузеры: четыре воркера не укладываются в таймаут теста.
-  local workers=()
-  [[ -z "${CI:-}" ]] || workers=(--workers=2)
   E2E_PORT="$port" E2E_STAND_PORT="$port" bash scripts/e2e/docker.sh --config=playwright.stand.config.ts \
-    --no-deps --project=stand-audit --project=stand-audit-en ${workers[@]+"${workers[@]}"} "$@"
+    --no-deps --project=stand-audit --project=stand-audit-en "$@"
 }
 
 playwright_stand() {

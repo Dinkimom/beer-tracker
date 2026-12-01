@@ -14,8 +14,9 @@
 - [`e2e/fixtures.ts`](./fixtures.ts) — фикстура демо, страж консоли, маркеры экранов;
 - `pnpm check:e2e-cases` — сверка каталога с кодом и спеками (входит в `pnpm test`, ломает CI).
 
-Dev-сервер должен отвечать: `curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/demo/planner` → `200`.
-Если нет — попросить пользователя запустить (`pnpm docker:dev` или `pnpm dev`). Второй сервер не запускать.
+Сервер поднимается сам: `pnpm e2e`, `pnpm e2e:visual`, `pnpm e2e:audit` и `pnpm e2e:tour` собирают production-сборку
+(`scripts/e2e/server.sh`, около 30 с) и запускают её на `:3200`, после прогона гасят. Dev-сервер для e2e не нужен.
+Уже отвечает что-то на `:3200` — берётся оно (держать открытым: `bash scripts/e2e/server.sh 3200`, после правок — перезапустить).
 
 ## 1. Что задето
 
@@ -65,7 +66,7 @@ pnpm e2e:affected            # --base <ref>, если ветка не от maste
 ## 3. Прогон
 
 ```bash
-pnpm e2e                                   # функциональные, против dev-сервера хоста
+pnpm e2e                                   # функциональные, против production-сборки на :3200
 pnpm e2e --grep "TC-081"                   # один кейс
 pnpm e2e:visual                            # визуальные — в Linux-образе Playwright (Docker)
 pnpm e2e:audit                             # аудит интерфейса — там же

@@ -52,7 +52,7 @@ UI планера можно проверять на **`/demo/planner`**, без
 | `pnpm i18n:export` | Экспорт `en`/`ru`/`kk` в плоский JSON для офлайн-перевода (см. `scripts/i18n/README.md`) |
 | `pnpm i18n:import` | Слияние правок из JSON обратно в `en.ts` / `ru.ts` / `kk.ts` |
 | `pnpm test:watch` | Vitest в режиме watch |
-| `pnpm e2e` | Функциональные e2e (Playwright) на `/demo/planner` против запущенного dev-сервера |
+| `pnpm e2e` | Функциональные e2e (Playwright) на `/demo/planner`; production-сборку на `:3200` собирает и поднимает сам (`scripts/e2e/server.sh`) |
 | `pnpm e2e:visual` | Визуальный регресс в Linux-образе Playwright (Docker); `pnpm e2e:visual:update` — переснять эталоны |
 | `pnpm e2e:audit` | Аудит интерфейса (axe, обрезка текста, перекрытия, правила кнопок, непереведённые строки) в Docker на en, ru и ru + стресс-данных; `pnpm e2e:audit:update` — переписать список известных проблем |
 | `pnpm e2e:stand` | Стенд регресса на встроенном трекере: пустые база и otorva в Docker, планер на `:3100`, сид через API (организация, две команды, сессии админа, тимлида и участника) → сценарии с записью в трекер и админка (`e2e/stand/`). После спек — аудит интерфейса админки (детекторы демо-аудита, обе темы, ru и en). Посмотреть самому: `bash scripts/e2e/stand.sh up --seeded`, вернуть данные — `restore seeded`, только аудит — `audit`; см. [`docs/AGENT_TESTING_GUIDE.md`](./docs/AGENT_TESTING_GUIDE.md#стенд-регресса-встроенный-трекер) |

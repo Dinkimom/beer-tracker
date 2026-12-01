@@ -34,6 +34,13 @@ function readEmbeddedAppChangelogJson(): string {
 const STATIC_DEMO = process.env.BEER_TRACKER_STATIC_DEMO === "1";
 const STATIC_DEMO_BASE_PATH = process.env.BEER_TRACKER_STATIC_DEMO_BASE_PATH ?? "/beer-tracker";
 
+/**
+ * Сборка для e2e (`scripts/e2e/server.sh`): production-сервер вместо dev — в разы быстрее и легче по памяти.
+ * Своя папка, чтобы не задевать `.next` dev-сервера и релизной сборки, и `console.*` не вырезается:
+ * фикстура e2e ловит `console.error` страницы.
+ */
+const E2E_BUILD = process.env.BEER_TRACKER_E2E_BUILD === "1";
+
 const staticDemoConfig: NextConfig = {
   basePath: STATIC_DEMO_BASE_PATH,
   images: { unoptimized: true },
@@ -62,10 +69,11 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  ...(E2E_BUILD ? { distDir: ".next-e2e" } : {}),
   output: "standalone",
   transpilePackages: ["@excalidraw/excalidraw"],
   compiler: {
-    removeConsole: process.env.NODE_ENV === "production",
+    removeConsole: process.env.NODE_ENV === "production" && !E2E_BUILD,
   },
   experimental: {
     authInterrupts: true,

@@ -5,13 +5,13 @@ import { defineConfig } from '@playwright/test';
  * Функциональные спеки — `e2e/functional`, визуальные — `e2e/visual` (эталоны снимаются только в Linux-образе
  * Playwright: `pnpm e2e:visual`). Как запускать и разбирать падения — docs/AGENT_TESTING_GUIDE.md и скилл `regress`.
  *
- * Сервер: по умолчанию уже запущенный dev-сервер (`E2E_BASE_URL`, иначе http://localhost:3000).
- * `E2E_START_SERVER=1` (CI) — поднять свой dev-сервер. Именно dev, не production-сборку: эталоны снимаются
- * против dev-сервера, а `removeConsole` в production вырезает console.error, который ловит фикстура.
+ * Сервер — production-сборка (`scripts/e2e/server.sh`, порт E2E_PORT, по умолчанию 3200): Playwright собирает
+ * и поднимает её сам, а если на порту уже кто-то отвечает — берёт его. Не dev: тот компилирует страницы при
+ * первом заходе и держит 4–8 ГБ, прогон шёл в разы дольше. `E2E_BASE_URL` — свой адрес, без запуска сервера.
  * Демо работает без БД и трекера.
  */
 const isCi = Boolean(process.env.CI);
-const port = Number(process.env.E2E_PORT ?? 3000);
+const port = Number(process.env.E2E_PORT ?? 3200);
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
 
 /** Опции фикстуры `e2e/fixtures.ts`, которые задаются на уровне проекта. */
@@ -57,9 +57,6 @@ export default defineConfig<ProjectOptions>({
   // Одинаковый путь эталона на любой ОС: снимки валидны только из Linux-образа, см. e2e/visual.
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFilePath}/{arg}{ext}',
   testDir: 'e2e',
-  // Сервер — dev: первый HTML страницы рендерится на лету, под 4+ параллельными браузерами ответ доходит
-  // до 20–30 с (по trace — висел сам документ, не тест). 30 с по умолчанию на тест мало.
-  timeout: 60_000,
   use: {
     baseURL,
     deviceScaleFactor: 1,
@@ -69,14 +66,14 @@ export default defineConfig<ProjectOptions>({
     trace: 'retain-on-failure',
     viewport: { height: 1050, width: 1680 },
   },
-  webServer: process.env.E2E_START_SERVER
-    ? {
-        command: `pnpm dev:skip-lint --port ${port}`,
-        env: { DB_MIGRATIONS_AUTO: 'false' },
-        reuseExistingServer: false,
-        timeout: 180_000,
+  webServer: process.env.E2E_BASE_URL
+    ? undefined
+    : {
+        command: `bash scripts/e2e/server.sh ${port}`,
+        reuseExistingServer: true,
+        // Сборка на раннере CI — до пары минут.
+        timeout: 300_000,
         url: `${baseURL}/demo/planner`,
-      }
-    : undefined,
-  workers: isCi ? 2 : undefined,
+      },
+  workers: isCi ? 4 : undefined,
 });

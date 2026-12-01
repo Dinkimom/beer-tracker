@@ -40,8 +40,8 @@ export default defineConfig<{ language: 'en' | 'ru' }>({
   ],
   retries: 0,
   testDir: 'e2e/stand',
-  // Dev-сервер компилирует страницы при первом заходе: первый экран планера — до полуминуты.
-  timeout: 120_000,
+  // Сервер — production-сборка (scripts/e2e/server.sh), страницы не компилируются при заходе.
+  timeout: 60_000,
   use: {
     baseURL: `http://localhost:${port}`,
     locale: 'ru-RU',

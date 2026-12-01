@@ -577,6 +577,7 @@ export default [
   {
     ignores: [
       '.next/**',
+      '.next-e2e/**',
       'out/**',
       'build/**',
       'dist/**',
