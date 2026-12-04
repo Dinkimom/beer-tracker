@@ -2,6 +2,22 @@
 
 Notable changes to Beer Tracker, newest first. English first, then Russian.
 
+## [1.44.2] — 2026-12-07
+
+### English
+
+- Fact timeline: phase bars are now flat chips with the same corner radius as status badges instead of pills, and in the dark theme every status gets the same outline, so phases in one lane no longer look different.
+- Sticky notes: a reaction no longer disappears after you edit any note on the board, and a second click no longer removes it on the server.
+- Sticky notes: link arrows follow a note when its height changes.
+- Docker Hub images `dinkimom/beer-tracker` and `dinkimom/beer-tracker-sync-worker` tags `1.44.2` and `latest` (`linux/amd64`, `linux/arm64`).
+
+### Русский
+
+- Таймлайн факта: полоски фаз стали плашками с тем же радиусом, что у бейджей статусов, а не пилюлями; в тёмной теме у всех статусов одна обводка, и фазы одной дорожки больше не выглядят по-разному.
+- Заметки: реакция больше не пропадает после правки любой заметки на доске, а повторный клик не снимает её на сервере.
+- Заметки: стрелки связей следуют за заметкой, когда меняется её высота.
+- Образы Docker Hub `dinkimom/beer-tracker` и `dinkimom/beer-tracker-sync-worker`, теги `1.44.2` и `latest` (`linux/amd64`, `linux/arm64`).
+
 ## [1.44.1] — 2026-12-05
 
 ### English
