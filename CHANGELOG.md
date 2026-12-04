@@ -2,6 +2,18 @@
 
 Notable changes to Beer Tracker, newest first. English first, then Russian.
 
+## [1.44.1] — 2026-12-05
+
+### English
+
+- Swimlane zoom: on a slow machine the board no longer re-lays itself out in the middle of a Ctrl/⌘ + wheel gesture — the zoom is applied once, after the wheel stops.
+- Docker Hub images `dinkimom/beer-tracker` and `dinkimom/beer-tracker-sync-worker` tags `1.44.1` and `latest` (`linux/amd64`, `linux/arm64`).
+
+### Русский
+
+- Масштаб свимлейна: на медленной машине доска больше не пересчитывается посреди жеста Ctrl/⌘ + колесо — масштаб ставится один раз, когда колесо остановилось.
+- Образы Docker Hub `dinkimom/beer-tracker` и `dinkimom/beer-tracker-sync-worker`, теги `1.44.1` и `latest` (`linux/amd64`, `linux/arm64`).
+
 ## [1.44.0] — 2026-12-05
 
 ### English
