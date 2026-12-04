@@ -2,6 +2,28 @@
 
 Notable changes to Beer Tracker, newest first. English first, then Russian.
 
+## [1.43.0] — 2026-12-04
+
+### English
+
+- Swimlane zoom: Ctrl/⌘ + mouse wheel smoothly zooms the whole board (50–150%) around the cursor. While it is not 100%, a corner pill shows the percentage and a «Reset» button. Cards, notes, rows and the people column resize correctly at any zoom.
+- Zoom level and board position survive a reload, per sprint, even when tracker data loads slowly.
+- Fact timeline: a click on a phase bar pins its tooltip in place — it stays when the cursor leaves, comments can be scrolled and selected. Click again, click elsewhere or press Esc to close.
+- Diagram previews on cards are sharp instead of blurry.
+- Sprint tasks no longer disappear from the board when the task list reloads.
+- MCP: diagram notes come with `diagramGraph` — shapes and arrows between them — next to the plain text.
+- Docker Hub images `dinkimom/beer-tracker` and `dinkimom/beer-tracker-sync-worker` tags `1.43.0` and `latest` (`linux/amd64`, `linux/arm64`).
+
+### Русский
+
+- Масштаб свимлейна: Ctrl/⌘ + колесо плавно уменьшает и увеличивает всю доску (50–150%) вокруг курсора. Пока масштаб не 100%, в углу — плашка с процентом и кнопкой «Сбросить». Карточки, заметки, строки и колонка участников тянутся правильно в любом масштабе.
+- Масштаб и место на доске переживают перезагрузку — для каждого спринта, даже если данные трекера грузятся долго.
+- Таймлайн факта: клик по полоске фазы закрепляет подсказку на месте — она не пропадает, когда курсор уходит, комментарии можно прокрутить и выделить. Закрыть — повторным кликом, кликом мимо или Esc.
+- Превью схемы на карточке больше не мылится.
+- Задачи спринта не пропадают с доски при перезагрузке списка задач.
+- MCP: у заметки-схемы рядом с текстом — `diagramGraph`: фигуры и стрелки между ними.
+- Образы Docker Hub `dinkimom/beer-tracker` и `dinkimom/beer-tracker-sync-worker`, теги `1.43.0` и `latest` (`linux/amd64`, `linux/arm64`).
+
 ## [1.42.1] — 2026-12-01
 
 ### English
