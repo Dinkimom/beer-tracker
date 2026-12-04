@@ -2,6 +2,18 @@
 
 Notable changes to Beer Tracker, newest first. English first, then Russian.
 
+## [1.43.1] — 2026-12-04
+
+### English
+
+- Swimlane: the day header no longer lags behind the columns when scrolling sideways on Windows and Linux, where the scrollbar takes up space; it was more noticeable on a zoomed board.
+- Docker Hub images `dinkimom/beer-tracker` and `dinkimom/beer-tracker-sync-worker` tags `1.43.1` and `latest` (`linux/amd64`, `linux/arm64`).
+
+### Русский
+
+- Свимлейн: шапка дней больше не отстаёт от колонок при прокрутке вбок на Windows и Linux, где полоса прокрутки занимает место; в масштабе доски это было заметнее.
+- Образы Docker Hub `dinkimom/beer-tracker` и `dinkimom/beer-tracker-sync-worker`, теги `1.43.1` и `latest` (`linux/amd64`, `linux/arm64`).
+
 ## [1.43.0] — 2026-12-04
 
 ### English
