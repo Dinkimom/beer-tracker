@@ -108,7 +108,10 @@ test('TC-182: во время жеста доска не пересчитыва�
     scroller.addEventListener('planner-zoom-change', () => {
       (window as unknown as { zoomChanges: number }).zoomChanges += 1;
     });
-    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const nativeFrame = window.requestAnimationFrame.bind(window);
+    const nextFrame = () => new Promise((resolve) => nativeFrame(resolve));
+    // Медленная машина, как раннер CI: кадр доски приходит позже паузы конца жеста, хотя колесо крутят без перерыва.
+    window.requestAnimationFrame = (callback) => window.setTimeout(() => nativeFrame(callback), 200);
     const changes = () => (window as unknown as { zoomChanges: number }).zoomChanges;
     // Карточка и толщина стрелки в кадре: в конце жеста растянутая картинка сменяется настоящей раскладкой.
     const look = () => {
@@ -127,8 +130,10 @@ test('TC-182: во время жеста доска не пересчитыва�
     };
     for (let step = 0; step < 6; step++) {
       frame.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: 800, clientY: 450, ctrlKey: true, deltaY: 20 }));
-      await nextFrame();
+      // Следующий шаг — сразу за кадром доски.
+      await new Promise((resolve) => window.requestAnimationFrame(resolve));
     }
+    window.requestAnimationFrame = nativeFrame;
     const gesture = { after: readZoom(), before, changes: changes() };
     let stretched = look();
     for (let frames = 0; changes() === 0 && frames < 120; frames++) {

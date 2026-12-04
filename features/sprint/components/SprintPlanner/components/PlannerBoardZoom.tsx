@@ -293,6 +293,8 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
         return;
       }
       event.preventDefault();
+      // Пауза конца жеста — от последнего шага колеса, а не от кадра: на медленной машине кадр дольше паузы.
+      window.clearTimeout(commitTimer);
       pendingDeltaY += event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * WHEEL_LINE_PX : event.deltaY;
       cursor = { x: event.clientX, y: event.clientY };
       if (!frameRequest) frameRequest = requestAnimationFrame(flush);
