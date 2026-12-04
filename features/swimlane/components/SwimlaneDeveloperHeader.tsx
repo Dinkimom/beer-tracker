@@ -58,7 +58,7 @@ export function SwimlaneDeveloperHeader({
   return wrapWithTextTooltip(
     <div
       // border-b внутри ячейки (как у колонок дней): overflow-hidden иначе срезает box-shadow.
-      className={`group relative sticky left-0 flex-shrink-0 self-stretch overflow-hidden border-b border-r border-gray-200 bg-transparent dark:border-b-gray-700 dark:border-r-gray-600${isPinned ? ' planner-pinned-lane-glass' : ''}`}
+      className={`planner-gesture-stuck-x group relative sticky left-0 flex-shrink-0 self-stretch overflow-hidden border-b border-r border-gray-200 bg-transparent dark:border-b-gray-700 dark:border-r-gray-600${isPinned ? ' planner-pinned-lane-glass' : ''}`}
       style={{
         width: participantsColumnWidth,
         minWidth: participantsColumnWidth,

@@ -81,6 +81,31 @@ test('TC-182: Ctrl + колесо плавно меняет масштаб до�
   });
 });
 
+test('TC-182: во время жеста доска не пересчитывается — масштаб ставится один раз в конце', async ({ page }) => {
+  await openDemoPlanner(page);
+  // Шаги колеса без пауз, как прокрутка мышью; меряем, что успело попасть в раскладку до конца жеста.
+  const during = await page.evaluate(async () => {
+    const frame = document.querySelector<HTMLElement>('.planner-board-frame')!;
+    const scroller = frame.querySelector('.planner-board-scroll')!;
+    const readZoom = () => getComputedStyle(frame).getPropertyValue('--planner-zoom').trim() || '1';
+    const before = readZoom();
+    (window as unknown as { zoomChanges: number }).zoomChanges = 0;
+    scroller.addEventListener('planner-zoom-change', () => {
+      (window as unknown as { zoomChanges: number }).zoomChanges += 1;
+    });
+    for (let step = 0; step < 6; step++) {
+      frame.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: 800, clientY: 450, ctrlKey: true, deltaY: 20 }));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    return { after: readZoom(), before, changes: (window as unknown as { zoomChanges: number }).zoomChanges };
+  });
+  expect(during).toEqual({ after: during.before, before: during.before, changes: 0 });
+  await expect(zoomPill(page)).toContainText('84%');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { zoomChanges: number }).zoomChanges)).toBe(1);
+  await expect.poll(() => headerVsGridDayEdge(page)).toBeLessThan(1);
+  await expect.poll(() => worstArrowEndGap(page)).toBeLessThan(5);
+});
+
 function boardScroll(page: Page) {
   return page.locator('.planner-board-scroll').first().evaluate((el) => ({ left: Math.round(el.scrollLeft), top: Math.round(el.scrollTop) }));
 }

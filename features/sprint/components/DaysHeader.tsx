@@ -17,7 +17,7 @@ import { sprintPlannerSwimlaneTimelineWidthCss } from '@/features/sprint/compone
 import { SprintPlannerTimelineFill } from '@/features/sprint/components/SprintPlanner/layout/SprintPlannerTimelineFill';
 import { usePlannerChromeSlot } from '@/features/sprint/components/SprintPlanner/plannerChromeSlot';
 import { useFeatureLaneColumnUi } from '@/features/task/components/TaskCard/FeatureLaneCardUiContext';
-import { PLANNER_ZOOM_CHANGE_EVENT, readPlannerZoom } from '@/lib/planner/plannerZoomAnchor';
+import { PLANNER_ZOOM_CHANGE_EVENT, PLANNER_ZOOM_GESTURE_EVENT, readPlannerZoom } from '@/lib/planner/plannerZoomAnchor';
 
 import { DaysRow } from './DaysHeader/components/DaysRow';
 import { FeatureRowsSettingsPopup } from './DaysHeader/components/FeatureRowsSettingsPopup';
@@ -124,6 +124,8 @@ export function DaysHeader({
       let following = false;
       // Пока крутят колесо масштаба, сдвиг ставит JS (см. onZoomChange).
       let zooming = false;
+      // Идёт жест масштаба: содержимое скролла растянуто, его размеры не настоящие (см. onZoomGesture).
+      let gesture = false;
       const scrollerStyle = getComputedStyle(scroller);
       const bordersX = parseFloat(scrollerStyle.borderLeftWidth) + parseFloat(scrollerStyle.borderRightWidth);
       // Полоса прокрутки, занимающая место (Windows, Linux): Chromium считает диапазон scroll-timeline
@@ -139,6 +141,10 @@ export function DaysHeader({
       // в её единицы. Масштаб читаем из той же переменной и в тот же момент, что и размеры, — без рассинхрона.
       const applyMetrics = () => {
         const zoom = readPlannerZoom(scroller);
+        if (gesture) {
+          track.style.transform = `translate3d(${-scroller.scrollLeft / zoom}px, 0, 0)`;
+          return;
+        }
         const span = Math.max(0, scroller.scrollWidth - scroller.clientWidth) / zoom;
         track.style.width = `${Math.max(scroller.scrollWidth / zoom - participantsColumnWidth, 0)}px`;
         track.style.setProperty('--planner-days-scroll-span', `${span}px`);
@@ -162,9 +168,21 @@ export function DaysHeader({
         }
         applyMetrics();
       };
+      // Начало жеста: метрики ещё настоящие — ставим их и переходим на сдвиг из JS; конец — как смена масштаба.
+      const onZoomGesture = (event: Event) => {
+        const active = event instanceof CustomEvent && event.detail === true;
+        if (active) {
+          zooming = true;
+          window.clearTimeout(zoomSettleTimer);
+          applyMetrics();
+        }
+        gesture = active;
+        if (!active) onZoomChange();
+      };
       applyMetrics();
       scroller.addEventListener('scroll', applyMetrics, { passive: true });
       scroller.addEventListener(PLANNER_ZOOM_CHANGE_EVENT, onZoomChange);
+      scroller.addEventListener(PLANNER_ZOOM_GESTURE_EVENT, onZoomGesture);
       const observer = new ResizeObserver(applyMetrics);
       observer.observe(scroller);
       const content = scroller.firstElementChild;
@@ -173,6 +191,7 @@ export function DaysHeader({
         window.clearTimeout(zoomSettleTimer);
         scroller.removeEventListener('scroll', applyMetrics);
         scroller.removeEventListener(PLANNER_ZOOM_CHANGE_EVENT, onZoomChange);
+        scroller.removeEventListener(PLANNER_ZOOM_GESTURE_EVENT, onZoomGesture);
         observer.disconnect();
       };
     };
@@ -233,43 +252,46 @@ export function DaysHeader({
             </div>
             <div className="relative min-w-0 flex-1 overflow-hidden">
               <div ref={daysTrackRef} className="flex h-full will-change-transform">
-                <DaysRow
-                  containerWidth={containerWidth}
-                  errorDayDetails={errorDayDetails}
-                  errorDayIndices={errorDayIndices}
-                  holidayDayIndices={holidayDayIndices}
-                  sprintStartDate={sprintStartDate}
-                  workingDaysCount={sprintTimelineWorkingDays}
-                />
-                {showAfterSprintRail && afterSprintTone === 'shards' ? (
-                  <div
-                    className="flex min-w-0 flex-1 items-center justify-center overflow-hidden border-l border-gray-200 px-2 dark:border-gray-600"
-                    style={{
-                      height: DAYS_HEADER_ROW_HEIGHT_PX,
-                      minHeight: DAYS_HEADER_ROW_HEIGHT_PX,
-                    }}
-                  >
-                    <span
-                      className="truncate text-base font-normal leading-none text-gray-400 dark:text-gray-500"
+                {/* Полоса дней: её растягивает жест масштаба (PlannerBoardZoom), сам трек двигает прокрутка. */}
+                <div className="flex h-full min-w-0 flex-1" data-planner-days-strip>
+                  <DaysRow
+                    containerWidth={containerWidth}
+                    errorDayDetails={errorDayDetails}
+                    errorDayIndices={errorDayIndices}
+                    holidayDayIndices={holidayDayIndices}
+                    sprintStartDate={sprintStartDate}
+                    workingDaysCount={sprintTimelineWorkingDays}
+                  />
+                  {showAfterSprintRail && afterSprintTone === 'shards' ? (
+                    <div
+                      className="flex min-w-0 flex-1 items-center justify-center overflow-hidden border-l border-gray-200 px-2 dark:border-gray-600"
                       style={{
-                        fontFamily: 'var(--font-ruslan), "Times New Roman", serif',
-                        transform: 'translateY(0.16em)',
+                        height: DAYS_HEADER_ROW_HEIGHT_PX,
+                        minHeight: DAYS_HEADER_ROW_HEIGHT_PX,
                       }}
                     >
-                      {t('sprintPlanner.swimlane.overtimeGraveyard')}
-                    </span>
-                  </div>
-                ) : null}
-                {showAfterSprintRail && afterSprintTone !== 'shards' ? (
-                  <SprintPlannerTimelineFill
-                    className="min-w-0 flex-1 !bg-transparent"
-                    style={{
-                      height: DAYS_HEADER_ROW_HEIGHT_PX,
-                      minHeight: DAYS_HEADER_ROW_HEIGHT_PX,
-                    }}
-                    tone={afterSprintTone}
-                  />
-                ) : null}
+                      <span
+                        className="truncate text-base font-normal leading-none text-gray-400 dark:text-gray-500"
+                        style={{
+                          fontFamily: 'var(--font-ruslan), "Times New Roman", serif',
+                          transform: 'translateY(0.16em)',
+                        }}
+                      >
+                        {t('sprintPlanner.swimlane.overtimeGraveyard')}
+                      </span>
+                    </div>
+                  ) : null}
+                  {showAfterSprintRail && afterSprintTone !== 'shards' ? (
+                    <SprintPlannerTimelineFill
+                      className="min-w-0 flex-1 !bg-transparent"
+                      style={{
+                        height: DAYS_HEADER_ROW_HEIGHT_PX,
+                        minHeight: DAYS_HEADER_ROW_HEIGHT_PX,
+                      }}
+                      tone={afterSprintTone}
+                    />
+                  ) : null}
+                </div>
               </div>
             </div>
         </div>

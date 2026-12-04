@@ -2056,6 +2056,20 @@ textarea:focus-visible,
   scroll-timeline-name: --planner-x;
 }
 
+/* Жест масштаба (PlannerBoardZoom): доску растягивают вокруг курсора, липкие элементы держим у края.
+   Вне жеста переменной нет — translate недействителен и равен none, слой и контекст наложения не меняются. */
+.planner-gesture-stuck-x {
+  translate: var(--planner-gesture-stuck-x) 0;
+}
+
+.planner-gesture-stuck-y {
+  translate: 0 var(--planner-gesture-stuck-y);
+}
+
+.planner-gesture-stuck-xy {
+  translate: var(--planner-gesture-stuck-x) var(--planner-gesture-stuck-y);
+}
+
 .planner-lane-glass-fill {
   top: calc(var(--planner-controls-h, 0px) / var(--planner-zoom, 1));
 }

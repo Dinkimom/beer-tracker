@@ -221,7 +221,7 @@ export function SwimlanesSectionLanes({
       <div
         key={developer.id}
         ref={frameRefFor(developer.id)}
-        className={isPinned ? 'sticky planner-pinned-lane' : undefined}
+        className={isPinned ? 'planner-gesture-stuck-y sticky planner-pinned-lane' : undefined}
         style={isPinned ? { zIndex: ZIndex.stickyPinnedRows } : undefined}
       >
         <Swimlane

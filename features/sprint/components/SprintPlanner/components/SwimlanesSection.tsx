@@ -383,7 +383,7 @@ export const SwimlanesSection = observer(function SwimlanesSection(props: Swimla
   return (
     <div
       ref={scrollContainerRef}
-      className={`planner-board-scroll overflow-y-auto min-h-0 ${viewMode === 'full' ? 'overflow-x-auto' : 'overflow-x-hidden'} scrollbar-thin-custom scrollbar-gutter-stable`}
+      className={`planner-board-scroll relative overflow-y-auto min-h-0 ${viewMode === 'full' ? 'overflow-x-auto' : 'overflow-x-hidden'} scrollbar-thin-custom scrollbar-gutter-stable`}
       style={sidebarOpen
         ? { flex: 1, minWidth: 0, transition: 'none' }
         : { flex: 1, transition: 'none' }
@@ -444,7 +444,7 @@ export const SwimlanesSection = observer(function SwimlanesSection(props: Swimla
             }}
           >
             <PlannerParticipantsColumnGlass
-              className="sticky left-0 shrink-0 self-start"
+              className="planner-gesture-stuck-xy sticky left-0 shrink-0 self-start"
               fillScrollport
               width={participantsColumnWidth}
             />

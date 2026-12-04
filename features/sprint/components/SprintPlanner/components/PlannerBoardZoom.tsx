@@ -2,7 +2,7 @@
 
 import { reaction } from 'mobx';
 import { observer } from 'mobx-react-lite';
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import { ZIndex } from '@/constants';
 import { useI18n } from '@/contexts/LanguageContext';
@@ -10,7 +10,7 @@ import { FLOATING_MENU_SHELL, FLOATING_TOOLBAR_GLASS, FLOATING_TOOLBAR_ITEM_IDLE
 import { STORAGE_KEYS } from '@/hooks/localStorage/storageKeys';
 import { getFromStorage, saveToStorage } from '@/hooks/localStorage/storagePrimitives';
 import { useRootStore } from '@/lib/layers';
-import { PLANNER_ZOOM_CHANGE_EVENT, scrollAfterZoom } from '@/lib/planner/plannerZoomAnchor';
+import { PLANNER_ZOOM_CHANGE_EVENT, PLANNER_ZOOM_GESTURE_EVENT, zoomAroundCursor } from '@/lib/planner/plannerZoomAnchor';
 
 import { SWIMLANE_PLACEMENT_TOOLBAR_INSET_PX } from '../utils/swimlanePlacementToolbar';
 
@@ -28,6 +28,164 @@ function applyZoom(frame: HTMLElement, zoom: number, scroll?: { left: number; to
     scroller.scrollTop = scroll.top;
   }
   scroller.dispatchEvent(new Event(PLANNER_ZOOM_CHANGE_EVENT));
+}
+
+/**
+ * Жест масштаба. Пока крутят колесо, доску и шапку дней только растягивают трансформацией вокруг курсора —
+ * это работа видеокарты, без пересчёта раскладки. Настоящий масштаб (`zoom`, пересчёт всей доски, прокрутка,
+ * событие для шапки и стрелок) ставится один раз, после паузы в жесте. Растяжение повторяет будущую раскладку
+ * точно, включая упор прокрутки в край, поэтому в конце жеста доска не прыгает.
+ */
+interface ZoomGesture {
+  /** Всё про скролл и курсор на начало жеста, кроме прокрутки — её читаем на каждом шаге. */
+  anchor: Omit<Parameters<typeof zoomAroundCursor>[0], 'scroll' | 'to'>;
+  /** Содержимое скролла: масштабировано само, его единицы — px доски при `from`. */
+  content: HTMLElement;
+  /**
+   * Шапка дней (вне скролла, масштабирована сама): строка растёт в высоту, ячейка «Команда» — в ширину,
+   * полоса дней — в ширину вокруг курсора (`cursorX` — в её единицах).
+   */
+  days: {
+    cell: HTMLElement | null;
+    /** Ширина ячейки «Команда» в единицах шапки: по ней обрезается полоса дней. */
+    cellWidth: number;
+    /** Окно полосы дней: обрезает её у ячейки «Команда». */
+    clip: HTMLElement | null;
+    cursorX: number;
+    row: HTMLElement;
+    strip: HTMLElement;
+  } | null;
+  scroller: HTMLElement;
+  /** Стекло под панелью на ту высоту, на которую шапка вырастет при увеличении. */
+  skirt: HTMLElement;
+  /**
+   * Невидимая распорка размером с доску до жеста: уменьшенное содержимое не сжимает диапазон прокрутки,
+   * и браузер не обрезает её на полпути.
+   */
+  spacer: HTMLElement;
+}
+
+/** Сдвиг липких элементов на время жеста (`.planner-gesture-stuck-*` в globals.css); вне жеста переменных нет. */
+const GESTURE_STUCK_X_VAR = '--planner-gesture-stuck-x';
+const GESTURE_STUCK_Y_VAR = '--planner-gesture-stuck-y';
+
+/** Пауза после последнего шага колеса, после которой масштаб ставится в раскладку. */
+const ZOOM_COMMIT_DELAY_MS = 150;
+
+function startGesture(frame: HTMLElement, scroller: HTMLElement, from: number, cursor: { x: number; y: number }): ZoomGesture | null {
+  const content = scroller.firstElementChild;
+  if (!(content instanceof HTMLElement)) return null;
+  // Шапка дней ставит свои метрики, пока они настоящие, и дальше ведёт полосу дней сама.
+  scroller.dispatchEvent(new CustomEvent(PLANNER_ZOOM_GESTURE_EVENT, { detail: true }));
+  // Сначала все чтения: ни одна запись ещё не сбросила раскладку.
+  const rect = scroller.getBoundingClientRect();
+  const row = frame.querySelector<HTMLElement>('[data-planner-days-header]');
+  const strip = row?.querySelector<HTMLElement>('[data-planner-days-strip]');
+  const stripLeft = strip?.getBoundingClientRect().left ?? 0;
+  const cell = row?.querySelector<HTMLElement>('[data-onboarding="lane"]') ?? null;
+  const cellWidth = (cell?.getBoundingClientRect().width ?? 0) / from;
+  const size = { height: scroller.scrollHeight, width: scroller.scrollWidth };
+  const topInset = Number.parseFloat(getComputedStyle(frame).getPropertyValue('--planner-controls-h')) || 0;
+  const gesture: ZoomGesture = {
+    anchor: {
+      content: size,
+      cursor: { x: cursor.x - rect.left, y: cursor.y - rect.top },
+      from,
+      scaledTopInset: row?.getBoundingClientRect().height ?? 0,
+      topInset,
+      viewport: { height: scroller.clientHeight, width: scroller.clientWidth },
+    },
+    content,
+    days:
+      row && strip
+        ? { cell, cellWidth, clip: strip.parentElement?.parentElement ?? null, cursorX: (cursor.x - stripLeft) / from, row, strip }
+        : null,
+    scroller,
+    skirt: document.createElement('div'),
+    spacer: document.createElement('div'),
+  };
+  gesture.skirt.className = FLOATING_TOOLBAR_GLASS;
+  Object.assign(gesture.skirt.style, {
+    height: '0',
+    left: '0',
+    pointerEvents: 'none',
+    position: 'absolute',
+    right: '0',
+    top: `${topInset}px`,
+    zIndex: String(ZIndex.plannerControls),
+  });
+  frame.append(gesture.skirt);
+  Object.assign(gesture.spacer.style, {
+    height: `${size.height}px`,
+    left: '0',
+    pointerEvents: 'none',
+    position: 'absolute',
+    top: '0',
+    visibility: 'hidden',
+    width: `${size.width}px`,
+  });
+  scroller.append(gesture.spacer);
+  return gesture;
+}
+
+function setTransform(element: HTMLElement, origin: string, transform: string): void {
+  element.style.transformOrigin = origin;
+  element.style.transform = transform;
+}
+
+function gestureStep(gesture: ZoomGesture, to: number) {
+  return zoomAroundCursor({
+    ...gesture.anchor,
+    scroll: { left: gesture.scroller.scrollLeft, top: gesture.scroller.scrollTop },
+    to,
+  });
+}
+
+/**
+ * Растягивает содержимое скролла, полосу дней и липкие элементы так, как они встанут после масштаба `to`.
+ * Трансформация задаётся в единицах содержимого (px доски при `from`).
+ */
+function previewGesture(frame: HTMLElement, gesture: ZoomGesture, to: number): void {
+  const { anchor, content, days, scroller } = gesture;
+  const { shift, stuck } = gestureStep(gesture, to);
+  const { from } = anchor;
+  const ratio = to / from;
+  const originX = (scroller.scrollLeft + anchor.cursor.x) / from;
+  const originY = (scroller.scrollTop + anchor.cursor.y) / from;
+  setTransform(content, `${originX}px ${originY}px`, `translate(${shift.x / from}px, ${shift.y / from}px) scale(${ratio})`);
+  if (days) {
+    setTransform(days.row, '0 0', `scaleY(${ratio})`);
+    if (days.cell) setTransform(days.cell, '0 0', `scaleX(${ratio})`);
+    setTransform(days.strip, `${days.cursorX}px 0`, `translateX(${shift.x / from}px) scaleX(${ratio})`);
+    // Окно полосы начинается там, где кончалась ячейка до жеста: открываем его и режем по ячейке после.
+    if (days.clip) {
+      days.clip.style.overflow = 'visible';
+      days.clip.style.clipPath = `inset(0 -100000px 0 ${days.cellWidth * (ratio - 1)}px)`;
+    }
+  }
+  gesture.skirt.style.height = `${Math.max(0, anchor.scaledTopInset * (ratio - 1))}px`;
+  frame.style.setProperty(GESTURE_STUCK_X_VAR, `${stuck.x / from}px`);
+  frame.style.setProperty(GESTURE_STUCK_Y_VAR, `${stuck.y / from}px`);
+}
+
+/** Снимает растяжение и ставит масштаб в раскладку. */
+function commitGesture(frame: HTMLElement, gesture: ZoomGesture, to: number): void {
+  // Прокрутку читаем до записей: за паузу её могли сдвинуть обычным колесом.
+  const { scroll } = gestureStep(gesture, to);
+  frame.style.removeProperty(GESTURE_STUCK_X_VAR);
+  frame.style.removeProperty(GESTURE_STUCK_Y_VAR);
+  for (const element of [gesture.content, gesture.days?.row, gesture.days?.cell, gesture.days?.strip]) {
+    if (element) setTransform(element, '', '');
+  }
+  if (gesture.days?.clip) {
+    gesture.days.clip.style.overflow = '';
+    gesture.days.clip.style.clipPath = '';
+  }
+  gesture.spacer.remove();
+  gesture.skirt.remove();
+  if (to !== gesture.anchor.from) applyZoom(frame, to, scroll);
+  // После масштаба: шапка дней пересчитывает метрики один раз, уже по новой раскладке.
+  gesture.scroller.dispatchEvent(new CustomEvent(PLANNER_ZOOM_GESTURE_EVENT, { detail: false }));
 }
 
 /** Пауза после последнего шага масштаба, после которой он пишется в localStorage. */
@@ -51,6 +209,8 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
   const { t } = useI18n();
   const zoom = useRootStore().sprintPlannerUi.zoom;
   const effective = zoom.effective;
+  // Идёт жест: масштаб в сторе уже новый (плашка показывает его), а в раскладку он попадёт в конце жеста.
+  const gestureRef = useRef<ZoomGesture | null>(null);
 
   // Масштаб переживает перезагрузку: читаем до первой отрисовки доски, пишем после паузы.
   useLayoutEffect(() => {
@@ -77,45 +237,64 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
   }, [zoom, zoomable]);
 
   useLayoutEffect(() => {
-    if (frame) applyZoom(frame, effective);
+    if (frame && !gestureRef.current) applyZoom(frame, effective);
   }, [effective, frame]);
 
   useEffect(() => {
     if (!frame || !zoomable) return undefined;
-    // Тачпад и мышь шлют несколько событий за кадр, а каждая смена масштаба — пересчёт раскладки всей доски.
-    // Копим прокрутку колеса и применяем один раз за кадр.
+    // Тачпад и мышь шлют несколько событий за кадр: копим прокрутку колеса и растягиваем доску раз в кадр.
     let pendingDeltaY = 0;
     let cursor = { x: 0, y: 0 };
     let frameRequest = 0;
+    let commitTimer = 0;
+    const commit = () => {
+      const gesture = gestureRef.current;
+      gestureRef.current = null;
+      if (gesture) commitGesture(frame, gesture, zoom.effective);
+    };
     const flush = () => {
       frameRequest = 0;
       const scroller = frame.querySelector('.planner-board-scroll');
-      const from = zoom.value;
-      const to = zoom.zoomByWheel(pendingDeltaY);
+      if (!gestureRef.current && scroller instanceof HTMLElement) {
+        gestureRef.current = startGesture(frame, scroller, zoom.effective, cursor);
+      }
+      zoom.zoomByWheel(pendingDeltaY);
       pendingDeltaY = 0;
-      if (!(scroller instanceof HTMLElement) || to === from) return;
-      // Всё нужное читаем до записи масштаба: после неё браузер пересчитал бы раскладку лишний раз.
-      const rect = scroller.getBoundingClientRect();
-      const next = scrollAfterZoom({
-        cursor: { x: cursor.x - rect.left, y: cursor.y - rect.top },
-        from,
-        scroll: { left: scroller.scrollLeft, top: scroller.scrollTop },
-        to,
-        topInset: Number.parseFloat(getComputedStyle(frame).getPropertyValue('--planner-controls-h')) || 0,
-      });
-      applyZoom(frame, to, next);
+      if (!gestureRef.current) return;
+      previewGesture(frame, gestureRef.current, zoom.effective);
+      window.clearTimeout(commitTimer);
+      commitTimer = window.setTimeout(commit, ZOOM_COMMIT_DELAY_MS);
+    };
+    // Обычная прокрутка или нажатие на доску сразу завершают жест: действие идёт уже по новой раскладке.
+    const finishNow = () => {
+      if (frameRequest) {
+        cancelAnimationFrame(frameRequest);
+        flush();
+      }
+      window.clearTimeout(commitTimer);
+      commit();
+    };
+    const onPointerDown = () => {
+      if (gestureRef.current || frameRequest) finishNow();
     };
     const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
+      if (!event.ctrlKey && !event.metaKey) {
+        if (gestureRef.current || frameRequest) finishNow();
+        return;
+      }
       event.preventDefault();
       pendingDeltaY += event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * WHEEL_LINE_PX : event.deltaY;
       cursor = { x: event.clientX, y: event.clientY };
       if (!frameRequest) frameRequest = requestAnimationFrame(flush);
     };
     frame.addEventListener('wheel', onWheel, { passive: false });
+    frame.addEventListener('pointerdown', onPointerDown, { capture: true });
     return () => {
       frame.removeEventListener('wheel', onWheel);
+      frame.removeEventListener('pointerdown', onPointerDown, { capture: true });
       cancelAnimationFrame(frameRequest);
+      window.clearTimeout(commitTimer);
+      commit();
     };
   }, [frame, zoom, zoomable]);
 
