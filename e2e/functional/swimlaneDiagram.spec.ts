@@ -57,6 +57,10 @@ test('TC-181: схема сохраняется сама после паузы �
     await editor.getByRole('button', { name: quickAdd.diagramEditorClose }).click();
     await expect(editor).toHaveCount(0);
     await expect(preview).toBeVisible();
+    // Растр с запасом: на широкой карточке и в масштабе доски превью не мылится.
+    await expect
+      .poll(() => preview.evaluate((img: HTMLImageElement) => Math.max(img.naturalWidth, img.naturalHeight)))
+      .toBe(2048);
   });
 
   await test.step('удаление и сразу закрытие — хвост сохраняется вдогонку', async () => {

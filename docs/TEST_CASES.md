@@ -329,9 +329,9 @@
 
 ### TC-181: Схема сохраняется сама
 - Контур: демо
-- Код: features/comments/components/SwimlaneDiagramEditor.tsx, features/comments/components/SwimlaneDiagramCanvas.tsx, features/sprint/components/SprintPlanner/components/SwimlaneDiagramEditorHost.tsx, lib/comments/excalidrawSceneMerge.ts, lib/sprints/sprintCommentDiagramsRepository.ts
+- Код: features/comments/components/SwimlaneDiagramEditor.tsx, features/comments/components/SwimlaneDiagramCanvas.tsx, features/sprint/components/SprintPlanner/components/SwimlaneDiagramEditorHost.tsx, features/task/components/TaskCard/components/TaskCardSwimlaneDiagramPreview.tsx, features/comments/utils/renderExcalidrawScenePreview.ts, lib/comments/excalidrawSceneMerge.ts, lib/sprints/sprintCommentDiagramsRepository.ts
 - Шаги: «Карточки» → «Схема» на тулбаре, клик по свободной ячейке, ввести название, Enter; в окне схемы нарисовать прямоугольник и подождать; закрыть окно; открыть схему кликом по карточке, выделить всё, удалить и сразу закрыть окно.
-- Ожидаемо: кнопки «Сохранить» в окне нет — в шапке статус: после загрузки «Сохранено», после правки «Сохранение…», через секунду снова «Сохранено». После закрытия на карточке превью с прямоугольником. Удаление, закрытое раньше автосохранения, всё равно сохраняется: карточка снова пустая. На сервере копия сливается с записанной по элементам — правки двоих в одной схеме не затирают друг друга (правило N19).
+- Ожидаемо: кнопки «Сохранить» в окне нет — в шапке статус: после загрузки «Сохранено», после правки «Сохранение…», через секунду снова «Сохранено». После закрытия на карточке превью с прямоугольником; растр превью — 2048 px по длинной стороне, на широкой карточке и в увеличенном масштабе доски линии и текст не размыты. Удаление, закрытое раньше автосохранения, всё равно сохраняется: карточка снова пустая. На сервере копия сливается с записанной по элементам — правки двоих в одной схеме не затирают друг друга (правило N19).
 - Автотест: e2e/functional/swimlaneDiagram.spec.ts
 
 ## 3а. Стенд регресса: встроенный трекер
