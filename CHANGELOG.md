@@ -2,6 +2,22 @@
 
 Notable changes to Beer Tracker, newest first. English first, then Russian.
 
+## [1.44.0] — 2026-12-05
+
+### English
+
+- Swimlane zoom is smooth: while the wheel turns the board only stretches around the cursor and is laid out once at the end, so a step costs one frame instead of a stutter, also on large boards. Nothing jumps when you let go: the day header, the people column and pinned rows stay at their edges.
+- Link arrows scale with the board: line width, arrowheads, labels and delete buttons shrink and grow together with cards instead of keeping their size.
+- MCP: `diagramGraph` describes the whole diagram, even without arrows — every shape, text, frame and image in reading order with its box, what it sits inside, groups, non-default colours and all arrows, including ones with a loose end.
+- Docker Hub images `dinkimom/beer-tracker` and `dinkimom/beer-tracker-sync-worker` tags `1.44.0` and `latest` (`linux/amd64`, `linux/arm64`).
+
+### Русский
+
+- Масштаб свимлейна стал плавным: пока крутится колесо, доска только растягивается вокруг курсора, а раскладывается один раз в конце — шаг занимает кадр, а не подтормаживает, в том числе на больших досках. При отпускании ничего не прыгает: шапка дней, колонка участников и закреплённые строки остаются у своих краёв.
+- Стрелки связей масштабируются вместе с доской: толщина линий, наконечники, подписи и кнопки удаления уменьшаются и увеличиваются вместе с карточками, а не держат свой размер.
+- MCP: `diagramGraph` описывает всю схему, даже без стрелок, — все фигуры, тексты, фреймы и картинки в порядке чтения с рамкой, вложенностью, группами, нестандартными цветами и всеми стрелками, включая стрелки со свободным концом.
+- Образы Docker Hub `dinkimom/beer-tracker` и `dinkimom/beer-tracker-sync-worker`, теги `1.44.0` и `latest` (`linux/amd64`, `linux/arm64`).
+
 ## [1.43.1] — 2026-12-04
 
 ### English
