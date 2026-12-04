@@ -6,6 +6,9 @@ import { useRootStore } from '@/lib/layers';
 
 import { shouldCollapseTaskBarLongHoverExpand } from './taskBarHelpers';
 
+/** Анимации карточки, после которых концы её стрелок стоят в другом месте. */
+const ARROW_GEOMETRY_TRANSITIONS = new Set(['height', 'left', 'top', 'width']);
+
 export function useTaskBarLifecycle({
   contextMenuOpen,
   effectiveIsDragging,
@@ -54,17 +57,37 @@ export function useTaskBarLifecycle({
     shouldExpandByLongHover,
   ]);
 
-  // Стрелки связей догоняют карточку после анимации left/width (ресайз, long-hover).
+  // Стрелки связей догоняют карточку, когда меняется её размер, откуда бы ни пришло изменение: высота заметки
+  // в пределах тех же строк, ширина при ресайзе и long-hover. Сдвиг без смены размера — по концу анимации.
   useEffect(() => {
     const element = document.getElementById(htmlAnchorId);
     if (!element) return;
+    let frame = 0;
+    const scheduleRedraw = () => {
+      if (frame !== 0) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        requestArrowRedraw();
+      });
+    };
+    let observed = false;
+    const observer = new ResizeObserver(() => {
+      // Первый вызов — при подписке, размер ещё не менялся.
+      if (observed) scheduleRedraw();
+      observed = true;
+    });
+    observer.observe(element);
     const onTransitionEnd = (event: TransitionEvent) => {
-      if (event.target === element && (event.propertyName === 'width' || event.propertyName === 'left')) {
+      if (event.target === element && ARROW_GEOMETRY_TRANSITIONS.has(event.propertyName)) {
         requestArrowRedraw();
       }
     };
     element.addEventListener('transitionend', onTransitionEnd);
-    return () => element.removeEventListener('transitionend', onTransitionEnd);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      element.removeEventListener('transitionend', onTransitionEnd);
+    };
   }, [htmlAnchorId, requestArrowRedraw]);
 
   useEffect(() => {
