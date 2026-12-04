@@ -3,12 +3,10 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
-import {
-  adjustTaskCardTitleEditorHeight,
-  syncTaskCardTitleFittedLineCount,
-  syncTaskCardTitleOverflowFlag,
-  TASK_CARD_TITLE_DATA_ATTR,
-} from './taskCardContentHelpers';
+import { observeLayoutSize } from '@/lib/planner/observeLayoutSize';
+
+import { adjustTaskCardTitleEditorHeight } from './taskCardContentHelpers';
+import { cancelTaskCardTitleFit, requestTaskCardTitleFit } from './taskCardTitleFitQueue';
 
 export function useTaskCardTitleEditorEffects({
   inlineTitleEditor,
@@ -72,22 +70,21 @@ export function useTaskCardTitleEditorEffects({
     const update = () => {
       const text = textRef.current ?? titleInputRef.current;
       if (!text) return;
-      const fitted = syncTaskCardTitleFittedLineCount({ textEl: text, wrapperEl: wrapper });
-      if (fitted != null) {
-        setMaxLines((prev) => (prev === fitted ? prev : fitted));
-      }
-      const titleEl = textRef.current;
-      if (titleEl?.hasAttribute(TASK_CARD_TITLE_DATA_ATTR)) {
-        syncTaskCardTitleOverflowFlag({ textEl: titleEl, wrapperEl: wrapper });
-      }
+      requestTaskCardTitleFit({
+        onFitted: (fitted) => setMaxLines((prev) => (prev === fitted ? prev : fitted)),
+        textEl: text,
+        wrapperEl: wrapper,
+      });
       if (inlineTitleEditor) {
         adjustTaskCardTitleEditorHeight(titleInputRef.current, wrapper);
       }
     };
 
-    const ro = new ResizeObserver(update);
-    ro.observe(wrapper);
+    const stop = observeLayoutSize(wrapper, update);
     update();
-    return () => ro.disconnect();
+    return () => {
+      stop();
+      cancelTaskCardTitleFit(wrapper);
+    };
   }, [inlineTitleEditor, setMaxLines, textRef, titleFitKey, titleInputRef, variant, wrapperRef]);
 }

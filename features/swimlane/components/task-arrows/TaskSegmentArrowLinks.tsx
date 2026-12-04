@@ -51,6 +51,7 @@ export function TaskSegmentArrowLinks({ links, tasksMap }: TaskSegmentArrowLinks
     <div
       aria-hidden
       className="pointer-events-none absolute inset-0 overflow-visible"
+      data-arrow-layer=""
       style={{ ...PLANNER_ZOOM_COUNTER_STYLE, zIndex: ZIndex.contentOverlay }}
     >
       {links.map((link) => {

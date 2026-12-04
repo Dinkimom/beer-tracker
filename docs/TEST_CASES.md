@@ -173,6 +173,20 @@
 - Ожидаемо: заметка, строка и колонка меняют размер вслед за курсором, как в 100%; ручка колонки стоит на границе колонки при любом масштабе. Автотест проверяет заметку.
 - Автотест: e2e/functional/swimlaneZoom.spec.ts
 
+### TC-187: Масштаб большой доски без тормозов
+- Контур: демо
+- Код: features/sprint/components/SprintPlanner/components/PlannerBoardZoom.tsx, lib/planner/observeLayoutSize.ts, features/task/components/TaskCard/components/taskCardTitleFitQueue.ts, features/task/components/TaskCard/components/useTaskCardTitleEditorEffects.ts, components/OverflowTooltip.tsx, lib/demo/demoFixtureLoad.ts
+- Шаги: открыть `/demo/planner?fixture=load` (30 человек, ~250 карточек, ~200 связей) в Chrome и в Safari; уменьшить доску Ctrl/⌘ + колесом до 50% и вернуть.
+- Ожидаемо: пока крутят колесо, доска тянется плавно (в Chrome — каждый кадр, в Safari — без заметных рывков); когда колесо отпустили, доска за долю секунды встаёт в новый масштаб и отвечает на клики и прокрутку. Замер — `pnpm e2e:perf` (Chromium и WebKit, пороги в спеке).
+- Автотест: e2e/perf/zoomPerf.spec.ts
+
+### TC-188: Стрелки скрыты, пока меняется размер
+- Контур: демо
+- Код: features/swimlane/SwimlaneArrowRedrawContext.tsx, features/task/components/TaskBar/useTaskBarLifecycle.ts, features/swimlane/components/task-arrows/TaskArrowLayer.tsx, app/globals.css
+- Шаги: на свимлейне со связями покрутить Ctrl/⌘ + колесо; потянуть за край карточку со связью (или ручку высоты заметки со связью) и отпустить.
+- Ожидаемо: с первого шага масштаба и всё время, пока тянут карточку, стрелок связей нет — они не висят на старых местах; сразу после конца жеста или ресайза стрелки появляются уже у своих карточек, с новой толщиной и концами.
+- Автотест: e2e/functional/swimlaneZoom.spec.ts
+
 ### TC-185: Подсказка фазы факта закрепляется кликом
 - Контур: демо
 - Код: components/TextTooltip.tsx, features/swimlane/components/in-progress-fact/

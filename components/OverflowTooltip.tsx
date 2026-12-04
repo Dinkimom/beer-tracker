@@ -2,6 +2,8 @@
 
 import { cloneElement, useCallback, useRef, useState, type ReactElement, type Ref } from 'react';
 
+import { observeLayoutSize } from '@/lib/planner/observeLayoutSize';
+
 import { TextTooltip } from './TextTooltip';
 
 interface OverflowTooltipProps {
@@ -15,12 +17,12 @@ interface OverflowTooltipProps {
  * когда подсказка висит не на всём блоке, а на его части (в блоке есть свои подсказки).
  */
 export function useIsOverflowing(): [(node: HTMLElement | null) => void, boolean] {
-  const observerRef = useRef<ResizeObserver | null>(null);
+  const stopRef = useRef<(() => void) | null>(null);
   const [overflow, setOverflow] = useState(false);
 
   const setNode = useCallback((node: HTMLElement | null) => {
-    observerRef.current?.disconnect();
-    observerRef.current = null;
+    stopRef.current?.();
+    stopRef.current = null;
     if (!node) {
       return;
     }
@@ -33,9 +35,7 @@ export function useIsOverflowing(): [(node: HTMLElement | null) => void, boolean
     if (typeof ResizeObserver === 'undefined') {
       return;
     }
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    observerRef.current = observer;
+    stopRef.current = observeLayoutSize(node, measure);
   }, []);
 
   return [setNode, overflow];

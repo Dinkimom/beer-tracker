@@ -21,8 +21,11 @@ const MESSAGES: Record<Language, Messages> = { en: enMessages, ru: ruMessages };
 const uiByPage = new WeakMap<Page, Messages>();
 const fixtureByPage = new WeakMap<Page, DemoFixture>();
 
-/** Вариант данных демо: обычная фикстура или стресс (`lib/demo/demoFixtureStress.ts`). */
-export type DemoFixture = 'default' | 'stress';
+/**
+ * Вариант данных демо: обычная фикстура, стресс (`lib/demo/demoFixtureStress.ts`) или большая доска для замеров
+ * скорости (`lib/demo/demoFixtureLoad.ts`).
+ */
+export type DemoFixture = 'default' | 'load' | 'stress';
 
 /** Словарь языка, на котором открыта страница теста. */
 export function uiOf(page: Page): Messages {
@@ -30,7 +33,7 @@ export function uiOf(page: Page): Messages {
 }
 
 interface DemoOptions {
-  /** Данные демо. `stress` — длинные названия, много людей и задач, задачи без оценок. */
+  /** Данные демо. `stress` — длинные названия, много людей и задач, задачи без оценок; `load` — большая доска. */
   demoFixture: DemoFixture;
   /**
    * Заморозить `Date.now()` браузера на «сейчас» демо. Часы планера демо заморожены и так (`DEMO_PLANNER_NOW`),
@@ -98,7 +101,8 @@ export { expect };
  */
 export async function openDemoPlanner(page: Page, options: { tracker?: 'otorva' } = {}): Promise<void> {
   const params = new URLSearchParams();
-  if (fixtureByPage.get(page) === 'stress') params.set('fixture', 'stress');
+  const fixture = fixtureByPage.get(page) ?? 'default';
+  if (fixture !== 'default') params.set('fixture', fixture);
   if (options.tracker) params.set('tracker', options.tracker);
   await page.goto(params.size > 0 ? `${DEMO_PATH}?${params}` : DEMO_PATH);
   // Плашка Next.js Dev Tools есть только у dev-сервера — в кадр и под клики не идёт.

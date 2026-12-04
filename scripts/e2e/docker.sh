@@ -54,6 +54,7 @@ docker run --rm --ipc=host \
   -e E2E_STAND_PORT="${E2E_STAND_PORT:-}" \
   -e CI="${CI:-}" \
   -e E2E_AUDIT_UPDATE="${E2E_AUDIT_UPDATE:-}" \
+  -e E2E_PERF="${E2E_PERF:-}" \
   --add-host=host.docker.internal:host-gateway \
   "mcr.microsoft.com/playwright:v${version}-noble" \
   bash -c 'node -e "$1" & sleep 0.5; shift; exec node node_modules/@playwright/test/cli.js test "$@"' _ "$forward" ${workers[@]+"${workers[@]}"} "$@"

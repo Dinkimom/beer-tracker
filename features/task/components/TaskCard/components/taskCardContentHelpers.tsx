@@ -40,11 +40,8 @@ const TASK_CARD_TITLE_DESCENDER_RESERVE_PX = 2;
 const TASK_CARD_TITLE_FIT_EPSILON_PX = 0.5;
 /** Высокая заметка (до 10 строк свимлейна) вмещает десятки строк текста — не резать на 8. */
 const TITLE_LINE_CLAMP_PROBE_MAX = 64;
-/** Probe far above any card so truncated titles still overflow the wrapper. */
-const TITLE_OVERFLOW_UNCLAMP_PROBE_LINES = 128;
 
 export const TASK_CARD_TITLE_DATA_ATTR = 'data-task-card-title';
-export const TASK_CARD_TITLE_OVERFLOW_DATA_ATTR = 'data-task-card-title-overflows';
 
 /** Fallback clamp before the title wrapper has been measured. */
 const TITLE_DEFAULT_MAX_LINES = 3;
@@ -68,51 +65,12 @@ export function doesTaskCardTitleLineCountOverflow(input: {
   );
 }
 
-/** Highest line count that still fits; `overflowsAt` must be monotonic. */
-export function resolveTaskCardFittedLineCount(input: {
-  overflowsAt: (lines: number) => boolean;
-  probeMaxLines: number;
-}): number {
-  const hiStart = Math.max(1, input.probeMaxLines);
-  let best = 1;
-  let lo = 1;
-  let hi = hiStart;
-  while (lo <= hi) {
-    const mid = Math.floor((lo + hi) / 2);
-    if (input.overflowsAt(mid)) {
-      hi = mid - 1;
-    } else {
-      best = mid;
-      lo = mid + 1;
-    }
-  }
-  return best;
-}
-
 function resolveTaskCardTitleClampTarget(textEl: HTMLElement): HTMLElement {
   if (textEl.style.webkitLineClamp || getComputedStyle(textEl).display === '-webkit-box') {
     return textEl;
   }
   const child = textEl.firstElementChild;
   return child instanceof HTMLElement ? child : textEl;
-}
-
-function probeTaskCardTitleOverflowAtLineCount(
-  wrapper: HTMLElement,
-  clampTarget: HTMLElement,
-  lines: number
-): boolean {
-  clampTarget.style.display = '-webkit-box';
-  clampTarget.style.overflow = 'hidden';
-  clampTarget.style.setProperty('-webkit-box-orient', 'vertical');
-  clampTarget.style.webkitLineClamp = String(Math.max(1, lines));
-  return doesTaskCardTitleLineCountOverflow({
-    availableHeight: wrapper.clientHeight,
-    descenderReservePx: TASK_CARD_TITLE_DESCENDER_RESERVE_PX,
-    // getBoundingClientRect — px экрана; остальное — px раскладки: при масштабе доски делим.
-    measuredBoxHeight: clampTarget.getBoundingClientRect().height / readPlannerZoom(clampTarget),
-    measuredScrollHeight: wrapper.scrollHeight,
-  });
 }
 
 export function resolveTaskCardTitleProbeMaxLines(
@@ -128,57 +86,74 @@ export function resolveTaskCardTitleProbeMaxLines(
   );
 }
 
-/** Live layout fit: apply clamp probes and keep the largest count that does not overflow. */
-export function syncTaskCardTitleFittedLineCount(input: {
-  textEl: HTMLElement;
+interface TitleFitProbe {
+  best: number;
+  clampTarget: HTMLElement;
+  hi: number;
+  lo: number;
+  mid: number;
+  previousClamp: string;
   wrapperEl: HTMLElement;
-}): number | null {
-  if (input.textEl instanceof HTMLTextAreaElement) return null;
-  if (input.wrapperEl.clientHeight <= 0) return null;
-  const clampTarget = resolveTaskCardTitleClampTarget(input.textEl);
-  const previousClamp = clampTarget.style.webkitLineClamp;
+  zoom: number;
+}
+
+function startTitleFitProbe(job: { textEl: HTMLElement; wrapperEl: HTMLElement }): TitleFitProbe | null {
+  if (job.textEl instanceof HTMLTextAreaElement) return null;
+  const availableHeight = job.wrapperEl.clientHeight;
+  if (availableHeight <= 0) return null;
+  const clampTarget = resolveTaskCardTitleClampTarget(job.textEl);
   const lineHeight = Number.parseFloat(getComputedStyle(clampTarget).lineHeight);
-  const fitted = resolveTaskCardFittedLineCount({
-    overflowsAt: (lines) =>
-      probeTaskCardTitleOverflowAtLineCount(input.wrapperEl, clampTarget, lines),
-    probeMaxLines: resolveTaskCardTitleProbeMaxLines(input.wrapperEl.clientHeight, lineHeight),
-  });
-  clampTarget.style.webkitLineClamp = previousClamp;
-  return fitted;
+  return {
+    best: 1,
+    clampTarget,
+    hi: Math.max(1, resolveTaskCardTitleProbeMaxLines(availableHeight, lineHeight)),
+    lo: 1,
+    mid: 1,
+    previousClamp: clampTarget.style.webkitLineClamp,
+    wrapperEl: job.wrapperEl,
+    // getBoundingClientRect — px экрана; остальное — px раскладки: при масштабе доски делим.
+    zoom: readPlannerZoom(clampTarget),
+  };
 }
 
-/** True when the full title is taller than the current card, so hover-expand can reveal it. */
-export function doesTaskCardTitleTextOverflow(input: {
-  textEl: HTMLElement;
-  wrapperEl: HTMLElement;
-}): boolean {
-  if (input.textEl instanceof HTMLTextAreaElement) return false;
-  if (input.wrapperEl.clientHeight <= 0) return false;
-  const clampTarget = resolveTaskCardTitleClampTarget(input.textEl);
-  const previousClamp = clampTarget.style.webkitLineClamp;
-  try {
-    return probeTaskCardTitleOverflowAtLineCount(
-      input.wrapperEl,
-      clampTarget,
-      TITLE_OVERFLOW_UNCLAMP_PROBE_LINES
-    );
-  } finally {
-    clampTarget.style.webkitLineClamp = previousClamp;
+/**
+ * Сколько строк названия влезает в каждую карточку: двоичный поиск по `-webkit-line-clamp`, у всех карточек
+ * сразу. На каждом шаге сначала пишем clamp всем, потом читаем размеры всех — одна перекладка на шаг для всей
+ * доски, а не на каждую пробу каждой карточки (в Safari перекладка доски — десятки мс). `null` — не мерили
+ * (редактор названия, карточка без высоты).
+ */
+export function fitTaskCardTitleLineCounts(
+  jobs: ReadonlyArray<{ textEl: HTMLElement; wrapperEl: HTMLElement }>
+): Array<number | null> {
+  const probes = jobs.map(startTitleFitProbe);
+  const live = probes.filter((probe): probe is TitleFitProbe => probe != null);
+  for (const { clampTarget } of live) {
+    clampTarget.style.display = '-webkit-box';
+    clampTarget.style.overflow = 'hidden';
+    clampTarget.style.setProperty('-webkit-box-orient', 'vertical');
   }
-}
-
-export function syncTaskCardTitleOverflowFlag(input: {
-  textEl: HTMLElement;
-  wrapperEl: HTMLElement;
-}): void {
-  input.textEl.setAttribute(
-    TASK_CARD_TITLE_OVERFLOW_DATA_ATTR,
-    doesTaskCardTitleTextOverflow(input) ? 'true' : 'false'
-  );
-}
-
-export function isTaskCardTitleOverflowFlagSet(root: HTMLElement | null): boolean {
-  return root?.getAttribute(TASK_CARD_TITLE_OVERFLOW_DATA_ATTR) === 'true';
+  for (let active = live; active.length > 0; active = active.filter((probe) => probe.lo <= probe.hi)) {
+    for (const probe of active) {
+      probe.mid = Math.floor((probe.lo + probe.hi) / 2);
+      probe.clampTarget.style.webkitLineClamp = String(probe.mid);
+    }
+    for (const probe of active) {
+      const overflows = doesTaskCardTitleLineCountOverflow({
+        availableHeight: probe.wrapperEl.clientHeight,
+        descenderReservePx: TASK_CARD_TITLE_DESCENDER_RESERVE_PX,
+        measuredBoxHeight: probe.clampTarget.getBoundingClientRect().height / probe.zoom,
+        measuredScrollHeight: probe.wrapperEl.scrollHeight,
+      });
+      if (overflows) {
+        probe.hi = probe.mid - 1;
+      } else {
+        probe.best = probe.mid;
+        probe.lo = probe.mid + 1;
+      }
+    }
+  }
+  for (const probe of live) probe.clampTarget.style.webkitLineClamp = probe.previousClamp;
+  return probes.map((probe) => probe?.best ?? null);
 }
 
 export function adjustTaskCardTitleEditorHeight(

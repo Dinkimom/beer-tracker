@@ -379,7 +379,6 @@ describe('buildTaskBarMouseEnterHandler', () => {
     const longHoverTimeoutRef: { current: ReturnType<typeof setTimeout> | null } = { current: null };
     const title = document.createElement('span');
     title.setAttribute('data-task-card-title', '');
-    title.setAttribute('data-task-card-title-overflows', 'true');
     const card = document.createElement('div');
     card.appendChild(title);
 

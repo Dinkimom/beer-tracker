@@ -36,7 +36,8 @@ export function sidebarTasksTab(page: Page, label: string = en.sidebar.tabs.task
 }
 
 /** Ручка длительности карточки: правая меняет длительность, левая — начало и длительность. */
-function resizeHandle(page: Page, key: string, side: 'left' | 'right'): Locator {
+/** Ручка длительности карточки на свимлейне (видна по наведению). */
+export function resizeHandle(page: Page, key: string, side: 'left' | 'right'): Locator {
   const name = side === 'right' ? en.task.taskBar.resizeRightTitle : en.task.taskBar.resizeLeftTitle;
   return page.locator(`[data-swimlane] [data-task-id="${key}"]`).first().getByRole('separator', { name });
 }

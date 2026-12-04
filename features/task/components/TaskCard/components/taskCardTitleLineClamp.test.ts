@@ -7,15 +7,11 @@ import { getTaskCardCursorClass, getTaskCardPaddingClasses } from '../taskCardLa
 import { resolveTaskCardBodyStackClass } from './taskCardBodyLayoutHelpers';
 import {
   doesTaskCardTitleLineCountOverflow,
-  doesTaskCardTitleTextOverflow,
-  isTaskCardTitleOverflowFlagSet,
+  fitTaskCardTitleLineCounts,
   resolveSwimlaneDisplayModes,
-  resolveTaskCardFittedLineCount,
   resolveTaskCardSwimlaneContentWrapperClass,
   resolveTaskCardTitleMaxLinesFallback,
   resolveTaskCardTitleProbeMaxLines,
-  syncTaskCardTitleOverflowFlag,
-  TASK_CARD_TITLE_OVERFLOW_DATA_ATTR,
 } from './taskCardContentHelpers';
 
 describe('doesTaskCardTitleLineCountOverflow', () => {
@@ -42,72 +38,40 @@ describe('doesTaskCardTitleLineCountOverflow', () => {
   });
 });
 
-function mockTitleOverflowBox(input: {
-  boxHeight: number;
-  clientHeight: number;
-  scrollHeight: number;
-}): { textEl: HTMLElement; wrapperEl: HTMLElement } {
+/** Название в `textLines` строк по 12px в обёртке высотой `height`: высота — столько строк, сколько пускает clamp. */
+function titleCard(textLines: number, height: number) {
   const wrapperEl = document.createElement('div');
   const textEl = document.createElement('div');
   textEl.style.display = '-webkit-box';
-  Object.defineProperty(wrapperEl, 'clientHeight', { configurable: true, value: input.clientHeight });
-  Object.defineProperty(wrapperEl, 'scrollHeight', { configurable: true, value: input.scrollHeight });
-  Object.defineProperty(textEl, 'getBoundingClientRect', {
-    configurable: true,
-    value: () => ({
-      bottom: 0,
-      height: input.boxHeight,
-      left: 0,
-      right: 0,
-      toJSON: () => ({}),
-      top: 0,
-      width: 0,
-      x: 0,
-      y: 0,
-    }),
-  });
+  textEl.style.lineHeight = '12px';
   wrapperEl.appendChild(textEl);
+  Object.defineProperty(wrapperEl, 'clientHeight', { configurable: true, value: height });
+  Object.defineProperty(wrapperEl, 'scrollHeight', { configurable: true, value: height });
+  textEl.getBoundingClientRect = () => {
+    const lines = Math.min(textLines, Number(textEl.style.webkitLineClamp) || textLines);
+    return { height: lines * 12 } as DOMRect;
+  };
   return { textEl, wrapperEl };
 }
 
-describe('doesTaskCardTitleTextOverflow', () => {
-  it('detects a title taller than the card after unclamping', () => {
-    const box = mockTitleOverflowBox({ boxHeight: 60, clientHeight: 20, scrollHeight: 60 });
-    expect(doesTaskCardTitleTextOverflow(box)).toBe(true);
+describe('fitTaskCardTitleLineCounts', () => {
+  it('у каждой карточки — наибольшее число строк, которое влезает', () => {
+    const cards = [titleCard(10, 50), titleCard(2, 50), titleCard(10, 26)];
+    // 50px − 2px запаса под выносные элементы = 4 строки по 12; короткое название — все его строки.
+    expect(fitTaskCardTitleLineCounts(cards)).toEqual([4, 6, 2]);
   });
 
-  it('treats a title that fits the card as not overflowing', () => {
-    const box = mockTitleOverflowBox({ boxHeight: 18, clientHeight: 40, scrollHeight: 18 });
-    expect(doesTaskCardTitleTextOverflow(box)).toBe(false);
-  });
-});
-
-describe('syncTaskCardTitleOverflowFlag', () => {
-  it('writes the overflow flag onto the title element', () => {
-    const box = mockTitleOverflowBox({ boxHeight: 18, clientHeight: 40, scrollHeight: 18 });
-    syncTaskCardTitleOverflowFlag(box);
-    expect(isTaskCardTitleOverflowFlagSet(box.textEl)).toBe(false);
-    expect(box.textEl.getAttribute(TASK_CARD_TITLE_OVERFLOW_DATA_ATTR)).toBe('false');
-  });
-});
-
-describe('resolveTaskCardFittedLineCount', () => {
-  it('keeps the highest line count that still fits', () => {
-    expect(
-      resolveTaskCardFittedLineCount({
-        overflowsAt: (lines) => lines > 4,
-        probeMaxLines: 8,
-      })
-    ).toBe(4);
+  it('возвращает clamp, который стоял до замера', () => {
+    const card = titleCard(10, 50);
+    card.textEl.style.webkitLineClamp = '3';
+    fitTaskCardTitleLineCounts([card]);
+    expect(card.textEl.style.webkitLineClamp).toBe('3');
   });
 
-  it('returns one line when even a single line overflows', () => {
-    expect(
-      resolveTaskCardFittedLineCount({
-        overflowsAt: () => true,
-        probeMaxLines: 6,
-      })
-    ).toBe(1);
+  it('редактор названия и карточку без высоты не меряет', () => {
+    const editor = { textEl: document.createElement('textarea'), wrapperEl: document.createElement('div') };
+    const flat = titleCard(3, 0);
+    expect(fitTaskCardTitleLineCounts([editor, flat])).toEqual([null, null]);
   });
 });
 

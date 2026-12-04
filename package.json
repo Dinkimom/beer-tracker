@@ -45,6 +45,7 @@
     "e2e:stand": "bash scripts/e2e/stand.sh run",
     "e2e:tour": "E2E_TOUR=1 playwright test --project=tour",
     "e2e:report": "playwright show-report e2e/.results/report",
+    "e2e:perf": "E2E_PERF=1 playwright test --project=perf --project=perf-webkit --workers=1",
     "bench:planner": "node --expose-gc --import tsx scripts/bench/runPlannerHotPathBench.ts",
     "bench:planner:compare": "vitest bench --run scripts/bench/plannerHotPath.bench.ts",
     "prepare": "husky",

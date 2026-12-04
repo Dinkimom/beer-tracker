@@ -9,7 +9,7 @@ import { buildDemoQuarterlyPlanContent } from './demoQuarterlyPlanSeed';
  * названия задач, фичи, целей и людей, люди без аватаров, много незапланированных задач, задачи без оценок.
  * Нужен аудиту интерфейса: на аккуратной фикстуре обрезка и переполнение не видны.
  */
-export type DemoFixtureVariant = 'default' | 'stress';
+export type DemoFixtureVariant = 'default' | 'load' | 'stress';
 
 const LONG_TASK_TAIL =
   ' — including retries, partial refunds, idempotency keys, audit trail and a migration of historical records';

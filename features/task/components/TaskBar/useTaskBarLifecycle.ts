@@ -1,6 +1,7 @@
 import { computed } from 'mobx';
-import { useEffect, useMemo } from 'react';
+import { useContext, useEffect, useMemo } from 'react';
 
+import { SwimlaneArrowSuspendContext } from '@/features/swimlane/SwimlaneArrowRedrawContext';
 import { LINK_ARROW_DELETE_HANDLE_SELECTOR } from '@/features/swimlane/utils/task-arrows/linkArrowDeleteHandleHelpers';
 import { useRootStore } from '@/lib/layers';
 
@@ -14,6 +15,7 @@ export function useTaskBarLifecycle({
   effectiveIsDragging,
   htmlAnchorId,
   isLinking,
+  isResizing,
   leftPercent,
   longHoverTimeoutRef,
   requestArrowRedraw,
@@ -27,6 +29,8 @@ export function useTaskBarLifecycle({
   effectiveIsDragging: boolean;
   htmlAnchorId: string;
   isLinking: boolean;
+  /** Карточку тянут за край (ширина или высота заметки). */
+  isResizing: boolean;
   leftPercent: number;
   longHoverTimeoutRef: React.MutableRefObject<ReturnType<typeof setTimeout> | null>;
   requestArrowRedraw: () => void;
@@ -57,37 +61,24 @@ export function useTaskBarLifecycle({
     shouldExpandByLongHover,
   ]);
 
-  // Стрелки связей догоняют карточку, когда меняется её размер, откуда бы ни пришло изменение: высота заметки
-  // в пределах тех же строк, ширина при ресайзе и long-hover. Сдвиг без смены размера — по концу анимации.
+  // Пока карточку тянут за край, стрелки скрыты; отпустили — один пересчёт по итоговому размеру и показ.
+  const suspendArrows = useContext(SwimlaneArrowSuspendContext);
+  useEffect(() => {
+    if (!isResizing || !suspendArrows) return undefined;
+    return suspendArrows();
+  }, [isResizing, suspendArrows]);
+
+  // Стрелки связей догоняют карточку после анимации размера и места (long-hover, перенос заметки по строкам).
   useEffect(() => {
     const element = document.getElementById(htmlAnchorId);
     if (!element) return;
-    let frame = 0;
-    const scheduleRedraw = () => {
-      if (frame !== 0) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        requestArrowRedraw();
-      });
-    };
-    let observed = false;
-    const observer = new ResizeObserver(() => {
-      // Первый вызов — при подписке, размер ещё не менялся.
-      if (observed) scheduleRedraw();
-      observed = true;
-    });
-    observer.observe(element);
     const onTransitionEnd = (event: TransitionEvent) => {
       if (event.target === element && ARROW_GEOMETRY_TRANSITIONS.has(event.propertyName)) {
         requestArrowRedraw();
       }
     };
     element.addEventListener('transitionend', onTransitionEnd);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-      element.removeEventListener('transitionend', onTransitionEnd);
-    };
+    return () => element.removeEventListener('transitionend', onTransitionEnd);
   }, [htmlAnchorId, requestArrowRedraw]);
 
   useEffect(() => {

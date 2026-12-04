@@ -18,6 +18,7 @@ import {
 } from '@/features/comments/utils/stickyNoteSurfaceClasses';
 import { parseSwimlaneCommentTaskId } from '@/features/comments/utils/swimlaneCommentTaskBridge';
 import { TicTacToeBoard } from '@/features/widgets/components/TicTacToeBoard';
+import { observeLayoutSize } from '@/lib/planner/observeLayoutSize';
 
 import { isSwimlaneSingleTimeslotWidth } from '../taskCardLayoutHelpers';
 
@@ -113,10 +114,9 @@ export function TaskCardContent({
       syncStickyNoteCommentContentOverflowFlag(contentRoot);
     };
 
-    const observer = new ResizeObserver(update);
-    observer.observe(contentRoot);
+    const stop = observeLayoutSize(contentRoot, update);
     update();
-    return () => observer.disconnect();
+    return stop;
   }, [inlineTitleEditor, isCommentCard, maxLines, task.name, variant]);
 
   const keyLinkProps = useTaskCardKeyLinkProps({

@@ -16,7 +16,7 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
 
 /** Опции фикстуры `e2e/fixtures.ts`, которые задаются на уровне проекта. */
 interface ProjectOptions {
-  demoFixture: 'default' | 'stress';
+  demoFixture: 'default' | 'load' | 'stress';
   language: 'en' | 'ru';
 }
 
@@ -46,6 +46,10 @@ export default defineConfig<ProjectOptions>({
     { name: 'audit-ru-stress', testDir: 'e2e/audit', use: { demoFixture: 'stress', language: 'ru' } },
     // Материал для скилла ui-audit, не проверка: только с E2E_TOUR=1 (pnpm e2e:tour).
     { name: 'tour', testDir: 'e2e/tour' },
+    // Скорость отрисовки на большой доске в Chromium и WebKit (Safari): только с E2E_PERF=1 и в один поток
+    // (pnpm e2e:perf) — соседние спеки делят процессор и портят замер.
+    { name: 'perf', testDir: 'e2e/perf', use: { demoFixture: 'load' } },
+    { name: 'perf-webkit', testDir: 'e2e/perf', use: { browserName: 'webkit', demoFixture: 'load' } },
   ],
   reporter: [
     [isCi ? 'github' : 'list'],

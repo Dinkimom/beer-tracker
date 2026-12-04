@@ -83,6 +83,13 @@ jobs:
       - name: Playwright
         run: pnpm exec playwright test
 
+      # Скорость масштаба на большой доске в Chromium и WebKit (TC-187): отдельно и в один поток — параллельные
+      # спеки делят процессор и портят замер. Сборка сервера — от предыдущего шага.
+      - name: Playwright perf
+        run: pnpm e2e:perf
+        env:
+          E2E_SKIP_BUILD: '1'
+
       - name: Upload report
         if: failure()
         uses: actions/upload-artifact@v4

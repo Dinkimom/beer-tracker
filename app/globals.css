@@ -2072,6 +2072,12 @@ textarea:focus-visible,
   translate: var(--planner-gesture-stuck-x) var(--planner-gesture-stuck-y);
 }
 
+/* Стрелки связей прячутся, пока меняется размер (жест масштаба, ресайз карточки), и возвращаются после одной
+   перерисовки в конце (SwimlaneXarrowRedrawProvider): не висят на старых местах и не пересчитываются на каждом шаге. */
+[data-arrows-hidden] [data-arrow-layer] {
+  visibility: hidden;
+}
+
 .planner-lane-glass-fill {
   top: calc(var(--planner-controls-h, 0px) / var(--planner-zoom, 1));
   /* Жест масштаба: заливка колонки на высоту видимой области после него (вне жеста переменной нет — none). */

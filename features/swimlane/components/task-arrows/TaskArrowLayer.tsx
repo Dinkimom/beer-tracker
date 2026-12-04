@@ -11,5 +11,9 @@ export function TaskArrowLayer({
   children: ReactNode;
   zIndex: number;
 }) {
-  return <div style={{ ...TASK_ARROW_LAYER_SHELL_STYLE, zIndex }}>{children}</div>;
+  return (
+    <div data-arrow-layer="" style={{ ...TASK_ARROW_LAYER_SHELL_STYLE, zIndex }}>
+      {children}
+    </div>
+  );
 }

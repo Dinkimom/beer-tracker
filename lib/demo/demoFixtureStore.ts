@@ -1,19 +1,26 @@
 import type { DemoFixtureState } from './demoFixtureSeed';
 import type { Task } from '@/types';
 
+import { applyDemoLoadVariant } from './demoFixtureLoad';
 import { createDemoFixtureSeed } from './demoFixtureSeed';
 import { applyDemoStressVariant, type DemoFixtureVariant } from './demoFixtureStress';
 import { DEMO_SPRINT_NEXT_ID } from './demoIds';
 
-/** Вариант фикстуры из адреса страницы (`?fixture=stress`); на сервере — обычный. */
+/** Вариант фикстуры из адреса страницы (`?fixture=stress`, `?fixture=load`); на сервере — обычный. */
 function variantFromLocation(): DemoFixtureVariant {
   if (typeof window === 'undefined') return 'default';
-  return new URLSearchParams(window.location.search).get('fixture') === 'stress' ? 'stress' : 'default';
+  const fixture = new URLSearchParams(window.location.search).get('fixture');
+  return fixture === 'stress' || fixture === 'load' ? fixture : 'default';
 }
 
+const VARIANTS: Record<DemoFixtureVariant, (seed: DemoFixtureState) => DemoFixtureState> = {
+  default: (seed) => seed,
+  load: applyDemoLoadVariant,
+  stress: applyDemoStressVariant,
+};
+
 function createState(variant: DemoFixtureVariant): DemoFixtureState {
-  const seed = createDemoFixtureSeed();
-  return variant === 'stress' ? applyDemoStressVariant(seed) : seed;
+  return VARIANTS[variant](createDemoFixtureSeed());
 }
 
 const variant = variantFromLocation();

@@ -149,6 +149,7 @@ export function LinkArrowDeleteHandles({
     <div
       ref={overlayRef}
       className="pointer-events-none"
+      data-arrow-layer=""
       style={{ ...TASK_ARROW_LAYER_SHELL_STYLE, zIndex: ZIndex.arrowsHovered }}
     >
       {placedHandles

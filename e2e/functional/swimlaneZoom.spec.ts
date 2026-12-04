@@ -4,7 +4,7 @@ import { STORAGE_KEYS } from '@/hooks/localStorage/storageKeys';
 import { DEMO_DEV_DANA } from '@/lib/demo/demoIds';
 
 import { en, expect, openDemoPlanner, test } from '../fixtures';
-import { cardPlacement, dragCardToCell, plannedCard } from '../swimlane';
+import { cardPlacement, dragCardToCell, plannedCard, resizeHandle } from '../swimlane';
 
 /** Масштаб свимлейна колесом с Ctrl (TC-182), его сохранение с местом на доске (TC-183) и ресайз в масштабе (TC-184). */
 
@@ -113,17 +113,16 @@ test('TC-182: во время жеста доска не пересчитыва�
     // Медленная машина, как раннер CI: кадр доски приходит позже паузы конца жеста, хотя колесо крутят без перерыва.
     window.requestAnimationFrame = (callback) => window.setTimeout(() => nativeFrame(callback), 200);
     const changes = () => (window as unknown as { zoomChanges: number }).zoomChanges;
-    // Карточка и толщина стрелки в кадре: в конце жеста растянутая картинка сменяется настоящей раскладкой.
+    // Карточка и стрелки в кадре: в конце жеста растянутая картинка сменяется настоящей раскладкой.
     const look = () => {
       const card = document.querySelector('[data-swimlane] [data-task-id][role="button"]')!.getBoundingClientRect();
-      const arrow = [...document.querySelectorAll<SVGPathElement>('[data-planner-swimlanes-lanes] svg path')]
-        .find((path) => !path.closest('[data-task-id]') && path.getTotalLength() > 40)!;
       // Низ панели над доской: шапка дней растёт с масштабом, панель — вместе с ней, а не рывком в конце.
       const panel = document.querySelector('[data-planner-days-header]')!.closest('.floating-toolbar-glass')!.getBoundingClientRect();
       return {
         left: card.left,
+        // Стрелки скрыты, пока меняется масштаб (TC-188): старая раскладка стрелок в кадр не попадает.
+        arrowsHidden: [...document.querySelectorAll('[data-arrow-layer]')].every((layer) => getComputedStyle(layer).visibility === 'hidden'),
         panelBottom: panel.bottom,
-        stroke: Number.parseFloat(arrow.getAttribute('stroke-width')!),
         top: card.top,
         width: card.width,
       };
@@ -143,15 +142,65 @@ test('TC-182: во время жеста доска не пересчитыва�
     return { gesture, settled: look(), stretched };
   });
   expect(during.gesture).toEqual({ after: during.gesture.before, before: during.gesture.before, changes: 0 });
-  // В кадре, где ставится настоящий масштаб, карточка на том же месте, а стрелка той же толщины, что в растяжении.
+  // В кадре, где ставится настоящий масштаб, карточка на том же месте, что в растяжении, а стрелки ещё скрыты.
   for (const key of ['left', 'panelBottom', 'top', 'width'] as const) {
     expect(Math.abs(during.settled[key] - during.stretched[key])).toBeLessThan(1.5);
   }
-  expect(during.settled.stroke).toBeCloseTo(2.5 * 0.84, 1);
+  expect(during.stretched.arrowsHidden).toBe(true);
+  expect(during.settled.arrowsHidden).toBe(true);
+  // Кадром позже стрелки пересчитаны под новый масштаб и показаны.
+  await expect.poll(() => arrowStrokeOnScreen(page)).toBeCloseTo(2.5 * 0.84, 1);
   await expect(zoomPill(page)).toContainText('84%');
   await expect.poll(() => page.evaluate(() => (window as unknown as { zoomChanges: number }).zoomChanges)).toBe(1);
   await expect.poll(() => headerVsGridDayEdge(page)).toBeLessThan(1);
   await expect.poll(() => worstArrowEndGap(page)).toBeLessThan(5);
+});
+
+/** Слои стрелок связей видны (во время жеста масштаба и ресайза карточки их прячут). */
+function arrowsVisible(page: Page): Promise<boolean> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('[data-arrow-layer]')].every((layer) => getComputedStyle(layer).visibility !== 'hidden')
+  );
+}
+
+test('TC-188: пока меняется размер, стрелок нет; после — они у своих карточек', async ({ page }) => {
+  await openDemoPlanner(page);
+  await expect.poll(() => arrowsVisible(page)).toBe(true);
+
+  await test.step('жест масштаба: стрелки скрыты с первого шага, после жеста — на местах', async () => {
+    const hiddenDuringGesture = await page.evaluate(async () => {
+      const frame = document.querySelector<HTMLElement>('.planner-board-frame')!;
+      const hidden: boolean[] = [];
+      for (let step = 0; step < 4; step++) {
+        frame.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: 800, clientY: 450, ctrlKey: true, deltaY: 30 }));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        hidden.push([...document.querySelectorAll('[data-arrow-layer]')].every((layer) => getComputedStyle(layer).visibility === 'hidden'));
+      }
+      return hidden;
+    });
+    expect(hiddenDuringGesture).toEqual([true, true, true, true]);
+    await expect(page.getByRole('group', { name: zoomLabel.label })).toBeVisible();
+    await expect.poll(() => arrowsVisible(page)).toBe(true);
+    await expect.poll(() => worstArrowEndGap(page)).toBeLessThan(5);
+  });
+
+  await test.step('ресайз карточки со связью: стрелки скрыты, пока тянут, после — у новой длины', async () => {
+    const card = plannedCard(page, 'DEMO-103');
+    const widthBefore = await cardWidth(page, 'DEMO-103');
+    await card.hover();
+    const box = await resizeHandle(page, 'DEMO-103', 'right').boundingBox();
+    if (!box) throw new Error('нет правой ручки DEMO-103');
+    const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 40, from.y, { steps: 6 });
+    await expect.poll(() => arrowsVisible(page)).toBe(false);
+    await page.mouse.move(from.x + 90, from.y, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(() => cardWidth(page, 'DEMO-103')).toBeGreaterThan(widthBefore);
+    await expect.poll(() => arrowsVisible(page)).toBe(true);
+    await expect.poll(() => worstArrowEndGap(page)).toBeLessThan(5);
+  });
 });
 
 function boardScroll(page: Page) {

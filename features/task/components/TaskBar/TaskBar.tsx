@@ -198,6 +198,7 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
     effectiveIsDragging,
     htmlAnchorId,
     isLinking: disableDragAndResize,
+    isResizing: isAnyResizing,
     leftPercent,
     longHoverTimeoutRef,
     requestArrowRedraw,
