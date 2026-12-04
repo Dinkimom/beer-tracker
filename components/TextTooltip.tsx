@@ -4,7 +4,7 @@ import type { Anchor } from '@/types';
 import type { ReactElement } from 'react';
 
 import * as Tooltip from '@radix-ui/react-tooltip';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { OVERLAY_TOOLTIP_ANIMATION } from '@/components/overlayAnimationClasses';
 import { ZIndex } from '@/constants';
@@ -45,6 +45,11 @@ interface TextTooltipProps {
   followCursor?: boolean;
   /** Интерактивный режим (позволяет скролл и клики внутри тултипа) */
   interactive?: boolean;
+  /**
+   * Клик по триггеру закрепляет тултип: он не прячется при уходе курсора, внутри можно скроллить
+   * и выделять текст. Открепляют повторный клик по триггеру, клик снаружи и Esc.
+   */
+  pinOnClick?: boolean;
   /** Сторона позиционирования относительно триггера */
   side?: TextTooltipSide;
   /** Отступ от триггера (px) */
@@ -80,22 +85,30 @@ export function TextTooltip({
   disabled = false,
   followCursor = false,
   interactive = false,
+  pinOnClick = false,
   singleInGroupId,
   onOpenChange,
 }: TextTooltipProps) {
   const [open, setOpen] = useState(false);
   const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
   const group = useSingleTooltipGroup();
+  /** Закрепление: ref — для обработчиков Radix, которые срабатывают до перерисовки. */
+  const [pinned, setPinnedState] = useState(false);
+  const pinnedRef = useRef(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    if (pinned) {
+      return;
+    }
     if (singleInGroupId && group?.openId != null && group.openId !== singleInGroupId) {
       queueMicrotask(() => setOpen(false));
     }
-  }, [singleInGroupId, group?.openId]);
+  }, [pinned, singleInGroupId, group?.openId]);
 
   const contentVisible = !disabled && content != null && content !== '';
   const effectiveOpen = contentVisible
-    ? resolveTextTooltipEffectiveOpen(open, singleInGroupId, group)
+    ? pinned || resolveTextTooltipEffectiveOpen(open, singleInGroupId, group)
     : false;
   const presence = useOverlayPresence(effectiveOpen);
 
@@ -104,9 +117,13 @@ export function TextTooltip({
   }
 
   const trigger = buildTextTooltipTrigger(children, followCursor, setCursorPos);
-  const surfaceClass = tooltipSurfaceClass(interactive, contentClassName);
+  const surfaceClass = tooltipSurfaceClass(interactive || pinned, contentClassName);
 
   const handleOpenChange = (next: boolean) => {
+    /** Закреплённый тултип закрывают только `unpinAndClose` — уход курсора и скролл доски не в счёт. */
+    if (!next && pinnedRef.current) {
+      return;
+    }
     applyTextTooltipOpenChange({
       group,
       next,
@@ -116,6 +133,46 @@ export function TextTooltip({
     });
   };
 
+  const setPinned = (next: boolean) => {
+    pinnedRef.current = next;
+    setPinnedState(next);
+  };
+
+  const unpinAndClose = () => {
+    setPinned(false);
+    handleOpenChange(false);
+  };
+
+  /** Radix закрывает тултип на нажатии и клике по триггеру — при закреплении клик переключает сам. */
+  const pinTriggerHandlers = pinOnClick
+    ? {
+        onClick: (event: React.MouseEvent) => {
+          event.preventDefault();
+          if (pinnedRef.current) {
+            unpinAndClose();
+            return;
+          }
+          setPinned(true);
+          handleOpenChange(true);
+        },
+        onPointerDown: (event: React.PointerEvent) => event.preventDefault(),
+      }
+    : undefined;
+
+  /**
+   * Нажатие на сам триггер — не «снаружи»: открытый наведением тултип не закрывается и не мигает,
+   * клик выше просто закрепляет его на месте.
+   */
+  const dismissPinnedOutside = (event: { preventDefault: () => void; target: EventTarget | null }) => {
+    if (pinOnClick && event.target instanceof Node && triggerRef.current?.contains(event.target)) {
+      event.preventDefault();
+      return;
+    }
+    if (pinnedRef.current) {
+      unpinAndClose();
+    }
+  };
+
   return (
     <Tooltip.Provider
       delayDuration={delayDuration}
@@ -123,7 +180,12 @@ export function TextTooltip({
       skipDelayDuration={skipDelayDuration}
     >
       <Tooltip.Root open={effectiveOpen} onOpenChange={handleOpenChange}>
-        <Tooltip.Trigger asChild onFocus={suppressTextTooltipFocusOpen}>
+        <Tooltip.Trigger
+          ref={triggerRef}
+          asChild
+          onFocus={suppressTextTooltipFocusOpen}
+          {...pinTriggerHandlers}
+        >
           {trigger}
         </Tooltip.Trigger>
         {presence.mounted ? (
@@ -147,6 +209,8 @@ export function TextTooltip({
                 side={side}
                 sideOffset={sideOffset}
                 onAnimationEnd={presence.onAnimationEnd}
+                onEscapeKeyDown={() => setPinned(false)}
+                onPointerDownOutside={dismissPinnedOutside}
               >
                 {content}
               </Tooltip.Content>

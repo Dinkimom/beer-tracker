@@ -5,15 +5,10 @@ import type { StatusPhaseCell } from '@/lib/planner-timeline';
 import type { Developer, Task } from '@/types';
 import type { ChangelogEntry, IssueComment } from '@/types/tracker';
 
-import { useMemo } from 'react';
-
 import { Icon } from '@/components/Icon';
-import { TextTooltip } from '@/components/TextTooltip';
 import { ZIndex } from '@/constants';
 import { useI18n } from '@/contexts/LanguageContext';
-import { FLOATING_TOOLTIP_GLASS_SHELL } from '@/features/context-menu/contextMenuClasses';
 import { SWIMLANE_FACT_MIN_GAP_PX } from '@/features/swimlane/utils/in-progress-fact/swimlaneInProgressFactLayerConstants';
-import { mergeIssueDataForSwimlaneFactTooltip } from '@/features/swimlane/utils/mergeInProgressDurationsForAssignee';
 import { getStatusColors } from '@/utils/statusColors';
 
 import {
@@ -54,18 +49,6 @@ export function SwimlaneClosedFactMarker({
   tasksMap: Map<string, Task>;
   factHoveredTaskId?: string | null;
 }) {
-  const { changelog, comments: issueComments } = useMemo(
-    () =>
-      mergeIssueDataForSwimlaneFactTooltip(
-        seg.taskId,
-        assigneeRole,
-        tasksMap,
-        changelogsByTaskId,
-        commentsByTaskId
-      ),
-    [assigneeRole, changelogsByTaskId, commentsByTaskId, seg.taskId, tasksMap]
-  );
-
   const { t } = useI18n();
   const statusColors = getStatusColors(phase.statusKey);
   const verticalInset = 3;
@@ -83,23 +66,16 @@ export function SwimlaneClosedFactMarker({
       className={`pointer-events-none flex shrink-0 items-center justify-center self-center overflow-hidden ${shapeClassName}`}
       style={{ width: markerSize, zIndex: ZIndex.contentOverlay }}
     >
-      <TextTooltip
-        content={
-          <SwimlaneFactPhaseTooltip
-            changelog={changelog}
-            developerMap={developerMap}
-            factualEndTimeMs={seg.endTimeMs}
-            hideTaskSummary={hideTaskSummary}
-            issueComments={issueComments}
-            phase={phase}
-            taskId={seg.taskId}
-            tasksMap={tasksMap}
-          />
-        }
-        contentClassName={FLOATING_TOOLTIP_GLASS_SHELL}
-        delayDuration={200}
-        side="bottom"
-        singleInGroupId={statusTooltipId}
+      <SwimlaneFactPhaseTooltip
+        assigneeRole={assigneeRole}
+        changelogsByTaskId={changelogsByTaskId}
+        commentsByTaskId={commentsByTaskId}
+        developerMap={developerMap}
+        hideTaskSummary={hideTaskSummary}
+        phase={phase}
+        seg={seg}
+        tasksMap={tasksMap}
+        tooltipId={statusTooltipId}
       >
         <div
           aria-label={t('sprintPlanner.swimlane.factTimeline.closedAria', {
@@ -119,7 +95,7 @@ export function SwimlaneClosedFactMarker({
             name="check"
           />
         </div>
-      </TextTooltip>
+      </SwimlaneFactPhaseTooltip>
     </div>
   );
 }

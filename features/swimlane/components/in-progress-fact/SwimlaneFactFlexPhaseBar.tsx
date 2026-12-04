@@ -5,14 +5,9 @@ import type { StatusPhaseCell } from '@/lib/planner-timeline';
 import type { Developer, Task } from '@/types';
 import type { ChangelogEntry, IssueComment } from '@/types/tracker';
 
-import { useMemo } from 'react';
-
-import { TextTooltip } from '@/components/TextTooltip';
 import { ZIndex } from '@/constants';
 import { useI18n } from '@/contexts/LanguageContext';
-import { FLOATING_TOOLTIP_GLASS_SHELL } from '@/features/context-menu/contextMenuClasses';
 import { SWIMLANE_FACT_MIN_GAP_PX } from '@/features/swimlane/utils/in-progress-fact/swimlaneInProgressFactLayerConstants';
-import { mergeIssueDataForSwimlaneFactTooltip } from '@/features/swimlane/utils/mergeInProgressDurationsForAssignee';
 import { getStatusColors } from '@/utils/statusColors';
 
 import {
@@ -59,18 +54,6 @@ export function SwimlaneFactFlexPhaseBar({
   widthInSpan: number;
   factHoveredTaskId?: string | null;
 }) {
-  const { changelog, comments: issueComments } = useMemo(
-    () =>
-      mergeIssueDataForSwimlaneFactTooltip(
-        seg.taskId,
-        assigneeRole,
-        tasksMap,
-        changelogsByTaskId,
-        commentsByTaskId
-      ),
-    [assigneeRole, changelogsByTaskId, commentsByTaskId, seg.taskId, tasksMap]
-  );
-
   const { t } = useI18n();
   const surfaceClass = factStatusSurfaceClass(getStatusColors(phase.statusKey));
 
@@ -87,26 +70,20 @@ export function SwimlaneFactFlexPhaseBar({
   const pointerHoverHandlers = factSegmentPointerHoverHandlers(onFactSegmentHover, seg.taskId);
 
   return (
-    <TextTooltip
-      content={
-        <SwimlaneFactPhaseTooltip
-          changelog={changelog}
-          developerMap={developerMap}
-          factualEndTimeMs={seg.endTimeMs}
-          hideTaskSummary={hideTaskSummary}
-          issueComments={issueComments}
-          phase={phase}
-          taskId={seg.taskId}
-          tasksMap={tasksMap}
-        />
-      }
-      contentClassName={FLOATING_TOOLTIP_GLASS_SHELL}
-      delayDuration={200}
-      side="bottom"
-      singleInGroupId={statusTooltipId}
+    <SwimlaneFactPhaseTooltip
+      assigneeRole={assigneeRole}
+      changelogsByTaskId={changelogsByTaskId}
+      commentsByTaskId={commentsByTaskId}
+      developerMap={developerMap}
+      hideTaskSummary={hideTaskSummary}
+      phase={phase}
+      seg={seg}
+      tasksMap={tasksMap}
+      tooltipId={statusTooltipId}
     >
       <div
         className={`@container flex shrink-0 items-center overflow-hidden pointer-events-auto cursor-pointer box-border ${surfaceClass} ${shapeClassName} ${isNowEdge ? 'rounded-r-none border-r-0 [mask-image:linear-gradient(to_right,black_calc(100%-20px),rgb(0_0_0/0.8)_calc(100%-8px),transparent)]' : ''} ${swimlaneFactMarkerOpacityClass(isFactHovered, isDimmedByFactHover)}`}
+        data-testid="swimlane-fact-phase"
         style={{
           flex: `${widthInSpan} 0 0`,
           minWidth: SWIMLANE_FACT_MIN_GAP_PX,
@@ -121,6 +98,6 @@ export function SwimlaneFactFlexPhaseBar({
           {durationStr}
         </span>
       </div>
-    </TextTooltip>
+    </SwimlaneFactPhaseTooltip>
   );
 }
