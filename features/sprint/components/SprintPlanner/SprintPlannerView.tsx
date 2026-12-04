@@ -96,7 +96,17 @@ export function SprintPlannerView({
             <SprintPlannerControlsBar {...controls} />
             <div
               ref={setDaysSlotEl}
-              style={daysChrome ? { minHeight: `calc(${DAYS_HEADER_ROW_HEIGHT_PX}px * var(--planner-zoom, 1))` } : undefined}
+              // Во время жеста масштаба (PlannerBoardZoom) панель уже растёт и сжимается под шапку дней будущего
+              // масштаба. Высота — тоже: строка дней внутри до конца жеста прежнего размера и иначе не дала бы
+              // панели сжаться. Вне жеста переменной нет, calc недействителен — высота auto.
+              style={
+                daysChrome
+                  ? {
+                      height: `calc(${DAYS_HEADER_ROW_HEIGHT_PX}px * var(--planner-gesture-header-zoom))`,
+                      minHeight: `calc(${DAYS_HEADER_ROW_HEIGHT_PX}px * var(--planner-gesture-header-zoom, var(--planner-zoom, 1)))`,
+                    }
+                  : undefined
+              }
             />
           </div>
           </div>

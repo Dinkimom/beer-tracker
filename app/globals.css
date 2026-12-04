@@ -237,6 +237,8 @@ html.theme-changing * {
 
 .task-link-relationship-chip {
   animation: task-link-relationship-enter 200ms ease-out both;
+  /* Слой стрелок — в px экрана (обратный масштаб доски): подпись масштабируется вместе с доской. */
+  zoom: var(--planner-zoom, 1);
 }
 
 .task-link-relationship-chip[data-state='closed'] {
@@ -2072,6 +2074,9 @@ textarea:focus-visible,
 
 .planner-lane-glass-fill {
   top: calc(var(--planner-controls-h, 0px) / var(--planner-zoom, 1));
+  /* Жест масштаба: заливка колонки на высоту видимой области после него (вне жеста переменной нет — none). */
+  transform-origin: 0 0;
+  scale: 1 var(--planner-gesture-glass-sy);
 }
 
 .planner-days-scroll-track {

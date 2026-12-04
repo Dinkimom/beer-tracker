@@ -6,7 +6,7 @@ import { useContext } from 'react';
 import Xarrow, { useXarrow } from 'react-xarrows';
 
 import { ZIndex } from '@/constants';
-import { SwimlaneArrowRedrawGenerationContext } from '@/features/swimlane/SwimlaneArrowRedrawContext';
+import { SwimlaneArrowRedrawGenerationContext, SwimlaneArrowScaleContext } from '@/features/swimlane/SwimlaneArrowRedrawContext';
 import { SWIMLANE_LINK_PREVIEW_CURSOR_ID } from '@/features/swimlane/utils/swimlaneLinkingHelpers';
 import { PLANNER_ZOOM_COUNTER_STYLE } from '@/features/swimlane/utils/task-arrows/taskArrowsLayerStyle';
 import { resolveLinkArrowDrawTaskIds } from '@/utils/linkAnchors';
@@ -38,6 +38,7 @@ export function SwimlaneLinkPreviewArrow({
 }: SwimlaneLinkPreviewArrowProps) {
   useXarrow();
   const redrawGeneration = useContext(SwimlaneArrowRedrawGenerationContext);
+  const arrowScale = useContext(SwimlaneArrowScaleContext);
   const snapped = previewTargetId != null;
   if (!snapped && cursorPos == null) return null;
 
@@ -88,7 +89,7 @@ export function SwimlaneLinkPreviewArrow({
           path={TASK_LINK_ARROW_PATH}
           start={startId}
           startAnchor={anchors.startAnchor}
-          strokeWidth={2}
+          strokeWidth={2 * arrowScale}
         />
       </TaskArrowLayer>
     </>

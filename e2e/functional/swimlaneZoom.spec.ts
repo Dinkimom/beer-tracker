@@ -44,6 +44,18 @@ function worstArrowEndGap(page: Page): Promise<number> {
   });
 }
 
+/**
+ * Толщина линии стрелки связи на экране, px: масштабируется вместе с доской. Слой стрелок рисуется в px экрана
+ * (обратный масштаб), поэтому `stroke-width` — уже экранная толщина; getScreenCTM при CSS zoom врёт.
+ */
+function arrowStrokeOnScreen(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const path = [...document.querySelectorAll<SVGPathElement>('[data-planner-swimlanes-lanes] svg path')]
+      .find((p) => !p.closest('[data-task-id]') && p.getTotalLength() > 40)!;
+    return Number.parseFloat(path.getAttribute('stroke-width')!);
+  });
+}
+
 async function cardWidth(page: Page, key: string): Promise<number> {
   const box = await plannedCard(page, key).boundingBox();
   if (!box) throw new Error(`нет карточки ${key}`);
@@ -53,6 +65,7 @@ async function cardWidth(page: Page, key: string): Promise<number> {
 test('TC-182: Ctrl + колесо плавно меняет масштаб доски, «Сбросить» возвращает 100%', async ({ page }) => {
   await openDemoPlanner(page);
   const fullWidth = await cardWidth(page, 'DEMO-104');
+  const fullStroke = await arrowStrokeOnScreen(page);
   await expect(zoomPill(page)).toHaveCount(0);
 
   await test.step('Ctrl + колесо вниз — доска уменьшается', async () => {
@@ -66,6 +79,8 @@ test('TC-182: Ctrl + колесо плавно меняет масштаб до�
     await expect.poll(() => cardWidth(page, 'DEMO-104')).toBeLessThan(fullWidth * 0.9);
     await expect.poll(() => headerVsGridDayEdge(page)).toBeLessThan(1);
     await expect.poll(() => worstArrowEndGap(page)).toBeLessThan(5);
+    // Стрелки уменьшаются вместе с карточками, а не остаются прежней толщины.
+    await expect.poll(() => arrowStrokeOnScreen(page)).toBeLessThan(fullStroke * 0.9);
   });
 
   await test.step('перенос в уменьшенном масштабе кладёт карточку в ячейку под курсором', async () => {
@@ -93,13 +108,41 @@ test('TC-182: во время жеста доска не пересчитыва�
     scroller.addEventListener('planner-zoom-change', () => {
       (window as unknown as { zoomChanges: number }).zoomChanges += 1;
     });
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const changes = () => (window as unknown as { zoomChanges: number }).zoomChanges;
+    // Карточка и толщина стрелки в кадре: в конце жеста растянутая картинка сменяется настоящей раскладкой.
+    const look = () => {
+      const card = document.querySelector('[data-swimlane] [data-task-id][role="button"]')!.getBoundingClientRect();
+      const arrow = [...document.querySelectorAll<SVGPathElement>('[data-planner-swimlanes-lanes] svg path')]
+        .find((path) => !path.closest('[data-task-id]') && path.getTotalLength() > 40)!;
+      // Низ панели над доской: шапка дней растёт с масштабом, панель — вместе с ней, а не рывком в конце.
+      const panel = document.querySelector('[data-planner-days-header]')!.closest('.floating-toolbar-glass')!.getBoundingClientRect();
+      return {
+        left: card.left,
+        panelBottom: panel.bottom,
+        stroke: Number.parseFloat(arrow.getAttribute('stroke-width')!),
+        top: card.top,
+        width: card.width,
+      };
+    };
     for (let step = 0; step < 6; step++) {
       frame.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: 800, clientY: 450, ctrlKey: true, deltaY: 20 }));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await nextFrame();
     }
-    return { after: readZoom(), before, changes: (window as unknown as { zoomChanges: number }).zoomChanges };
+    const gesture = { after: readZoom(), before, changes: changes() };
+    let stretched = look();
+    for (let frames = 0; changes() === 0 && frames < 120; frames++) {
+      stretched = look();
+      await nextFrame();
+    }
+    return { gesture, settled: look(), stretched };
   });
-  expect(during).toEqual({ after: during.before, before: during.before, changes: 0 });
+  expect(during.gesture).toEqual({ after: during.gesture.before, before: during.gesture.before, changes: 0 });
+  // В кадре, где ставится настоящий масштаб, карточка на том же месте, а стрелка той же толщины, что в растяжении.
+  for (const key of ['left', 'panelBottom', 'top', 'width'] as const) {
+    expect(Math.abs(during.settled[key] - during.stretched[key])).toBeLessThan(1.5);
+  }
+  expect(during.settled.stroke).toBeCloseTo(2.5 * 0.84, 1);
   await expect(zoomPill(page)).toContainText('84%');
   await expect.poll(() => page.evaluate(() => (window as unknown as { zoomChanges: number }).zoomChanges)).toBe(1);
   await expect.poll(() => headerVsGridDayEdge(page)).toBeLessThan(1);

@@ -7,7 +7,7 @@ import { useContext } from 'react';
 import Xarrow from 'react-xarrows';
 
 import { useArrowColorTransitionReady } from '@/features/swimlane/hooks/useArrowColorTransitionReady';
-import { SwimlaneArrowRedrawGenerationContext } from '@/features/swimlane/SwimlaneArrowRedrawContext';
+import { SwimlaneArrowRedrawGenerationContext, SwimlaneArrowScaleContext } from '@/features/swimlane/SwimlaneArrowRedrawContext';
 import { isTaskLinkScheduleViolated } from '@/features/swimlane/utils/task-arrows/taskLinkIdleVisibility';
 import { ONBOARDING_DEMO_LINK_ID } from '@/lib/plannerOnboarding/onboardingDemoLane';
 import { resolveLinkArrowDrawTaskIds } from '@/utils/linkAnchors';
@@ -51,6 +51,7 @@ export function TaskArrowLink({
   tasksMap,
 }: TaskArrowLinkProps) {
   const redrawGeneration = useContext(SwimlaneArrowRedrawGenerationContext);
+  const arrowScale = useContext(SwimlaneArrowScaleContext);
   const animateColor = useArrowColorTransitionReady();
   const isHovered = hoveredLinkId === link.id;
   const isRelatedToHoveredTask = isTaskArrowLinkRelatedToHoveredTask(
@@ -117,7 +118,7 @@ export function TaskArrowLink({
         path={TASK_LINK_ARROW_PATH}
         start={`task-${startTaskId}`}
         startAnchor={startAnchor}
-        strokeWidth={2.5}
+        strokeWidth={2.5 * arrowScale}
       />
     </div>
   );

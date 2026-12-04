@@ -34,6 +34,8 @@ export function LinkArrowDeleteButton({
         top: style.top,
         width: LINK_ARROW_DELETE_BUTTON_SIZE_PX,
         height: LINK_ARROW_DELETE_BUTTON_SIZE_PX,
+        // Слой стрелок — в px экрана; кнопка растёт и уменьшается вместе с доской, центр остаётся на месте.
+        scale: 'var(--planner-zoom, 1)',
       }}
       title={label}
       type="button"

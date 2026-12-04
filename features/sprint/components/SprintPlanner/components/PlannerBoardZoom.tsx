@@ -9,6 +9,7 @@ import { useI18n } from '@/contexts/LanguageContext';
 import { FLOATING_MENU_SHELL, FLOATING_TOOLBAR_GLASS, FLOATING_TOOLBAR_ITEM_IDLE } from '@/features/context-menu/contextMenuClasses';
 import { STORAGE_KEYS } from '@/hooks/localStorage/storageKeys';
 import { getFromStorage, saveToStorage } from '@/hooks/localStorage/storagePrimitives';
+import { HEIGHT_VAR_FROZEN_ATTR } from '@/hooks/useHeightCssVar';
 import { useRootStore } from '@/lib/layers';
 import { PLANNER_ZOOM_CHANGE_EVENT, PLANNER_ZOOM_GESTURE_EVENT, zoomAroundCursor } from '@/lib/planner/plannerZoomAnchor';
 
@@ -56,8 +57,6 @@ interface ZoomGesture {
     strip: HTMLElement;
   } | null;
   scroller: HTMLElement;
-  /** Стекло под панелью на ту высоту, на которую шапка вырастет при увеличении. */
-  skirt: HTMLElement;
   /**
    * Невидимая распорка размером с доску до жеста: уменьшенное содержимое не сжимает диапазон прокрутки,
    * и браузер не обрезает её на полпути.
@@ -68,6 +67,9 @@ interface ZoomGesture {
 /** Сдвиг липких элементов на время жеста (`.planner-gesture-stuck-*` в globals.css); вне жеста переменных нет. */
 const GESTURE_STUCK_X_VAR = '--planner-gesture-stuck-x';
 const GESTURE_STUCK_Y_VAR = '--planner-gesture-stuck-y';
+const GESTURE_GLASS_SY_VAR = '--planner-gesture-glass-sy';
+/** Масштаб шапки дней на время жеста: по нему растёт панель над доской (`SprintPlannerView`). */
+const GESTURE_HEADER_ZOOM_VAR = '--planner-gesture-header-zoom';
 
 /** Пауза после последнего шага колеса, после которой масштаб ставится в раскладку. */
 const ZOOM_COMMIT_DELAY_MS = 150;
@@ -101,20 +103,11 @@ function startGesture(frame: HTMLElement, scroller: HTMLElement, from: number, c
         ? { cell, cellWidth, clip: strip.parentElement?.parentElement ?? null, cursorX: (cursor.x - stripLeft) / from, row, strip }
         : null,
     scroller,
-    skirt: document.createElement('div'),
     spacer: document.createElement('div'),
   };
-  gesture.skirt.className = FLOATING_TOOLBAR_GLASS;
-  Object.assign(gesture.skirt.style, {
-    height: '0',
-    left: '0',
-    pointerEvents: 'none',
-    position: 'absolute',
-    right: '0',
-    top: `${topInset}px`,
-    zIndex: String(ZIndex.plannerControls),
-  });
-  frame.append(gesture.skirt);
+  // Панель над доской растёт и сжимается вместе с шапкой дней по-настоящему (это дёшево — не доска),
+  // а отступ доски под ней ставим сами в конце жеста: наблюдатель высоты пока молчит.
+  frame.setAttribute(HEIGHT_VAR_FROZEN_ATTR, '');
   Object.assign(gesture.spacer.style, {
     height: `${size.height}px`,
     left: '0',
@@ -163,9 +156,14 @@ function previewGesture(frame: HTMLElement, gesture: ZoomGesture, to: number): v
       days.clip.style.clipPath = `inset(0 -100000px 0 ${days.cellWidth * (ratio - 1)}px)`;
     }
   }
-  gesture.skirt.style.height = `${Math.max(0, anchor.scaledTopInset * (ratio - 1))}px`;
+  frame.style.setProperty(GESTURE_HEADER_ZOOM_VAR, String(to));
   frame.style.setProperty(GESTURE_STUCK_X_VAR, `${stuck.x / from}px`);
   frame.style.setProperty(GESTURE_STUCK_Y_VAR, `${stuck.y / from}px`);
+  // Заливка колонки участников — на всю видимую высоту под панелью: растяжение её укоротило бы или удлинило.
+  const { scaledTopInset, topInset, viewport } = anchor;
+  const paneBefore = viewport.height - topInset;
+  const paneAfter = viewport.height - topInset - scaledTopInset * (ratio - 1);
+  if (paneBefore > 0) frame.style.setProperty(GESTURE_GLASS_SY_VAR, String(paneAfter / (paneBefore * ratio)));
 }
 
 /** Снимает растяжение и ставит масштаб в раскладку. */
@@ -174,6 +172,7 @@ function commitGesture(frame: HTMLElement, gesture: ZoomGesture, to: number): vo
   const { scroll } = gestureStep(gesture, to);
   frame.style.removeProperty(GESTURE_STUCK_X_VAR);
   frame.style.removeProperty(GESTURE_STUCK_Y_VAR);
+  frame.style.removeProperty(GESTURE_GLASS_SY_VAR);
   for (const element of [gesture.content, gesture.days?.row, gesture.days?.cell, gesture.days?.strip]) {
     if (element) setTransform(element, '', '');
   }
@@ -182,8 +181,19 @@ function commitGesture(frame: HTMLElement, gesture: ZoomGesture, to: number): vo
     gesture.days.clip.style.clipPath = '';
   }
   gesture.spacer.remove();
-  gesture.skirt.remove();
-  if (to !== gesture.anchor.from) applyZoom(frame, to, scroll);
+  frame.style.removeProperty(GESTURE_HEADER_ZOOM_VAR);
+  frame.removeAttribute(HEIGHT_VAR_FROZEN_ATTR);
+  if (to === gesture.anchor.from) {
+    gesture.scroller.dispatchEvent(new CustomEvent(PLANNER_ZOOM_GESTURE_EVENT, { detail: false }));
+    return;
+  }
+  // Высоту панели над доской (с выросшей или уменьшенной шапкой дней) обычно пишет ResizeObserver — кадром
+  // позже, и доска на кадр съезжала бы. Она известна заранее: ставим в том же кадре, что и масштаб.
+  const { scaledTopInset, topInset } = gesture.anchor;
+  if (scaledTopInset > 0) {
+    frame.style.setProperty('--planner-controls-h', `${topInset + scaledTopInset * (to / gesture.anchor.from - 1)}px`);
+  }
+  applyZoom(frame, to, scroll);
   // После масштаба: шапка дней пересчитывает метрики один раз, уже по новой раскладке.
   gesture.scroller.dispatchEvent(new CustomEvent(PLANNER_ZOOM_GESTURE_EVENT, { detail: false }));
 }

@@ -11,6 +11,7 @@ import { ZIndex } from '@/constants';
 import {
   SwimlaneArrowRedrawContext,
   SwimlaneArrowRedrawGenerationContext,
+  SwimlaneArrowScaleContext,
 } from '@/features/swimlane/SwimlaneArrowRedrawContext';
 import { PLANNER_ZOOM_COUNTER_STYLE } from '@/features/swimlane/utils/task-arrows/taskArrowsLayerStyle';
 import { useDocumentDarkClass } from '@/hooks/useDocumentDarkClass';
@@ -35,6 +36,7 @@ export function TaskSegmentArrowLinks({ links, tasksMap }: TaskSegmentArrowLinks
   const isDark = useDocumentDarkClass();
   const requestArrowRedraw = useContext(SwimlaneArrowRedrawContext);
   const redrawGeneration = useContext(SwimlaneArrowRedrawGenerationContext);
+  const arrowScale = useContext(SwimlaneArrowScaleContext);
   const linksKey = links.map((l) => l.id).join('|');
 
   useLayoutEffect(() => {
@@ -74,7 +76,7 @@ export function TaskSegmentArrowLinks({ links, tasksMap }: TaskSegmentArrowLinks
             path="smooth"
             start={link.startElement}
             startAnchor="right"
-            strokeWidth={2}
+            strokeWidth={2 * arrowScale}
           />
         );
       })}

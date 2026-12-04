@@ -8,7 +8,7 @@ import Xarrow from 'react-xarrows';
 
 import { usePhaseCardColorScheme } from '@/components/PhaseCardColorSchemeContext';
 import { ZIndex } from '@/constants';
-import { SwimlaneArrowRedrawGenerationContext } from '@/features/swimlane/SwimlaneArrowRedrawContext';
+import { SwimlaneArrowRedrawGenerationContext, SwimlaneArrowScaleContext } from '@/features/swimlane/SwimlaneArrowRedrawContext';
 import { planPatchPreviewElementId } from '@/features/swimlane/utils/planPatchPreviewFocus';
 import { useDocumentDarkClass } from '@/hooks/useDocumentDarkClass';
 import { useRootStore } from '@/lib/layers';
@@ -50,6 +50,7 @@ export const PlanPatchScheduleArrows = observer(function PlanPatchScheduleArrows
   const phaseCardColorScheme = usePhaseCardColorScheme();
   const isDark = useDocumentDarkClass();
   const redrawGeneration = useContext(SwimlaneArrowRedrawGenerationContext);
+  const arrowScale = useContext(SwimlaneArrowScaleContext);
   const focusTaskId = sprintPlannerUi.focus.planPatchFocusTaskId;
   const idleColor = resolveTaskArrowLinkColor({
     canDelete: false,
@@ -93,7 +94,7 @@ export const PlanPatchScheduleArrows = observer(function PlanPatchScheduleArrows
             path={TASK_LINK_ARROW_PATH}
             start={start}
             startAnchor={anchors.startAnchor}
-            strokeWidth={2.5}
+            strokeWidth={2.5 * arrowScale}
           />
         );
       })}
