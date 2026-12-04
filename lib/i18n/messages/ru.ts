@@ -1640,8 +1640,10 @@ export const ruMessages = {
       overtimeGraveyard: 'Кладбище овертайма',
       zoom: {
         label: 'Масштаб доски',
-        reset: 'Сбросить',
-        resetTitle: 'Вернуть масштаб 100%. Изменить — Ctrl или ⌘ + колесо',
+        resetTitle: 'Вернуть масштаб 100%',
+        wheel: 'колесо',
+        zoomIn: 'Крупнее',
+        zoomOut: 'Мельче',
       },
       editParticipantsTitle: 'Редактировать участников',
       resizeParticipantsColumn: 'Изменить ширину колонки участников',

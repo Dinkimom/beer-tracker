@@ -4,6 +4,7 @@ import { reaction } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
+import { Icon } from '@/components/Icon';
 import { ZIndex } from '@/constants';
 import { useI18n } from '@/contexts/LanguageContext';
 import { FLOATING_MENU_SHELL, FLOATING_TOOLBAR_GLASS, FLOATING_TOOLBAR_ITEM_IDLE } from '@/features/context-menu/contextMenuClasses';
@@ -15,6 +16,9 @@ import { wheelZoomFactor } from '@/lib/layers/application/mobx/stores/plannerZoo
 import { PLANNER_ZOOM_CHANGE_EVENT, PLANNER_ZOOM_GESTURE_EVENT, zoomAroundCursor } from '@/lib/planner/plannerZoomAnchor';
 
 import { SWIMLANE_PLACEMENT_TOOLBAR_INSET_PX } from '../utils/swimlanePlacementToolbar';
+
+import { formatModKeyShortcutHint } from './plannerHistoryKeyboard';
+import { formatPlannerShortcutAria, PlannerShortcutTooltip } from './PlannerShortcutTooltip';
 
 /**
  * Ставит масштаб доски и, если задано, прокрутку после него, затем сообщает шапке, колонке и стрелкам.
@@ -238,6 +242,15 @@ const PINCH_EVENTS = ['gesturestart', 'gesturechange', 'gestureend'] as const;
 /** Строка колеса в пикселях: Firefox с мышью отдаёт `deltaY` строками. */
 const WHEEL_LINE_PX = 16;
 
+const ZOOM_BUTTON_CLASS = `cursor-pointer rounded-lg transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none ${FLOATING_TOOLBAR_ITEM_IDLE}`;
+
+/** Центр видимой части доски (под панелью сверху): вокруг него масштабируют кнопки. */
+function boardViewportCenter(frame: HTMLElement, scroller: HTMLElement): { x: number; y: number } {
+  const rect = scroller.getBoundingClientRect();
+  const topInset = Number.parseFloat(getComputedStyle(frame).getPropertyValue('--planner-controls-h')) || 0;
+  return { x: rect.left + rect.width / 2, y: rect.top + topInset + (rect.height - topInset) / 2 };
+}
+
 interface PlannerBoardZoomProps {
   /** Рамка доски: на ней живёт `--planner-zoom`, внутри — скролл свимлейна. */
   frame: HTMLElement | null;
@@ -247,7 +260,8 @@ interface PlannerBoardZoomProps {
 
 /**
  * Плавный масштаб свимлейна: Ctrl/⌘ + колесо (и щипок тачпада) уменьшает или увеличивает доску целиком,
- * точка под курсором остаётся на месте. Пока масштаб не 100%, в углу доски — плашка с процентом и сбросом.
+ * точка под курсором остаётся на месте. В углу доски всегда видна плашка «− процент +»: по ней масштаб
+ * находят, не зная про колесо (подсказка кнопок его называет); клик по проценту возвращает 100%.
  */
 export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoomable }: PlannerBoardZoomProps) {
   const { t } = useI18n();
@@ -255,6 +269,8 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
   const effective = zoom.effective;
   // Идёт жест: масштаб в сторе уже новый (плашка показывает его), а в раскладку он попадёт в конце жеста.
   const gestureRef = useRef<ZoomGesture | null>(null);
+  // Шаг кнопки «−» или «+»: тот же жест, что у колеса, вокруг центра доски (ставит эффект ниже).
+  const zoomToRef = useRef<((target: number) => void) | null>(null);
 
   // Масштаб переживает перезагрузку: читаем до первой отрисовки доски, пишем после паузы.
   useLayoutEffect(() => {
@@ -364,10 +380,17 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
         pinchScale = scale;
       }
     };
+    zoomToRef.current = (target) => {
+      const scroller = frame.querySelector('.planner-board-scroll');
+      if (!(scroller instanceof HTMLElement) || zoom.value <= 0) return;
+      const center = boardViewportCenter(frame, scroller);
+      step(target / zoom.value, center.x, center.y);
+    };
     frame.addEventListener('wheel', onWheel, { passive: false });
     frame.addEventListener('pointerdown', onPointerDown, { capture: true });
     for (const type of PINCH_EVENTS) frame.addEventListener(type, onPinch, { passive: false });
     return () => {
+      zoomToRef.current = null;
       frame.removeEventListener('wheel', onWheel);
       frame.removeEventListener('pointerdown', onPointerDown, { capture: true });
       for (const type of PINCH_EVENTS) frame.removeEventListener(type, onPinch);
@@ -377,27 +400,60 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
     };
   }, [frame, zoom, zoomable]);
 
-  if (!zoom.isZoomed) return null;
+  if (!zoom.available) return null;
+
+  const wheelHint = formatModKeyShortcutHint(t('sprintPlanner.swimlane.zoom.wheel'));
+  const zoomOutLabel = t('sprintPlanner.swimlane.zoom.zoomOut');
+  const zoomInLabel = t('sprintPlanner.swimlane.zoom.zoomIn');
+  const resetTitle = t('sprintPlanner.swimlane.zoom.resetTitle');
 
   return (
     <div
       aria-label={t('sprintPlanner.swimlane.zoom.label')}
-      className={`absolute right-4 flex items-center gap-1 py-1 pl-3 pr-1 !rounded-xl ${FLOATING_MENU_SHELL} ${FLOATING_TOOLBAR_GLASS}`}
+      className={`absolute right-4 flex items-center gap-0.5 p-1 !rounded-xl ${FLOATING_MENU_SHELL} ${FLOATING_TOOLBAR_GLASS}`}
       data-testid="planner-zoom"
       role="group"
       style={{ bottom: SWIMLANE_PLACEMENT_TOOLBAR_INSET_PX, zIndex: ZIndex.floatingControls }}
     >
-      <span className="min-w-[3ch] text-sm font-medium tabular-nums text-gray-700 dark:text-gray-200">
-        {zoom.percent}%
-      </span>
-      <button
-        className={`cursor-pointer rounded-lg px-2 py-1 text-sm transition-all duration-200 active:scale-[0.98] ${FLOATING_TOOLBAR_ITEM_IDLE}`}
-        title={t('sprintPlanner.swimlane.zoom.resetTitle')}
-        type="button"
-        onClick={zoom.reset}
-      >
-        {t('sprintPlanner.swimlane.zoom.reset')}
-      </button>
+      <PlannerShortcutTooltip label={zoomOutLabel} shortcut={wheelHint}>
+        <span className="inline-flex">
+          <button
+            aria-label={formatPlannerShortcutAria(zoomOutLabel, wheelHint)}
+            className={`${ZOOM_BUTTON_CLASS} p-1.5 disabled:opacity-40`}
+            disabled={!zoom.canZoomOut}
+            type="button"
+            onClick={() => zoomToRef.current?.(zoom.stepTarget('out'))}
+          >
+            <Icon className="h-4 w-4" name="minus" />
+          </button>
+        </span>
+      </PlannerShortcutTooltip>
+      <PlannerShortcutTooltip label={zoom.isZoomed ? resetTitle : t('sprintPlanner.swimlane.zoom.label')} shortcut={zoom.isZoomed ? '' : wheelHint}>
+        <span className="inline-flex">
+          <button
+            aria-label={zoom.isZoomed ? resetTitle : undefined}
+            className={`${ZOOM_BUTTON_CLASS} min-w-[3.25rem] px-1 py-1 text-center text-sm font-medium tabular-nums text-gray-700 dark:text-gray-200`}
+            disabled={!zoom.isZoomed}
+            type="button"
+            onClick={zoom.reset}
+          >
+            {zoom.percent}%
+          </button>
+        </span>
+      </PlannerShortcutTooltip>
+      <PlannerShortcutTooltip label={zoomInLabel} shortcut={wheelHint}>
+        <span className="inline-flex">
+          <button
+            aria-label={formatPlannerShortcutAria(zoomInLabel, wheelHint)}
+            className={`${ZOOM_BUTTON_CLASS} p-1.5 disabled:opacity-40`}
+            disabled={!zoom.canZoomIn}
+            type="button"
+            onClick={() => zoomToRef.current?.(zoom.stepTarget('in'))}
+          >
+            <Icon className="h-4 w-4" name="plus" />
+          </button>
+        </span>
+      </PlannerShortcutTooltip>
     </div>
   );
 });

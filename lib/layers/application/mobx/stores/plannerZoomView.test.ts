@@ -61,4 +61,27 @@ describe('PlannerZoomView', () => {
     expect(zoom.value).toBe(1);
     expect(zoom.isZoomed).toBe(false);
   });
+
+  it('buttons step to the next preset level from any zoom', () => {
+    const zoom = new PlannerZoomView();
+    expect(zoom.stepTarget('in')).toBe(1.1);
+    expect(zoom.stepTarget('out')).toBe(0.9);
+    zoom.setValue(0.84);
+    expect(zoom.stepTarget('in')).toBe(0.9);
+    expect(zoom.stepTarget('out')).toBe(0.75);
+    // Почти на ступени (колесо) — следующая ступень, а не та же.
+    zoom.setValue(1.0999);
+    expect(zoom.stepTarget('in')).toBe(1.25);
+  });
+
+  it('stops the buttons at the limits', () => {
+    const zoom = new PlannerZoomView();
+    zoom.setValue(PLANNER_ZOOM_MAX);
+    expect(zoom.canZoomIn).toBe(false);
+    expect(zoom.canZoomOut).toBe(true);
+    expect(zoom.stepTarget('in')).toBe(PLANNER_ZOOM_MAX);
+    zoom.setValue(PLANNER_ZOOM_MIN);
+    expect(zoom.canZoomOut).toBe(false);
+    expect(zoom.stepTarget('out')).toBe(PLANNER_ZOOM_MIN);
+  });
 });

@@ -1639,8 +1639,10 @@ export const enMessages = {
       overtimeGraveyard: 'Overtime graveyard',
       zoom: {
         label: 'Board zoom',
-        reset: 'Reset',
-        resetTitle: 'Back to 100%. Zoom with Ctrl or ⌘ + scroll wheel',
+        resetTitle: 'Back to 100%',
+        wheel: 'scroll',
+        zoomIn: 'Zoom in',
+        zoomOut: 'Zoom out',
       },
       editParticipantsTitle: 'Edit participants',
       resizeParticipantsColumn: 'Resize participants column width',

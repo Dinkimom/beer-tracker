@@ -62,11 +62,11 @@ async function cardWidth(page: Page, key: string): Promise<number> {
   return box.width;
 }
 
-test('TC-182: Ctrl + колесо плавно меняет масштаб доски, «Сбросить» возвращает 100%', async ({ page }) => {
+test('TC-182: Ctrl + колесо плавно меняет масштаб доски, клик по проценту возвращает 100%', async ({ page }) => {
   await openDemoPlanner(page);
   const fullWidth = await cardWidth(page, 'DEMO-104');
   const fullStroke = await arrowStrokeOnScreen(page);
-  await expect(zoomPill(page)).toHaveCount(0);
+  await expect(zoomPill(page)).toContainText('100%');
 
   await test.step('Ctrl + колесо вниз — доска уменьшается', async () => {
     const box = await plannedCard(page, 'DEMO-104').boundingBox();
@@ -88,12 +88,38 @@ test('TC-182: Ctrl + колесо плавно меняет масштаб до�
     await expect.poll(() => cardPlacement(page, 'DEMO-104')).toEqual({ lane: DEMO_DEV_DANA, length: 3, start: 6 });
   });
 
-  await test.step('«Сбросить» — снова 100%', async () => {
-    await zoomPill(page).getByRole('button', { name: zoomLabel.reset }).click();
-    await expect(zoomPill(page)).toHaveCount(0);
+  await test.step('клик по проценту — снова 100%', async () => {
+    await zoomPill(page).getByRole('button', { name: zoomLabel.resetTitle }).click();
+    await expect(zoomPill(page)).toContainText('100%');
     await expect.poll(() => cardWidth(page, 'DEMO-104')).toBeCloseTo(fullWidth, 0);
     await expect.poll(() => headerVsGridDayEdge(page)).toBeLessThan(1);
   });
+});
+
+test('TC-182: плашка масштаба видна сразу, «−» и «+» меняют масштаб ступенями', async ({ page }) => {
+  await openDemoPlanner(page);
+  const fullWidth = await cardWidth(page, 'DEMO-104');
+  const zoomOut = zoomPill(page).getByRole('button', { name: new RegExp(`^${zoomLabel.zoomOut} `) });
+  const zoomIn = zoomPill(page).getByRole('button', { name: new RegExp(`^${zoomLabel.zoomIn} `) });
+  await expect(zoomPill(page)).toContainText('100%');
+  // Подсказка называет жест колесом — так о нём узнают.
+  await expect(zoomOut).toHaveAccessibleName(/\+scroll/);
+
+  await zoomOut.click();
+  await expect(zoomPill(page)).toContainText('90%');
+  await expect.poll(() => cardWidth(page, 'DEMO-104')).toBeCloseTo(fullWidth * 0.9, 0);
+  await expect.poll(() => headerVsGridDayEdge(page)).toBeLessThan(1);
+
+  await zoomIn.click();
+  await zoomIn.click();
+  await expect(zoomPill(page)).toContainText('110%');
+  await expect.poll(() => cardWidth(page, 'DEMO-104')).toBeCloseTo(fullWidth * 1.1, 0);
+
+  await zoomIn.click();
+  await expect(zoomPill(page)).toContainText('125%');
+  await zoomIn.click();
+  await expect(zoomPill(page)).toContainText('150%');
+  await expect(zoomIn).toBeDisabled();
 });
 
 test('TC-182: щипок тачпада в Safari масштабирует доску, а не страницу', async ({ page }) => {

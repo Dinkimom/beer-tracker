@@ -1640,8 +1640,10 @@ export const kkMessages = {
       overtimeGraveyard: 'Овертайм зираты',
       zoom: {
         label: 'Тақта масштабы',
-        reset: 'Қалпына келтіру',
-        resetTitle: '100% масштабқа қайтару. Өзгерту — Ctrl немесе ⌘ + дөңгелек',
+        resetTitle: '100% масштабқа қайтару',
+        wheel: 'дөңгелек',
+        zoomIn: 'Үлкейту',
+        zoomOut: 'Кішірейту',
       },
       editParticipantsTitle: 'Қатысушыларды өңдеу',
       resizeParticipantsColumn: 'Қатысушылар бағанының енін өзгерту',

@@ -4,6 +4,12 @@ import { action, computed, makeObservable, observable } from 'mobx';
 export const PLANNER_ZOOM_MIN = 0.5;
 export const PLANNER_ZOOM_MAX = 1.5;
 
+/** Ступени кнопок «−» и «+»: от любого масштаба кнопка ведёт к ближайшей ступени в свою сторону. */
+const PLANNER_ZOOM_STEPS = [PLANNER_ZOOM_MIN, 0.67, 0.75, 0.9, 1, 1.1, 1.25, PLANNER_ZOOM_MAX];
+
+/** Масштаб ближе этого к ступени считается стоящим на ней (колесо даёт дробные значения). */
+const STEP_EPSILON = 0.005;
+
 /** Чувствительность колеса: щелчок мыши (~100 px) — около 14%, щипок тачпада — доли процента. */
 const WHEEL_ZOOM_SENSITIVITY = 0.0015;
 
@@ -31,6 +37,8 @@ export class PlannerZoomView {
   constructor() {
     makeObservable(this, {
       available: observable,
+      canZoomIn: computed,
+      canZoomOut: computed,
       effective: computed,
       isZoomed: computed,
       percent: computed,
@@ -54,6 +62,22 @@ export class PlannerZoomView {
 
   get percent(): number {
     return Math.round(this.value * 100);
+  }
+
+  get canZoomIn(): boolean {
+    return this.value < PLANNER_ZOOM_MAX - STEP_EPSILON;
+  }
+
+  get canZoomOut(): boolean {
+    return this.value > PLANNER_ZOOM_MIN + STEP_EPSILON;
+  }
+
+  /** Масштаб, к которому ведёт кнопка «+» (`in`) или «−» (`out`): следующая ступень в эту сторону. */
+  stepTarget(direction: 'in' | 'out'): number {
+    if (direction === 'in') {
+      return PLANNER_ZOOM_STEPS.find((step) => step > this.value + STEP_EPSILON) ?? PLANNER_ZOOM_MAX;
+    }
+    return PLANNER_ZOOM_STEPS.findLast((step) => step < this.value - STEP_EPSILON) ?? PLANNER_ZOOM_MIN;
   }
 
   setAvailable(available: boolean): void {
