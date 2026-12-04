@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PLANNER_ZOOM_MAX, PLANNER_ZOOM_MIN, PlannerZoomView } from './plannerZoomView';
+import { PLANNER_ZOOM_MAX, PLANNER_ZOOM_MIN, PlannerZoomView, resolvePlannerZoomShortcut } from './plannerZoomView';
 
 describe('PlannerZoomView', () => {
   it('starts at 100% and is not zoomed', () => {
@@ -83,5 +83,20 @@ describe('PlannerZoomView', () => {
     zoom.setValue(PLANNER_ZOOM_MIN);
     expect(zoom.canZoomOut).toBe(false);
     expect(zoom.stepTarget('out')).toBe(PLANNER_ZOOM_MIN);
+  });
+
+  it('maps ⌘/Ctrl + = / − / 0 to zoom in, out and reset in any layout', () => {
+    const key = (code: string, k: string, mods: Partial<Record<'altKey' | 'ctrlKey' | 'metaKey', boolean>> = { metaKey: true }) =>
+      resolvePlannerZoomShortcut({ altKey: false, code, ctrlKey: false, key: k, metaKey: false, ...mods });
+    expect(key('Equal', '=')).toBe('in');
+    expect(key('Equal', '+', { ctrlKey: true })).toBe('in');
+    expect(key('NumpadSubtract', '-')).toBe('out');
+    expect(key('Minus', '-')).toBe('out');
+    expect(key('Digit0', '0')).toBe('reset');
+    // Другая раскладка: место клавиши то же.
+    expect(key('Equal', 'ъ')).toBe('in');
+    expect(key('Equal', '=', {})).toBeNull();
+    expect(key('Equal', '=', { altKey: true, metaKey: true })).toBeNull();
+    expect(key('KeyZ', 'z')).toBeNull();
   });
 });

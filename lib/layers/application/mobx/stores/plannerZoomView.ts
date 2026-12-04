@@ -18,6 +18,30 @@ export function wheelZoomFactor(deltaY: number): number {
   return Math.exp(-deltaY * WHEEL_ZOOM_SENSITIVITY);
 }
 
+type PlannerZoomShortcut = 'in' | 'out' | 'reset';
+
+const ZOOM_SHORTCUT_BY_CODE: Record<string, PlannerZoomShortcut> = {
+  Digit0: 'reset',
+  Equal: 'in',
+  Minus: 'out',
+  Numpad0: 'reset',
+  NumpadAdd: 'in',
+  NumpadSubtract: 'out',
+};
+
+const ZOOM_SHORTCUT_BY_KEY: Record<string, PlannerZoomShortcut> = { '+': 'in', '-': 'out', '0': 'reset', '=': 'in' };
+
+/**
+ * ⌘/Ctrl + `=` (или `+`) — крупнее, ⌘/Ctrl + `−` — мельче, ⌘/Ctrl + `0` — 100%. Клавиша — по месту (`code`),
+ * чтобы работало в любой раскладке; `key` — запасной путь. С Alt — не масштаб.
+ */
+export function resolvePlannerZoomShortcut(
+  event: Pick<KeyboardEvent, 'altKey' | 'code' | 'ctrlKey' | 'key' | 'metaKey'>
+): PlannerZoomShortcut | null {
+  if (event.altKey || (!event.metaKey && !event.ctrlKey)) return null;
+  return ZOOM_SHORTCUT_BY_CODE[event.code] ?? ZOOM_SHORTCUT_BY_KEY[event.key] ?? null;
+}
+
 function clampZoom(value: number): number {
   if (!Number.isFinite(value)) return 1;
   return Math.min(PLANNER_ZOOM_MAX, Math.max(PLANNER_ZOOM_MIN, value));

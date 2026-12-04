@@ -122,6 +122,30 @@ test('TC-182: плашка масштаба видна сразу, «−» и «
   await expect(zoomIn).toBeDisabled();
 });
 
+test('TC-182: Ctrl + = / − / 0 масштабируют доску, а не страницу', async ({ page }) => {
+  await openDemoPlanner(page);
+  const fullWidth = await cardWidth(page, 'DEMO-104');
+  const pageZoom = () => page.evaluate(() => window.visualViewport?.scale ?? 1);
+
+  await page.keyboard.press('Control+Minus');
+  await expect(zoomPill(page)).toContainText('90%');
+  await expect.poll(() => cardWidth(page, 'DEMO-104')).toBeCloseTo(fullWidth * 0.9, 0);
+  await page.keyboard.press('Control+Minus');
+  await expect(zoomPill(page)).toContainText('75%');
+  await page.keyboard.press('Control+Equal');
+  await expect(zoomPill(page)).toContainText('90%');
+  await page.keyboard.press('Control+Digit0');
+  await expect(zoomPill(page)).toContainText('100%');
+  await expect.poll(() => cardWidth(page, 'DEMO-104')).toBeCloseTo(fullWidth, 0);
+  expect(await pageZoom()).toBe(1);
+
+  await test.step('в поле поиска клавиши не трогают масштаб доски', async () => {
+    await page.getByPlaceholder(en.sprintPlanner.controls.searchPlaceholder).focus();
+    await page.keyboard.press('Control+Minus');
+    await expect(zoomPill(page)).toContainText('100%');
+  });
+});
+
 test('TC-182: щипок тачпада в Safari масштабирует доску, а не страницу', async ({ page }) => {
   await openDemoPlanner(page);
   const fullWidth = await cardWidth(page, 'DEMO-104');

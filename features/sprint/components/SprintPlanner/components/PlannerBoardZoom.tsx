@@ -12,12 +12,12 @@ import { STORAGE_KEYS } from '@/hooks/localStorage/storageKeys';
 import { getFromStorage, saveToStorage } from '@/hooks/localStorage/storagePrimitives';
 import { HEIGHT_VAR_FROZEN_ATTR } from '@/hooks/useHeightCssVar';
 import { useRootStore } from '@/lib/layers';
-import { wheelZoomFactor } from '@/lib/layers/application/mobx/stores/plannerZoomView';
+import { resolvePlannerZoomShortcut, wheelZoomFactor } from '@/lib/layers/application/mobx/stores/plannerZoomView';
 import { PLANNER_ZOOM_CHANGE_EVENT, PLANNER_ZOOM_GESTURE_EVENT, zoomAroundCursor } from '@/lib/planner/plannerZoomAnchor';
 
 import { SWIMLANE_PLACEMENT_TOOLBAR_INSET_PX } from '../utils/swimlanePlacementToolbar';
 
-import { formatModKeyShortcutHint } from './plannerHistoryKeyboard';
+import { formatModKeyShortcutHint, isPlannerHistoryShortcutBlockedTarget } from './plannerHistoryKeyboard';
 import { formatPlannerShortcutAria, PlannerShortcutTooltip } from './PlannerShortcutTooltip';
 
 /**
@@ -262,10 +262,12 @@ interface PlannerBoardZoomProps {
  * Плавный масштаб свимлейна: Ctrl/⌘ + колесо (и щипок тачпада) уменьшает или увеличивает доску целиком,
  * точка под курсором остаётся на месте. В углу доски всегда видна плашка «− процент +»: по ней масштаб
  * находят, не зная про колесо (подсказка кнопок его называет); клик по проценту возвращает 100%.
+ * Клавиши: ⌘/Ctrl + `=` крупнее, `−` мельче, `0` — 100%.
  */
 export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoomable }: PlannerBoardZoomProps) {
   const { t } = useI18n();
-  const zoom = useRootStore().sprintPlannerUi.zoom;
+  const { sprintPlannerUi } = useRootStore();
+  const zoom = sprintPlannerUi.zoom;
   const effective = zoom.effective;
   // Идёт жест: масштаб в сторе уже новый (плашка показывает его), а в раскладку он попадёт в конце жеста.
   const gestureRef = useRef<ZoomGesture | null>(null);
@@ -386,11 +388,26 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
       const center = boardViewportCenter(frame, scroller);
       step(target / zoom.value, center.x, center.y);
     };
+    // ⌘= / ⌘− / ⌘0 на доске вместо масштаба всей страницы браузером; в полях ввода и в редакторе схемы — их клавиши.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (sprintPlannerUi.tools.diagramEditorTaskId != null || isPlannerHistoryShortcutBlockedTarget(event.target)) return;
+      const shortcut = resolvePlannerZoomShortcut(event);
+      if (!shortcut) return;
+      event.preventDefault();
+      if (shortcut === 'reset') {
+        finishNow();
+        zoom.reset();
+      } else {
+        zoomToRef.current?.(zoom.stepTarget(shortcut));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
     frame.addEventListener('wheel', onWheel, { passive: false });
     frame.addEventListener('pointerdown', onPointerDown, { capture: true });
     for (const type of PINCH_EVENTS) frame.addEventListener(type, onPinch, { passive: false });
     return () => {
       zoomToRef.current = null;
+      window.removeEventListener('keydown', onKeyDown);
       frame.removeEventListener('wheel', onWheel);
       frame.removeEventListener('pointerdown', onPointerDown, { capture: true });
       for (const type of PINCH_EVENTS) frame.removeEventListener(type, onPinch);
@@ -398,7 +415,7 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
       window.clearTimeout(commitTimer);
       commit();
     };
-  }, [frame, zoom, zoomable]);
+  }, [frame, sprintPlannerUi, zoom, zoomable]);
 
   if (!zoom.available) return null;
 
@@ -406,6 +423,9 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
   const zoomOutLabel = t('sprintPlanner.swimlane.zoom.zoomOut');
   const zoomInLabel = t('sprintPlanner.swimlane.zoom.zoomIn');
   const resetTitle = t('sprintPlanner.swimlane.zoom.resetTitle');
+  const zoomOutHint = `${formatModKeyShortcutHint('−')} · ${wheelHint}`;
+  const zoomInHint = `${formatModKeyShortcutHint('=')} · ${wheelHint}`;
+  const resetHint = formatModKeyShortcutHint('0');
 
   return (
     <div
@@ -415,10 +435,10 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
       role="group"
       style={{ bottom: SWIMLANE_PLACEMENT_TOOLBAR_INSET_PX, zIndex: ZIndex.floatingControls }}
     >
-      <PlannerShortcutTooltip label={zoomOutLabel} shortcut={wheelHint}>
+      <PlannerShortcutTooltip label={zoomOutLabel} shortcut={zoomOutHint}>
         <span className="inline-flex">
           <button
-            aria-label={formatPlannerShortcutAria(zoomOutLabel, wheelHint)}
+            aria-label={formatPlannerShortcutAria(zoomOutLabel, zoomOutHint)}
             className={`${ZOOM_BUTTON_CLASS} p-1.5 disabled:opacity-40`}
             disabled={!zoom.canZoomOut}
             type="button"
@@ -428,10 +448,10 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
           </button>
         </span>
       </PlannerShortcutTooltip>
-      <PlannerShortcutTooltip label={zoom.isZoomed ? resetTitle : t('sprintPlanner.swimlane.zoom.label')} shortcut={zoom.isZoomed ? '' : wheelHint}>
+      <PlannerShortcutTooltip label={zoom.isZoomed ? resetTitle : t('sprintPlanner.swimlane.zoom.label')} shortcut={zoom.isZoomed ? resetHint : wheelHint}>
         <span className="inline-flex">
           <button
-            aria-label={zoom.isZoomed ? resetTitle : undefined}
+            aria-label={zoom.isZoomed ? formatPlannerShortcutAria(resetTitle, resetHint) : undefined}
             className={`${ZOOM_BUTTON_CLASS} min-w-[3.25rem] px-1 py-1 text-center text-sm font-medium tabular-nums text-gray-700 dark:text-gray-200`}
             disabled={!zoom.isZoomed}
             type="button"
@@ -441,10 +461,10 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
           </button>
         </span>
       </PlannerShortcutTooltip>
-      <PlannerShortcutTooltip label={zoomInLabel} shortcut={wheelHint}>
+      <PlannerShortcutTooltip label={zoomInLabel} shortcut={zoomInHint}>
         <span className="inline-flex">
           <button
-            aria-label={formatPlannerShortcutAria(zoomInLabel, wheelHint)}
+            aria-label={formatPlannerShortcutAria(zoomInLabel, zoomInHint)}
             className={`${ZOOM_BUTTON_CLASS} p-1.5 disabled:opacity-40`}
             disabled={!zoom.canZoomIn}
             type="button"
