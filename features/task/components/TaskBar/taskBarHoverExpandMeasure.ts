@@ -1,6 +1,7 @@
 import { CARD_MARGIN } from '@/constants';
 import { STICKY_NOTE_CONTENT_DATA_ATTR } from '@/features/comments/utils/stickyNoteCommentContentOverflow';
 import { TASK_CARD_TITLE_DATA_ATTR } from '@/features/task/components/TaskCard/components/taskCardContentHelpers';
+import { readPlannerZoom } from '@/lib/planner/plannerZoomAnchor';
 
 import {
   resolveHoverExpandFitDurationParts,
@@ -85,7 +86,9 @@ export function measureTaskBarHoverExpandFitDurationParts(params: {
   const text = resolveHoverExpandTextTarget(params.cardElement, params.isCommentCard === true);
   if (!(bar instanceof HTMLElement) || !text) return fallback;
 
-  const currentCardWidthPx = bar.getBoundingClientRect().width;
+  // Ширины — в px раскладки, как высоты текста ниже: экранные (getBoundingClientRect) делим на масштаб доски.
+  const zoom = readPlannerZoom(bar);
+  const currentCardWidthPx = bar.getBoundingClientRect().width / zoom;
   const timelineWidthPx = timelineWidthPxFromBar(
     currentCardWidthPx,
     params.currentDurationParts,
@@ -94,7 +97,7 @@ export function measureTaskBarHoverExpandFitDurationParts(params: {
   return resolveHoverExpandFitDurationParts({
     availableHeightPx: text.availableHeightPx,
     currentCardWidthPx,
-    currentContentWidthPx: text.target.getBoundingClientRect().width,
+    currentContentWidthPx: text.target.getBoundingClientRect().width / zoom,
     currentDurationParts: params.currentDurationParts,
     measureHeightAtContentWidth: (contentWidthPx) => measureFullTextHeight(text.target, contentWidthPx),
     timelineTotalParts: params.timelineTotalParts,

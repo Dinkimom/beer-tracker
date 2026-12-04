@@ -14,6 +14,7 @@ import {
   type StickyNoteCardRowLayout,
 } from '@/features/task/utils/stickyNoteCardRowResizeHelpers';
 import { useRootStore } from '@/lib/layers';
+import { readPlannerZoom } from '@/lib/planner/plannerZoomAnchor';
 
 import { bindPointerResizeGesture } from './bindPointerResizeGesture';
 
@@ -86,6 +87,8 @@ export function useStickyNoteVerticalResize({
     const bottomRow = startRow + startLayout.span - 1;
     // Фиксируем top на mousedown: при росте карточки/строки rect.height растёт и ресайз застревает.
     const startRowTopPx = rowElement.getBoundingClientRect().top;
+    // Курсор — в px экрана, высоты строк — в px доски: при масштабе доски (Ctrl/⌘ + колесо) делим.
+    const zoom = readPlannerZoom(rowElement);
 
     setIsResizing(true);
     setResizeSide(side);
@@ -120,7 +123,7 @@ export function useStickyNoteVerticalResize({
         const pointerRow = pointerYToStickyNoteCardRowIndex({
           hasTaskOverlaps,
           layerHeight,
-          pointerYInRowPx: moveEvent.clientY - startRowTopPx,
+          pointerYInRowPx: (moveEvent.clientY - startRowTopPx) / zoom,
           startRowIndex: startRow,
           taskBandTotalHeight,
         });

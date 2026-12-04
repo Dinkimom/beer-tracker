@@ -58,25 +58,3 @@ export function scrollContainerToCurrentCell(
   });
   onComplete();
 }
-
-/**
- * Прокрутка к запомненной позиции. Строки доски подгружаются не сразу: ждём, пока прокрутка дотянется
- * до цели (или кончатся попытки), иначе браузер обрежет её по ещё короткой доске.
- */
-export function scrollContainerToPoint(
-  container: HTMLDivElement,
-  target: { left: number; top: number },
-  attempt: number,
-  onComplete: () => void
-): void {
-  const reachable =
-    container.scrollWidth - container.clientWidth >= target.left - 1 &&
-    container.scrollHeight - container.clientHeight >= target.top - 1;
-  if (!reachable && attempt < DELAYS.MAX_RETRIES) {
-    setTimeout(() => scrollContainerToPoint(container, target, attempt + 1, onComplete), DELAYS.SCROLL_ATTEMPT);
-    return;
-  }
-  container.scrollLeft = target.left;
-  container.scrollTop = target.top;
-  onComplete();
-}

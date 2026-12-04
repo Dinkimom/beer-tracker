@@ -25,6 +25,7 @@ import {
   handleCardFloatingToolbarActionClick,
 } from '@/features/context-menu/components/CardFloatingToolbar';
 import { useDocumentDarkClass } from '@/hooks/useDocumentDarkClass';
+import { readPlannerZoom } from '@/lib/planner/plannerZoomAnchor';
 
 import { TaskBarDraftNoteColorDropdown } from './TaskBarDraftNoteColorDropdown';
 
@@ -107,14 +108,16 @@ function readSource(anchor: HTMLElement | null, fallback: NoteFocusSource): Note
   if (!anchor) {
     return fallback;
   }
-  // Центр повёрнутого листа совпадает с центром его bbox; размер берём layout-ный.
+  // Центр повёрнутого листа совпадает с центром его bbox; размер берём layout-ный, в px экрана —
+  // редактор открывается поверх доски, а доска может быть уменьшена или увеличена.
   const rect = anchor.getBoundingClientRect();
+  const zoom = readPlannerZoom(anchor);
   return {
     centerX: rect.left + rect.width / 2,
     centerY: rect.top + rect.height / 2,
-    height: anchor.offsetHeight,
+    height: anchor.offsetHeight * zoom,
     tiltDeg: readTiltDeg(anchor),
-    width: anchor.offsetWidth,
+    width: anchor.offsetWidth * zoom,
   };
 }
 

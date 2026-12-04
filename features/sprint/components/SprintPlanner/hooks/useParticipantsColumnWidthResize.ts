@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { readPlannerZoom } from '@/lib/planner/plannerZoomAnchor';
+
 import { clampParticipantsColumnWidth } from '../utils/participantsColumnWidth';
 
 export function useParticipantsColumnWidthResize(
@@ -13,12 +15,13 @@ export function useParticipantsColumnWidthResize(
   isResizing: boolean;
   onResizeMouseDown: (event: React.MouseEvent) => void;
 } {
-  const [resizeStart, setResizeStart] = useState<{ width: number; x: number } | null>(null);
+  // zoom — масштаб доски на mousedown: смещение курсора (px экрана) переводим в px колонки.
+  const [resizeStart, setResizeStart] = useState<{ width: number; x: number; zoom: number } | null>(null);
 
   const handleResizeMove = useCallback(
     (event: MouseEvent) => {
       if (!resizeStart || !onWidthChange) return;
-      const delta = event.clientX - resizeStart.x;
+      const delta = (event.clientX - resizeStart.x) / resizeStart.zoom;
       onWidthChange(clampWidth(resizeStart.width + delta));
     },
     [clampWidth, onWidthChange, resizeStart]
@@ -47,7 +50,7 @@ export function useParticipantsColumnWidthResize(
       if (!onWidthChange) return;
       event.preventDefault();
       event.stopPropagation();
-      setResizeStart({ x: event.clientX, width: columnWidth });
+      setResizeStart({ x: event.clientX, width: columnWidth, zoom: readPlannerZoom(event.currentTarget) });
     },
     [columnWidth, onWidthChange]
   );

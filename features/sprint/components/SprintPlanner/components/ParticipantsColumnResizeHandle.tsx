@@ -5,6 +5,7 @@ import type { RefObject } from 'react';
 import { SidebarResizeHandle } from '@/components/SidebarResizeHandle';
 import { ZIndex } from '@/constants';
 import { useI18n } from '@/contexts/LanguageContext';
+import { PLANNER_ZOOM_COUNTER_STYLE } from '@/features/swimlane/utils/task-arrows/taskArrowsLayerStyle';
 import { useFeatureLaneColumnUi } from '@/features/task/components/TaskCard/FeatureLaneCardUiContext';
 
 import { useParticipantsColumnResizeGeometry } from '../hooks/useParticipantsColumnResizeGeometry';
@@ -45,12 +46,15 @@ export function ParticipantsColumnResizeHandle({
 
   if (!geometry || geometry.height <= 0) return null;
 
+  // Ручка стоит fixed по координатам экрана, а лежит внутри масштабированной доски: обратный масштаб
+  // возвращает её px к экранным, ширина колонки (px доски) переводится в экранные.
   return (
+    <div style={PLANNER_ZOOM_COUNTER_STYLE}>
     <SidebarResizeHandle
       columnHeight={geometry.height}
       columnLeft={geometry.left}
       columnTop={geometry.top}
-      columnWidth={columnWidth}
+      columnWidth={columnWidth * geometry.zoom}
       fixedIconInViewport
       isResizing={isResizing}
       revealOnHover
@@ -66,5 +70,6 @@ export function ParticipantsColumnResizeHandle({
       zIndexClassName={ZIndex.class('floatingControls')}
       onMouseDown={onResizeMouseDown}
     />
+    </div>
   );
 }

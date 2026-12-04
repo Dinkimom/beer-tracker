@@ -163,7 +163,14 @@
 - Контур: демо
 - Код: features/sprint/hooks/useInitialBoardScroll.ts, features/sprint/hooks/useScrollToCurrentDayHelpers.ts, lib/planner/plannerBoardScrollMemory.ts, features/sprint/components/SprintPlanner/components/PlannerBoardZoom.tsx
 - Шаги: на свимлейне уменьшить масштаб (Ctrl/⌘ + колесо), прокрутить доску вправо и вниз, перезагрузить страницу.
-- Ожидаемо: доска открывается в том же масштабе (плашка с тем же процентом) и на том же месте; место запоминается для каждого спринта отдельно. В спринте, где ещё не были, — прокрутка к сегодняшнему дню, как раньше.
+- Ожидаемо: доска открывается в том же масштабе (плашка с тем же процентом) и на том же месте, даже если данные трекера грузятся долго; если пока доска грузилась, пользователь начал её листать — остаётся там, куда он долистал. Место запоминается для каждого спринта отдельно. В спринте, где ещё не были, — прокрутка к сегодняшнему дню, как раньше.
+- Автотест: e2e/functional/swimlaneZoom.spec.ts
+
+### TC-184: Размеры элементов в другом масштабе
+- Контур: демо
+- Код: features/task/hooks/useStickyNoteVerticalResize.ts, features/swimlane/hooks/useSwimlaneRowBorderResize.ts, features/sprint/components/SprintPlanner/hooks/useParticipantsColumnWidthResize.ts, features/sprint/components/SprintPlanner/components/ParticipantsColumnResizeHandle.tsx, features/sprint/components/SprintPlanner/hooks/useParticipantsColumnResizeGeometry.ts
+- Шаги: уменьшить масштаб доски (Ctrl/⌘ + колесо); потянуть нижнюю ручку заметки, нижнюю границу строки участника и правую границу колонки участников.
+- Ожидаемо: заметка, строка и колонка меняют размер вслед за курсором, как в 100%; ручка колонки стоит на границе колонки при любом масштабе. Автотест проверяет заметку.
 - Автотест: e2e/functional/swimlaneZoom.spec.ts
 
 ### TC-026: Сохранение позиций

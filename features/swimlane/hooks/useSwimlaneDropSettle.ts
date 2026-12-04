@@ -14,6 +14,7 @@ import type { RefObject } from 'react';
 import { useLayoutEffect } from 'react';
 
 import { ZIndex } from '@/constants';
+import { readPlannerZoom } from '@/lib/planner/plannerZoomAnchor';
 
 const SETTLE_DURATION_MS = 220;
 /** Дольше этого дроп не ждёт карточку (дроп в сайдбар, карточка ушла с экрана). */
@@ -46,8 +47,10 @@ function takePendingSettle(taskId: string): ClientRect | null {
 
 function playSettle(el: HTMLElement, from: ClientRect): void {
   const to = el.getBoundingClientRect();
-  const dx = from.left - to.left;
-  const dy = from.top - to.top;
+  // translate задаётся в px карточки — внутри масштабированной доски это экранные px, делённые на масштаб.
+  const zoom = readPlannerZoom(el);
+  const dx = (from.left - to.left) / zoom;
+  const dy = (from.top - to.top) / zoom;
   if (Math.hypot(dx, dy) > MAX_FLIGHT_PX) {
     return;
   }

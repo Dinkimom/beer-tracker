@@ -5,6 +5,7 @@ import type { Task, TaskCardVariant } from '@/types';
 import { TEAM_TEXT_COLORS } from '@/constants';
 import { getStickyNotePlaceholderTextClass } from '@/features/comments/utils/stickyNoteSurfaceClasses';
 import { isPlannerAnnotation, isPlannerNonTrackerCard } from '@/lib/planner/plannerCardKind';
+import { readPlannerZoom } from '@/lib/planner/plannerZoomAnchor';
 import { getStatusColors, resolveStatusForPhaseCardColors } from '@/utils/statusColors';
 
 import { isSwimlaneSingleTimeslotWidth } from '../taskCardLayoutHelpers';
@@ -108,7 +109,8 @@ function probeTaskCardTitleOverflowAtLineCount(
   return doesTaskCardTitleLineCountOverflow({
     availableHeight: wrapper.clientHeight,
     descenderReservePx: TASK_CARD_TITLE_DESCENDER_RESERVE_PX,
-    measuredBoxHeight: clampTarget.getBoundingClientRect().height,
+    // getBoundingClientRect — px экрана; остальное — px раскладки: при масштабе доски делим.
+    measuredBoxHeight: clampTarget.getBoundingClientRect().height / readPlannerZoom(clampTarget),
     measuredScrollHeight: wrapper.scrollHeight,
   });
 }

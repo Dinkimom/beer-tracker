@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   pointerYToSwimlaneReservedTaskLayers,
 } from '@/features/swimlane/utils/swimlaneRowReservedLayers';
+import { readPlannerZoom } from '@/lib/planner/plannerZoomAnchor';
 
 interface UseSwimlaneRowBorderResizeInput {
   bandElementRef: React.RefObject<HTMLElement | null>;
@@ -53,12 +54,14 @@ export function useSwimlaneRowBorderResize({
     // Фиксируем top на mousedown: при росте полосы getBoundingClientRect().height увеличивается
     // и нижняя граница «уезжает» за курсор — без якоря ресайз застревает на текущей высоте.
     const startBandTopPx = bandElement.getBoundingClientRect().top;
+    // Курсор — в px экрана, высота карточки — в px доски: при масштабе доски делим.
+    const zoom = readPlannerZoom(bandElement);
 
     const handleMouseMove = (moveEvent: MouseEvent) => {
       const layers = pointerYToSwimlaneReservedTaskLayers({
         contentMinTaskLayers: contentMaxTaskLayers,
         oneCardHeightPx,
-        pointerYInBandPx: moveEvent.clientY - startBandTopPx,
+        pointerYInBandPx: (moveEvent.clientY - startBandTopPx) / zoom,
       });
       previewLayersRef.current = layers;
       setPreviewLayers(layers);

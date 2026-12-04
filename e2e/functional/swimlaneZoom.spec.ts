@@ -6,7 +6,7 @@ import { DEMO_DEV_DANA } from '@/lib/demo/demoIds';
 import { en, expect, openDemoPlanner, test } from '../fixtures';
 import { cardPlacement, dragCardToCell, plannedCard } from '../swimlane';
 
-/** Масштаб свимлейна колесом с Ctrl (TC-182) и его сохранение с местом на доске (TC-183). */
+/** Масштаб свимлейна колесом с Ctrl (TC-182), его сохранение с местом на доске (TC-183) и ресайз в масштабе (TC-184). */
 
 const zoomLabel = en.sprintPlanner.swimlane.zoom;
 
@@ -111,4 +111,41 @@ test('TC-183: масштаб и место на доске переживают 
     await expect.poll(() => boardScroll(page)).toEqual(before);
     await expect.poll(() => headerVsGridDayEdge(page)).toBeLessThan(1);
   });
+});
+
+/** Заметка с ручкой высоты в демо-фикстуре. */
+const NOTE_ID = 'comment:demo-note-2';
+
+/** Тянет нижнюю ручку заметки на `dy` px экрана вниз и возвращает высоту заметки в px доски (без масштаба). */
+async function stretchNote(page: Page, dy: number): Promise<number> {
+  const note = page.locator(`[data-swimlane] [data-task-id="${NOTE_ID}"]`).first();
+  await note.hover();
+  const box = await note.getByRole('separator', { name: en.task.taskBar.resizeBottomTitle }).boundingBox();
+  if (!box) throw new Error('нет нижней ручки заметки');
+  const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (let step = 1; step <= 8; step++) await page.mouse.move(from.x, from.y + (dy * step) / 8);
+  await page.mouse.up();
+  return note.evaluate((el) => (el as HTMLElement).offsetHeight);
+}
+
+test('TC-184: высота заметки в уменьшенном масштабе меняется вслед за курсором', async ({ page, context }) => {
+  const DRAG = 150;
+  await openDemoPlanner(page);
+  const atFullSize = await stretchNote(page, DRAG);
+
+  // Свежая страница — исходная раскладка демо; уменьшаем и тянем на то же расстояние в масштабе доски.
+  const zoomed = await context.newPage();
+  await openDemoPlanner(zoomed);
+  const board = await zoomed.locator('.planner-board-scroll').first().boundingBox();
+  if (!board) throw new Error('нет доски');
+  await zoomed.mouse.move(board.x + board.width / 2, board.y + board.height / 2);
+  await zoomed.keyboard.down('Control');
+  // До нижней границы 50%: без поправки на масштаб заметка отстаёт от курсора вдвое и не дотягивается до строки.
+  await zoomed.mouse.wheel(0, 600);
+  await zoomed.keyboard.up('Control');
+  await expect(zoomPill(zoomed)).toContainText('50%');
+
+  expect(await stretchNote(zoomed, DRAG / 2)).toBe(atFullSize);
 });
