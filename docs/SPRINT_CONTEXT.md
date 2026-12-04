@@ -186,7 +186,7 @@ curl -sS \
 | `agenda` | Sorted timeline view: day/part/date + task + assignee name + summary |
 | `capacity` | Per-person load vs free parts (**tasks only**; notes ignored), overlaps, gaps, overloaded |
 | `featureLanes` | `draftRows`, `orderIds`, `hiddenIds` |
-| `notes` | Notes / diagrams / images; `width` (части), `height` (строки), `color` (у текстовых); у схем `diagramText` (весь текст) и `diagramGraph` (`nodes[{id, label, shape}]`, `edges[{from, to, label?, heads?}]` — стрелки, привязанные к фигурам; нет стрелок — поля нет); `updatedAt` / `updatedBy` / `version`; do **not** block capacity |
+| `notes` | Notes / diagrams / images; `width` (части), `height` (строки), `color` (у текстовых); у схем `diagramText` (весь текст) и `diagramGraph` — вся схема: `nodes[{id, shape, label, box, in?, group?, fill?, stroke?}]` в порядке чтения (`box` — `[x, y, w, h]` от левого верхнего угла схемы, `in` — наименьшая рамка или фрейм, где лежит узел, `group` — группа Excalidraw, цвета — если не стандартные) и все стрелки `edges[{from, to, label?, heads?}]`; у свободного конца `null` и рядом `fromPoint`/`toPoint` с ближайшим узлом `fromNear`/`toNear`; пустая схема — поля нет; `updatedAt` / `updatedBy` / `version`; do **not** block capacity |
 | `taskLinks` | Arrows |
 | `sprintGoals` | `{ delivery: [], discovery: [] }` |
 | `availability` | Board events overlapping sprint window when known |
