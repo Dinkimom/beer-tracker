@@ -81,7 +81,7 @@ export function SwimlaneClosedFactMarker({
           aria-label={t('sprintPlanner.swimlane.factTimeline.closedAria', {
             status: phase.statusKey,
           })}
-          className={`pointer-events-auto flex shrink-0 items-center justify-center overflow-hidden cursor-pointer box-border rounded-full ${surfaceClass} ${swimlaneFactMarkerOpacityClass(isFactHovered, isDimmedByFactHover)}`}
+          className={`pointer-events-auto flex shrink-0 items-center justify-center overflow-hidden cursor-pointer box-border rounded ${surfaceClass} ${swimlaneFactMarkerOpacityClass(isFactHovered, isDimmedByFactHover)}`}
           role="img"
           style={{
             width: markerSize,

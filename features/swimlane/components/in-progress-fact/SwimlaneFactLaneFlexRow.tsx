@@ -17,12 +17,12 @@ import { resolveFactMarkerHoverState } from './swimlaneFactMarkerHelpers';
 import { swimlaneFactMarkerOpacityClass } from './swimlaneFactMarkerOpacityClass';
 
 /**
- * Форма фазы: каждая фаза — отдельная пилюля; между фазами одной задачи 2px,
- * между разными задачами — 4px. Фаза, которая идёт сейчас, справа не скругляется, а затухает.
+ * Форма фазы: каждая фаза — отдельная плашка с радиусом, как у бейджа статуса на карточке; между фазами
+ * одной задачи 2px, между разными задачами — 4px. Фаза, которая идёт сейчас, справа не скругляется, а затухает.
  */
 function factPhaseShapeClassName(linkToPrev: FactLaneLinkToPrev, touchesPrev: boolean): string {
-  if (linkToPrev === 'joined') return 'rounded-full ml-0.5';
-  return linkToPrev === 'none' && touchesPrev ? 'rounded-full ml-1' : 'rounded-full';
+  if (linkToPrev === 'joined') return 'rounded ml-0.5';
+  return linkToPrev === 'none' && touchesPrev ? 'rounded ml-1' : 'rounded';
 }
 
 export function SwimlaneFactLaneFlexRow({

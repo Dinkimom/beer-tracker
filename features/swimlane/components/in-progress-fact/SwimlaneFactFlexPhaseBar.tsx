@@ -93,7 +93,7 @@ export function SwimlaneFactFlexPhaseBar({
         onPointerEnter={pointerHoverHandlers.onPointerEnter}
         onPointerLeave={pointerHoverHandlers.onPointerLeave}
       >
-        <span className="hidden @min-[36px]:block min-w-0 truncate px-2 text-[10px] font-medium leading-[14px] tabular-nums">
+        <span className="hidden @min-[36px]:block min-w-0 truncate px-1.5 text-[10px] font-medium leading-[14px] tabular-nums">
           <span className="hidden @min-[112px]:inline">{statusName} · </span>
           {durationStr}
         </span>
