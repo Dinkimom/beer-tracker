@@ -11,6 +11,7 @@ import { STORAGE_KEYS } from '@/hooks/localStorage/storageKeys';
 import { getFromStorage, saveToStorage } from '@/hooks/localStorage/storagePrimitives';
 import { HEIGHT_VAR_FROZEN_ATTR } from '@/hooks/useHeightCssVar';
 import { useRootStore } from '@/lib/layers';
+import { wheelZoomFactor } from '@/lib/layers/application/mobx/stores/plannerZoomView';
 import { PLANNER_ZOOM_CHANGE_EVENT, PLANNER_ZOOM_GESTURE_EVENT, zoomAroundCursor } from '@/lib/planner/plannerZoomAnchor';
 
 import { SWIMLANE_PLACEMENT_TOOLBAR_INSET_PX } from '../utils/swimlanePlacementToolbar';
@@ -231,6 +232,9 @@ function commitGesture(frame: HTMLElement, gesture: ZoomGesture, to: number): vo
 /** Пауза после последнего шага масштаба, после которой он пишется в localStorage. */
 const SAVE_ZOOM_DELAY_MS = 300;
 
+/** Щипок тачпада в Safari: свои события WebKit вместо колеса с Ctrl. */
+const PINCH_EVENTS = ['gesturestart', 'gesturechange', 'gestureend'] as const;
+
 /** Строка колеса в пикселях: Firefox с мышью отдаёт `deltaY` строками. */
 const WHEEL_LINE_PX = 16;
 
@@ -285,8 +289,10 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
     // Распорку — заранее: и первый жест не платит за вставку узла в скролл.
     const boardScroller = frame.querySelector('.planner-board-scroll');
     if (boardScroller instanceof HTMLElement) gestureSpacer(boardScroller);
-    // Тачпад и мышь шлют несколько событий за кадр: копим прокрутку колеса и растягиваем доску раз в кадр.
-    let pendingDeltaY = 0;
+    // Тачпад и мышь шлют несколько событий за кадр: копим множитель масштаба и растягиваем доску раз в кадр.
+    let pendingFactor = 1;
+    // Идёт щипок Safari (gesturestart … gestureend): масштаб — из его `scale`, колесо в это время не трогаем.
+    let pinchScale = 0;
     let cursor = { x: 0, y: 0 };
     let frameRequest = 0;
     let commitTimer = 0;
@@ -301,8 +307,8 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
       if (!gestureRef.current && scroller instanceof HTMLElement) {
         gestureRef.current = startGesture(frame, scroller, zoom.effective, cursor);
       }
-      zoom.zoomByWheel(pendingDeltaY);
-      pendingDeltaY = 0;
+      zoom.zoomBy(pendingFactor);
+      pendingFactor = 1;
       if (!gestureRef.current) return;
       previewGesture(gestureRef.current, zoom.effective);
       window.clearTimeout(commitTimer);
@@ -320,23 +326,51 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
     const onPointerDown = () => {
       if (gestureRef.current || frameRequest) finishNow();
     };
+    const step = (factor: number, x: number, y: number) => {
+      // Пауза конца жеста — от последнего шага, а не от кадра: на медленной машине кадр дольше паузы.
+      window.clearTimeout(commitTimer);
+      pendingFactor *= factor;
+      cursor = { x, y };
+      if (!frameRequest) frameRequest = requestAnimationFrame(flush);
+    };
     const onWheel = (event: WheelEvent) => {
+      if (pinchScale) {
+        event.preventDefault();
+        return;
+      }
       if (!event.ctrlKey && !event.metaKey) {
         if (gestureRef.current || frameRequest) finishNow();
         return;
       }
       event.preventDefault();
-      // Пауза конца жеста — от последнего шага колеса, а не от кадра: на медленной машине кадр дольше паузы.
-      window.clearTimeout(commitTimer);
-      pendingDeltaY += event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * WHEEL_LINE_PX : event.deltaY;
-      cursor = { x: event.clientX, y: event.clientY };
-      if (!frameRequest) frameRequest = requestAnimationFrame(flush);
+      step(
+        wheelZoomFactor(event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * WHEEL_LINE_PX : event.deltaY),
+        event.clientX,
+        event.clientY
+      );
+    };
+    // Safari: щипок тачпада приходит не колесом с Ctrl, как в Chrome, а событиями gesture* (только WebKit).
+    // Без preventDefault Safari сам растягивает всю страницу — доска увеличивается картинкой, а не масштабом.
+    const onPinch = (event: Event) => {
+      event.preventDefault();
+      const pinch = event as Event & Partial<Record<'clientX' | 'clientY' | 'scale', number>>;
+      const scale = pinch.scale ?? 1;
+      if (event.type === 'gesturestart') {
+        pinchScale = 1;
+      } else if (event.type === 'gestureend') {
+        pinchScale = 0;
+      } else if (pinchScale && scale > 0) {
+        step(scale / pinchScale, pinch.clientX ?? cursor.x, pinch.clientY ?? cursor.y);
+        pinchScale = scale;
+      }
     };
     frame.addEventListener('wheel', onWheel, { passive: false });
     frame.addEventListener('pointerdown', onPointerDown, { capture: true });
+    for (const type of PINCH_EVENTS) frame.addEventListener(type, onPinch, { passive: false });
     return () => {
       frame.removeEventListener('wheel', onWheel);
       frame.removeEventListener('pointerdown', onPointerDown, { capture: true });
+      for (const type of PINCH_EVENTS) frame.removeEventListener(type, onPinch);
       cancelAnimationFrame(frameRequest);
       window.clearTimeout(commitTimer);
       commit();

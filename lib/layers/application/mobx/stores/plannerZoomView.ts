@@ -7,6 +7,11 @@ export const PLANNER_ZOOM_MAX = 1.5;
 /** Чувствительность колеса: щелчок мыши (~100 px) — около 14%, щипок тачпада — доли процента. */
 const WHEEL_ZOOM_SENSITIVITY = 0.0015;
 
+/** Во сколько раз меняет масштаб прокрутка колеса на `deltaY` пикселей (вверх — крупнее). */
+export function wheelZoomFactor(deltaY: number): number {
+  return Math.exp(-deltaY * WHEEL_ZOOM_SENSITIVITY);
+}
+
 function clampZoom(value: number): number {
   if (!Number.isFinite(value)) return 1;
   return Math.min(PLANNER_ZOOM_MAX, Math.max(PLANNER_ZOOM_MIN, value));
@@ -33,6 +38,7 @@ export class PlannerZoomView {
       setAvailable: action.bound,
       setValue: action.bound,
       value: observable,
+      zoomBy: action.bound,
       zoomByWheel: action.bound,
     });
   }
@@ -58,10 +64,15 @@ export class PlannerZoomView {
     this.value = clampZoom(value);
   }
 
+  /** Умножить масштаб на `factor` (колесо, щипок тачпада в Safari); возвращает новый. */
+  zoomBy(factor: number): number {
+    this.setValue(this.value * factor);
+    return this.value;
+  }
+
   /** Новый масштаб после прокрутки колеса на `deltaY` пикселей (вверх — крупнее). */
   zoomByWheel(deltaY: number): number {
-    this.setValue(this.value * Math.exp(-deltaY * WHEEL_ZOOM_SENSITIVITY));
-    return this.value;
+    return this.zoomBy(wheelZoomFactor(deltaY));
   }
 
   reset(): void {

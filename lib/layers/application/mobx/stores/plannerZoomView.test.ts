@@ -22,6 +22,15 @@ describe('PlannerZoomView', () => {
     expect(zoom.value).toBeGreaterThan(0.99);
   });
 
+  it('pinch scale multiplies the zoom (Safari gesture events)', () => {
+    const zoom = new PlannerZoomView();
+    zoom.zoomBy(0.8);
+    zoom.zoomBy(0.9);
+    expect(zoom.value).toBeCloseTo(0.72, 10);
+    zoom.zoomBy(0.1);
+    expect(zoom.value).toBe(PLANNER_ZOOM_MIN);
+  });
+
   it('clamps to the min and max', () => {
     const zoom = new PlannerZoomView();
     zoom.zoomByWheel(10_000);

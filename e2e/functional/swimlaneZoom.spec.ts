@@ -96,6 +96,34 @@ test('TC-182: Ctrl + колесо плавно меняет масштаб до�
   });
 });
 
+test('TC-182: щипок тачпада в Safari масштабирует доску, а не страницу', async ({ page }) => {
+  await openDemoPlanner(page);
+  const fullWidth = await cardWidth(page, 'DEMO-104');
+  // Safari шлёт на щипок gesturestart / gesturechange / gestureend со `scale` от начала щипка, а не колесо с Ctrl.
+  const prevented = await page.evaluate(async () => {
+    const frame = document.querySelector<HTMLElement>('.planner-board-frame')!;
+    const pinch = (type: string, scale: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.assign(event, { clientX: 800, clientY: 450, scale });
+      frame.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const results = [pinch('gesturestart', 1)];
+    for (const scale of [0.9, 0.8, 0.7]) {
+      results.push(pinch('gesturechange', scale));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    results.push(pinch('gestureend', 0.7));
+    return results;
+  });
+  // Без preventDefault Safari растянул бы всю страницу своим масштабом.
+  expect(prevented.every(Boolean)).toBe(true);
+  await expect(zoomPill(page)).toContainText('70%');
+  await expect.poll(() => cardWidth(page, 'DEMO-104')).toBeCloseTo(fullWidth * 0.7, 0);
+  await expect.poll(() => headerVsGridDayEdge(page)).toBeLessThan(1);
+  await expect.poll(() => worstArrowEndGap(page)).toBeLessThan(5);
+});
+
 test('TC-182: во время жеста доска не пересчитывается — масштаб ставится один раз в конце', async ({ page }) => {
   await openDemoPlanner(page);
   // Шаги колеса без пауз, как прокрутка мышью; меряем, что успело попасть в раскладку до конца жеста.
