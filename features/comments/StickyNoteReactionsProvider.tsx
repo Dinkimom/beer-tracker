@@ -34,18 +34,25 @@ interface StickyNoteReactionsContextValue {
 
 const StickyNoteReactionsContext = createContext<StickyNoteReactionsContextValue | null>(null);
 
+/** Заметки доски (`board.notes`): id — дорожки (`comment:…`). */
+interface StickyNoteReactionsNotes {
+  /** Реакции, подтверждённые сервером, — в саму заметку. */
+  applyReactions: (noteId: string, reactions: StickyNoteReaction[]) => void;
+  /** Побочное действие тоггла (✅ → зелёная заметка). */
+  paintColor: (noteId: string, color: StickyNoteColor) => void;
+}
+
 interface StickyNoteReactionsProviderProps {
   children: ReactNode;
   comments?: Comment[];
+  notes?: StickyNoteReactionsNotes;
   sprintId?: number | null;
-  /** Побочное действие тоггла (например ✅ → зелёная заметка). */
-  onPaintNoteColor?: (noteId: string, color: StickyNoteColor) => void;
 }
 
 export function StickyNoteReactionsProvider({
   children,
   comments,
-  onPaintNoteColor,
+  notes,
   sprintId = null,
 }: StickyNoteReactionsProviderProps) {
   const [cachedSprintId, setCachedSprintId] = useState(sprintId);
@@ -57,7 +64,7 @@ export function StickyNoteReactionsProvider({
   );
   const incomingRef = useRef(incoming);
   const localByNoteIdRef = useRef(localByNoteId);
-  const onPaintNoteColorRef = useRef(onPaintNoteColor);
+  const notesRef = useRef(notes);
   const [inflightNoteIds, setInflightNoteIds] = useState<Set<string>>(() => new Set());
   const [incomingSnapshot, setIncomingSnapshot] = useState(incoming);
   useEffect(() => {
@@ -67,8 +74,8 @@ export function StickyNoteReactionsProvider({
     localByNoteIdRef.current = localByNoteId;
   }, [localByNoteId]);
   useEffect(() => {
-    onPaintNoteColorRef.current = onPaintNoteColor;
-  }, [onPaintNoteColor]);
+    notesRef.current = notes;
+  }, [notes]);
 
   if (cachedSprintId !== sprintId) {
     setCachedSprintId(sprintId);
@@ -99,7 +106,7 @@ export function StickyNoteReactionsProvider({
         emoji
       );
       if (paintColor != null) {
-        onPaintNoteColorRef.current?.(noteId, paintColor);
+        notesRef.current?.paintColor(noteId, paintColor);
       }
       setRecentEmojis((prev) => rememberStickyNoteReactionEmoji(prev, emoji));
       setInflightNoteIds((prev) => withNoteId(prev, noteId, true));
@@ -109,8 +116,17 @@ export function StickyNoteReactionsProvider({
         setInflightNoteIds((prev) => withNoteId(prev, noteId, false));
         return;
       }
-      persistReaction(sprintId, commentId, emoji, noteId, incomingRef, setLocalByNoteId, () => {
-        setInflightNoteIds((prev) => withNoteId(prev, noteId, false));
+      persistReaction({
+        commentId,
+        emoji,
+        incomingRef,
+        noteId,
+        notesRef,
+        setLocalByNoteId,
+        sprintId,
+        onSettled: () => {
+          setInflightNoteIds((prev) => withNoteId(prev, noteId, false));
+        },
       });
     },
     [sprintId]
@@ -152,27 +168,35 @@ function overlayToggle(
   return { ...local, [noteId]: nextReactions };
 }
 
-function persistReaction(
-  sprintId: number,
-  commentId: string,
-  emoji: string,
-  noteId: string,
-  incomingRef: { current: Record<string, StickyNoteReaction[]> },
-  setLocalByNoteId: Dispatch<SetStateAction<Record<string, StickyNoteReaction[]>>>,
-  onSettled: () => void
-): void {
-  persistCommentReaction(sprintId, commentId, emoji)
+/**
+ * Оверлей живёт, пока запрос в полёте: при следующей смене `comments` он сбрасывается. Поэтому ответ
+ * сервера пишется и в саму заметку — своё событие realtime клиент не получает, и иначе после любой
+ * правки заметок реакция пропадала, а повторный клик снимал её на сервере.
+ */
+function persistReaction(input: {
+  commentId: string;
+  emoji: string;
+  incomingRef: { current: Record<string, StickyNoteReaction[]> };
+  noteId: string;
+  notesRef: { current: StickyNoteReactionsNotes | undefined };
+  setLocalByNoteId: Dispatch<SetStateAction<Record<string, StickyNoteReaction[]>>>;
+  sprintId: number;
+  onSettled: () => void;
+}): void {
+  const { emoji, incomingRef, noteId, setLocalByNoteId } = input;
+  persistCommentReaction(input.sprintId, input.commentId, emoji)
     .then((reactions) => {
       if (reactions == null) {
         setLocalByNoteId((prev) => overlayToggle(prev, incomingRef.current, noteId, emoji));
         return;
       }
       setLocalByNoteId((prev) => ({ ...prev, [noteId]: reactions }));
+      input.notesRef.current?.applyReactions(noteId, reactions);
     })
     .catch(() => {
       setLocalByNoteId((prev) => overlayToggle(prev, incomingRef.current, noteId, emoji));
     })
-    .finally(onSettled);
+    .finally(input.onSettled);
 }
 
 function withNoteId(prev: Set<string>, noteId: string, present: boolean): Set<string> {

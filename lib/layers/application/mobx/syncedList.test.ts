@@ -102,6 +102,25 @@ describe('SyncedList', () => {
     expect(items.items).toEqual([{ id: 'a', v: 5 }]);
   });
 
+  it('patchLocal правит элемент без записи, а ожидающая правка уходит уже с этим полем', async () => {
+    vi.useFakeTimers();
+    const { config, items } = list(5, { fetchFn: vi.fn().mockResolvedValue([{ id: 'a', v: 1 }]) });
+    items.connect();
+    await vi.advanceTimersByTimeAsync(0);
+    items.patchLocal('a', (row) => ({ ...row, v: 2 }));
+    items.patchLocal('missing', (row) => ({ ...row, v: 9 }));
+    expect(items.items).toEqual([{ id: 'a', v: 2 }]);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(config.saveFn).not.toHaveBeenCalled();
+
+    const pendingSave = items.save({ id: 'a', v: 3 });
+    items.patchLocal('a', (row) => ({ ...row, v: row.v * 10 }));
+    expect(items.items).toEqual([{ id: 'a', v: 30 }]);
+    await vi.advanceTimersByTimeAsync(100);
+    await pendingSave;
+    expect(config.saveFn).toHaveBeenCalledWith(5, { id: 'a', v: 30 }, true);
+  });
+
   it('повторный connect подхватывает префетч, пришедший позже', async () => {
     const prefetch: { rows?: Row[] } = {};
     const { items } = list(5, {

@@ -2,6 +2,7 @@ import type { SprintComments } from './sprintComments';
 import type { SprintLinks } from './sprintLinks';
 import type { CommentHistoryChange } from '@/features/comments/utils/commentHistoryChange';
 import type { StickyNoteColor } from '@/lib/comments/stickyNoteColor';
+import type { StickyNoteReaction } from '@/lib/comments/stickyNoteReaction';
 import type { TaskPositionsStore } from '@/lib/layers/application/mobx/stores/taskPositionsStore';
 import type { Comment, TaskLink, TaskParent } from '@/types';
 
@@ -169,6 +170,18 @@ export class SprintNotes {
     const id = parseSwimlaneCommentTaskId(noteTaskId);
     if (id != null) {
       this.patch(id, { color });
+    }
+  };
+
+  /**
+   * Реакции, подтверждённые сервером, — в саму заметку и без её записи: реакции пишет свой запрос,
+   * а своё событие realtime этот клиент не получает. Иначе в заметке остаётся старый список и следующая
+   * правка любой заметки показывает его вместо поставленной реакции.
+   */
+  readonly applyReactions = (noteTaskId: string, reactions: StickyNoteReaction[]): void => {
+    const id = parseSwimlaneCommentTaskId(noteTaskId);
+    if (id != null) {
+      this.deps.comments.patchLocal(id, (comment) => ({ ...comment, reactions }));
     }
   };
 

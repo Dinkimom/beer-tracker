@@ -53,7 +53,6 @@ export function SprintPlannerView({
   sprints,
   swimlanes,
   viewMode,
-  onPaintNoteColor,
 }: SprintPlannerViewProps) {
   const [boardFrameEl, setBoardFrameEl] = useState<HTMLDivElement | null>(null);
   const [controlsEl, setControlsEl] = useState<HTMLDivElement | null>(null);
@@ -66,7 +65,7 @@ export function SprintPlannerView({
     <SprintBoardContext.Provider value={board}>
     <AssigneeVelocityProvider selectedSprintId={selectedSprintId} sprints={sprints}>
     <PlannerChromeSlotProvider slot={daysSlotEl}>
-    <StickyNoteReactionsProvider comments={comments} sprintId={selectedSprintId} onPaintNoteColor={onPaintNoteColor}>
+    <StickyNoteReactionsProvider comments={comments} notes={board.notes} sprintId={selectedSprintId}>
       <PlannerMobxSessionBridge />
       <SprintPlannerDndShell {...dnd}>
         <SprintPlannerDragStoresProvider {...dragStores}>

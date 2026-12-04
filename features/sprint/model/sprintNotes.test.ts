@@ -20,6 +20,9 @@ function fakeList<T>(items: T[]) {
   const list = {
     delete: vi.fn((_id: string) => Promise.resolve()),
     items,
+    patchLocal: (id: string, update: (item: T) => T) => {
+      list.items = list.items.map((item) => ((item as { id: string }).id === id ? update(item) : item));
+    },
     setWithSave: (updater: (prev: T[]) => T[]) => {
       list.items = updater(list.items);
     },
@@ -117,5 +120,14 @@ describe('SprintNotes', () => {
     notes.paintColor('comment:c1', 'green');
     notes.paintColor('A-1', 'pink');
     expect(commentList.items[0]).toMatchObject({ color: 'green' });
+  });
+
+  it('реакции с сервера попадают в заметку по id дорожки', () => {
+    const { commentList, notes } = setup([note('c1'), note('c2')]);
+    const reactions = [{ count: 1, emoji: '👍', mine: true, users: [{ mine: true, name: '' }] }];
+    notes.applyReactions('comment:c1', reactions);
+    notes.applyReactions('A-1', []);
+    expect(commentList.items[0]).toMatchObject({ reactions });
+    expect(commentList.items[1]?.reactions).toBeUndefined();
   });
 });

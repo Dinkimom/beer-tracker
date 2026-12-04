@@ -331,7 +331,6 @@ export function useSprintPlannerViewModel({
       onUpdateEstimate: handleUpdateEstimate,
     },
     onboarding: { scrollContainerRef, selectedSprintId, setViewMode, tasksLoading, viewMode },
-    onPaintNoteColor: state.board.notes.paintColor,
     placementToolbar: swimlaneViewMode
       ? {
           movePlacement: movePlacement.toolbar,

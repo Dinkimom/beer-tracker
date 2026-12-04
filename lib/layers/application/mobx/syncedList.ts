@@ -377,6 +377,20 @@ export class SyncedList<T, TId, TApiData> {
     });
   };
 
+  /**
+   * Поправить элемент только у себя, без записи: поле сохраняет другой запрос (реакции заметки).
+   * Ожидающая правка того же элемента получает то же поле, чтобы снимок из realtime его не откатил.
+   */
+  patchLocal = (id: TId, update: (item: T) => T): void => {
+    const { getId } = this.config;
+    if (!this.items.some((item) => getId(item) === id)) return;
+    this.setItems(this.items.map((item) => (getId(item) === id ? update(item) : item)));
+    const pending = this.pendingUpdates.get(id);
+    if (pending !== undefined) {
+      this.pendingUpdates.set(id, update(pending));
+    }
+  };
+
   /** Снимок с сервера после события realtime: ожидающие правки и удаления не теряются. */
   reloadFromRemote = async (): Promise<void> => {
     const { sprintId } = this;

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
 
@@ -124,6 +124,65 @@ test('TC-149: видео-карточка сохраняется в базе п�
     'src',
     'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1'
   );
+});
+
+/**
+ * Заметка инструментом «Заметка» в строке человека: клик по ячейке, текст, «Готово» — и POST в базу.
+ * Строка должна быть свободной: у Ken и Margaret ячейки заняты карточками прошлых сценариев.
+ */
+async function createStandNote(page: Page, email: string, text: string): Promise<Locator> {
+  const lane = page.locator(`[data-swimlane="${laneOf(email)}"]`);
+  const dayIndex = (await visibleDayStart(page)) / 3;
+  await page
+    .getByRole('toolbar')
+    .getByRole('button', { name: new RegExp(`^${ui.sprintPlanner.swimlane.placementToolbar.comment}`) })
+    .first()
+    .click();
+  const draft = page.locator('[data-task-id^="local-task-"]').first();
+  await expect(async () => {
+    const laneBox = await lane.boundingBox();
+    const day = await page.locator(`[data-onboarding-day="${dayIndex}"]`).boundingBox();
+    if (!laneBox || !day) throw new Error('нет строки или колонки дня');
+    await page.mouse.move(day.x + 20, laneBox.y + 30, { steps: 5 });
+    await page.waitForTimeout(400);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(draft).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+
+  await draft.locator('[contenteditable="true"], textarea').first().click();
+  await page.keyboard.type(text);
+  const saved = page.waitForResponse((r) => /\/comments$/.test(new URL(r.url()).pathname) && r.request().method() === 'POST');
+  await page.locator('[data-swimlane-draft-save]').getByRole('button', { name: ui.common.confirm }).click();
+  expect((await saved).ok()).toBe(true);
+  const note = page.locator('[id^="task-comment:"]').filter({ hasText: text });
+  await expect(note).toBeVisible();
+  return note;
+}
+
+/**
+ * Своё событие realtime клиент не получает, поэтому реакция раньше жила только во временном слое
+ * провайдера: следующая правка заметок (здесь — новая заметка) показывала старый список без неё.
+ */
+test('TC-186: реакция на заметке не пропадает после правки заметок и перезагрузки', async ({ page }) => {
+  const stamp = Date.now();
+  await openStandPlanner(page);
+  const note = await createStandNote(page, 'guido@demo.local', `Заметка с реакцией ${stamp}`);
+  const chip = note.locator('[data-sticky-note-reaction-chip="👍"]');
+
+  await note.hover();
+  await note.getByRole('button', { name: ui.comments.addReactionAria }).click();
+  const reacted = page.waitForResponse((r) => /\/reactions$/.test(new URL(r.url()).pathname));
+  await page.getByRole('button', { name: ui.comments.reactWithAria.replace('{emoji}', '👍') }).click();
+  expect((await reacted).ok()).toBe(true);
+  await expect(chip).toBeVisible();
+
+  await createStandNote(page, 'linus@demo.local', `Соседняя заметка ${stamp}`);
+  await expect(chip).toBeVisible();
+  await expect(chip).toHaveAttribute('aria-label', ui.comments.removeReactionAria.replace('{emoji}', '👍'));
+
+  await page.reload();
+  await expect(chip).toBeVisible({ timeout: 60_000 });
 });
 
 test('TC-138: новая задача из быстрого добавления создаётся во встроенном трекере', async ({ page }) => {

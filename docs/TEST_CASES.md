@@ -373,6 +373,13 @@
 - Ожидаемо: видео-карточка записана в базу планера (`comments.video_url`), после перезагрузки стоит на месте и по клику играет в карточке.
 - Автотест: e2e/stand/planner.spec.ts
 
+### TC-186: Реакция на заметке не пропадает после правки заметок
+- Контур: боевой
+- Код: features/comments/StickyNoteReactionsProvider.tsx, features/sprint/components/SprintPlanner/hooks/useSprintPlannerViewModel.ts, features/sprint/model/sprintNotes.ts, lib/layers/application/mobx/syncedList.ts, app/api/sprints/[sprintId]/comments/[commentId]/reactions/, lib/comments/commentReactionsRepository.ts
+- Шаги: создать заметку, поставить на неё 👍; создать вторую заметку; перезагрузить страницу.
+- Ожидаемо: 👍 остаётся на первой заметке и отмечена как своя — и после новой заметки, и после перезагрузки.
+- Автотест: e2e/stand/planner.spec.ts
+
 ### TC-138: Новая задача из быстрого добавления создаётся в трекере
 - Контур: боевой
 - Код: features/task/components/TaskBar/components/quickAddMenu/, app/api/issues/route.ts, lib/issueTrackerProvider/otorvaWrites.ts
