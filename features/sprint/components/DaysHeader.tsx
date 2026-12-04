@@ -17,7 +17,7 @@ import { sprintPlannerSwimlaneTimelineWidthCss } from '@/features/sprint/compone
 import { SprintPlannerTimelineFill } from '@/features/sprint/components/SprintPlanner/layout/SprintPlannerTimelineFill';
 import { usePlannerChromeSlot } from '@/features/sprint/components/SprintPlanner/plannerChromeSlot';
 import { useFeatureLaneColumnUi } from '@/features/task/components/TaskCard/FeatureLaneCardUiContext';
-import { PLANNER_ZOOM_CHANGE_EVENT } from '@/lib/planner/plannerZoomAnchor';
+import { PLANNER_ZOOM_CHANGE_EVENT, readPlannerZoom } from '@/lib/planner/plannerZoomAnchor';
 
 import { DaysRow } from './DaysHeader/components/DaysRow';
 import { FeatureRowsSettingsPopup } from './DaysHeader/components/FeatureRowsSettingsPopup';
@@ -125,7 +125,7 @@ export function DaysHeader({
       // Шапка масштабирована вместе с доской (`--planner-zoom`): размеры скролла (px экрана) переводим
       // в её единицы. Масштаб читаем из той же переменной и в тот же момент, что и размеры, — без рассинхрона.
       const applyMetrics = () => {
-        const zoom = Number.parseFloat(getComputedStyle(scroller).getPropertyValue('--planner-zoom')) || 1;
+        const zoom = readPlannerZoom(scroller);
         const span = Math.max(0, scroller.scrollWidth - scroller.clientWidth) / zoom;
         track.style.width = `${Math.max(scroller.scrollWidth / zoom - participantsColumnWidth, 0)}px`;
         track.style.setProperty('--planner-days-scroll-span', `${span}px`);

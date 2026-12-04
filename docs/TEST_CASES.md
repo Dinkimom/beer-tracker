@@ -159,6 +159,13 @@
 - Ожидаемо: доска плавно уменьшается целиком, без шагов; шапка дней остаётся над своими колонками, стрелки связей — у своих карточек; в углу доски плашка с процентом меньше 100% и кнопкой «Сбросить»; перенос кладёт карточку в ячейку под курсором; «Сбросить» возвращает 100%, плашка пропадает. На канбане масштаба нет.
 - Автотест: e2e/functional/swimlaneZoom.spec.ts
 
+### TC-183: Масштаб и место на доске после перезагрузки
+- Контур: демо
+- Код: features/sprint/hooks/useInitialBoardScroll.ts, features/sprint/hooks/useScrollToCurrentDayHelpers.ts, lib/planner/plannerBoardScrollMemory.ts, features/sprint/components/SprintPlanner/components/PlannerBoardZoom.tsx
+- Шаги: на свимлейне уменьшить масштаб (Ctrl/⌘ + колесо), прокрутить доску вправо и вниз, перезагрузить страницу.
+- Ожидаемо: доска открывается в том же масштабе (плашка с тем же процентом) и на том же месте; место запоминается для каждого спринта отдельно. В спринте, где ещё не были, — прокрутка к сегодняшнему дню, как раньше.
+- Автотест: e2e/functional/swimlaneZoom.spec.ts
+
 ### TC-026: Сохранение позиций
 - Контур: боевой
 - Код: lib/layers/application/mobx/stores/, hooks/useTaskPositionsApi.ts

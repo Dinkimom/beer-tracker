@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef } from 'react';
 
 import { ZIndex } from '@/constants';
 import { FLOATING_TOOLBAR_GLASS } from '@/features/context-menu/contextMenuClasses';
+import { PLANNER_ZOOM_CHANGE_EVENT, readPlannerZoom } from '@/lib/planner/plannerZoomAnchor';
 
 interface PlannerParticipantsColumnGlassProps {
   className?: string;
@@ -15,8 +16,6 @@ interface PlannerParticipantsColumnGlassProps {
   scrollerSelector?: string;
   style?: CSSProperties;
   width: number;
-  /** Масштаб доски, внутри которой стоит плашка: высота видимой области пересчитывается в её единицы. */
-  zoom?: number;
 }
 
 /**
@@ -29,7 +28,6 @@ export function PlannerParticipantsColumnGlass({
   scrollerSelector = '.planner-board-scroll',
   style,
   width,
-  zoom = 1,
 }: PlannerParticipantsColumnGlassProps) {
   const paneRef = useRef<HTMLDivElement>(null);
 
@@ -39,9 +37,10 @@ export function PlannerParticipantsColumnGlass({
     const scroller = pane?.closest(scrollerSelector);
     if (!pane || !(scroller instanceof HTMLElement)) return undefined;
 
+    // Внутри масштабированной доски (`--planner-zoom`) высота видимой области — в единицах доски.
     const apply = () => {
       const controls = Number.parseFloat(getComputedStyle(scroller).getPropertyValue('--planner-controls-h')) || 0;
-      const paneHeight = Math.max(0, scroller.clientHeight - controls) / zoom;
+      const paneHeight = Math.max(0, scroller.clientHeight - controls) / readPlannerZoom(scroller);
       pane.style.height = `${paneHeight}px`;
       pane.style.marginBottom = `${-paneHeight}px`;
     };
@@ -49,8 +48,12 @@ export function PlannerParticipantsColumnGlass({
     apply();
     const observer = new ResizeObserver(apply);
     observer.observe(scroller);
-    return () => observer.disconnect();
-  }, [fillScrollport, scrollerSelector, zoom]);
+    scroller.addEventListener(PLANNER_ZOOM_CHANGE_EVENT, apply);
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener(PLANNER_ZOOM_CHANGE_EVENT, apply);
+    };
+  }, [fillScrollport, scrollerSelector]);
 
   return (
     <div

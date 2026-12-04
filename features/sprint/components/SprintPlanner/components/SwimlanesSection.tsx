@@ -447,7 +447,6 @@ export const SwimlanesSection = observer(function SwimlanesSection(props: Swimla
               className="sticky left-0 shrink-0 self-start"
               fillScrollport
               width={participantsColumnWidth}
-              zoom={sprintPlannerUi.zoom.effective}
             />
             {/*
               overflow-x-clip: холст SVG у Xarrow шире самой линии (контрольные точки кривой),

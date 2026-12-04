@@ -40,6 +40,10 @@ export const STORAGE_KEYS = {
   SWIMLANE_ROW_RESERVED_LAYERS: 'beer-tracker-swimlane-row-reserved-layers',
   LINKS_DIM_ON_HOVER: 'beer-tracker-links-dim-on-hover',
   BOARD_VIEW_MODE: 'beer-tracker-board-view-mode',
+  /** Масштаб свимлейна (Ctrl/⌘ + колесо), число 0.5–1.5 */
+  PLANNER_ZOOM: 'beer-tracker-planner-zoom',
+  /** Где остановилась прокрутка свимлейна в каждом спринте (JSON sprintId → позиция в единицах доски) */
+  BOARD_SCROLL_POSITIONS: 'beer-tracker-board-scroll-positions',
   PARTICIPANTS_COLUMN_WIDTH: 'beer-tracker-participants-column-width',
   /** Ширина левой колонки свимлейна «по фичам» — отдельно от колонки исполнителей */
   FEATURE_COLUMN_WIDTH: 'beer-tracker-feature-column-width',

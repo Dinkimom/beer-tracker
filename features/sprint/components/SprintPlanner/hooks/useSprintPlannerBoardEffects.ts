@@ -3,13 +3,13 @@ import { startTransition, useEffect } from 'react';
 import { useRootStore } from '@/lib/layers';
 import { DELAYS } from '@/utils/constants';
 
+import { useInitialBoardScroll } from '../../../hooks/useInitialBoardScroll';
 import { usePlannerNotificationFocus } from '../../../hooks/usePlannerNotificationFocus';
-import { useScrollToCurrentDay } from '../../../hooks/useScrollToCurrentDay';
 
 import { useSprintPlannerSyntheticQaCleanup } from './useSprintPlannerSyntheticQaCleanup';
 import { useTrackerSyncFailureToasts } from './useTrackerSyncFailureToasts';
 
-type UseSprintPlannerBoardEffectsParams = Parameters<typeof useScrollToCurrentDay>[0] &
+type UseSprintPlannerBoardEffectsParams = Parameters<typeof useInitialBoardScroll>[0] &
   Parameters<typeof useSprintPlannerSyntheticQaCleanup>[0] &
   Pick<Parameters<typeof usePlannerNotificationFocus>[0], 'setViewMode'> & {
     debouncedUpdateXarrow: () => void;
@@ -69,7 +69,7 @@ export function useSprintPlannerBoardEffects({
     });
   }, [selectedSprintId, sprintPlannerUi]);
 
-  useScrollToCurrentDay({
+  useInitialBoardScroll({
     isMounted,
     scrollContainerRef,
     selectedSprintId,

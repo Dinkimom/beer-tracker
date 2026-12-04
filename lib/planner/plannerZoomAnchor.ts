@@ -4,6 +4,11 @@
  */
 export const PLANNER_ZOOM_CHANGE_EVENT = 'planner-zoom-change';
 
+/** Масштаб, с которым нарисован элемент доски (`--planner-zoom` наследуется от рамки); вне доски — 1. */
+export function readPlannerZoom(element: Element): number {
+  return Number.parseFloat(getComputedStyle(element).getPropertyValue('--planner-zoom')) || 1;
+}
+
 interface ZoomAnchorInput {
   /** Курсор относительно левого верхнего угла видимой области скролла, px экрана. */
   cursor: { x: number; y: number };

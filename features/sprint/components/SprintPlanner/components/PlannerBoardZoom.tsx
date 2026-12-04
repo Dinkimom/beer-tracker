@@ -1,20 +1,37 @@
 'use client';
 
+import { reaction } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import { useEffect, useLayoutEffect } from 'react';
 
 import { ZIndex } from '@/constants';
 import { useI18n } from '@/contexts/LanguageContext';
 import { FLOATING_MENU_SHELL, FLOATING_TOOLBAR_GLASS, FLOATING_TOOLBAR_ITEM_IDLE } from '@/features/context-menu/contextMenuClasses';
+import { STORAGE_KEYS } from '@/hooks/localStorage/storageKeys';
+import { getFromStorage, saveToStorage } from '@/hooks/localStorage/storagePrimitives';
 import { useRootStore } from '@/lib/layers';
 import { PLANNER_ZOOM_CHANGE_EVENT, scrollAfterZoom } from '@/lib/planner/plannerZoomAnchor';
 
 import { SWIMLANE_PLACEMENT_TOOLBAR_INSET_PX } from '../utils/swimlanePlacementToolbar';
 
-function applyZoomVar(frame: HTMLElement, zoom: number): void {
+/**
+ * Ставит масштаб доски и, если задано, прокрутку после него, затем сообщает шапке, колонке и стрелкам.
+ * Тот же масштаб второй раз не применяется: рендер плашки после шага колеса не пересчитывает доску заново.
+ */
+function applyZoom(frame: HTMLElement, zoom: number, scroll?: { left: number; top: number }): void {
+  const scroller = frame.querySelector('.planner-board-scroll');
+  if (frame.style.getPropertyValue('--planner-zoom') === String(zoom) && !scroll) return;
   frame.style.setProperty('--planner-zoom', String(zoom));
-  frame.querySelector('.planner-board-scroll')?.dispatchEvent(new Event(PLANNER_ZOOM_CHANGE_EVENT));
+  if (!(scroller instanceof HTMLElement)) return;
+  if (scroll) {
+    scroller.scrollLeft = scroll.left;
+    scroller.scrollTop = scroll.top;
+  }
+  scroller.dispatchEvent(new Event(PLANNER_ZOOM_CHANGE_EVENT));
 }
+
+/** Пауза после последнего шага масштаба, после которой он пишется в localStorage. */
+const SAVE_ZOOM_DELAY_MS = 300;
 
 /** Строка колеса в пикселях: Firefox с мышью отдаёт `deltaY` строками. */
 const WHEEL_LINE_PX = 16;
@@ -35,41 +52,71 @@ export const PlannerBoardZoom = observer(function PlannerBoardZoom({ frame, zoom
   const zoom = useRootStore().sprintPlannerUi.zoom;
   const effective = zoom.effective;
 
+  // Масштаб переживает перезагрузку: читаем до первой отрисовки доски, пишем после паузы.
+  useLayoutEffect(() => {
+    zoom.setValue(getFromStorage<number>(STORAGE_KEYS.PLANNER_ZOOM, 1));
+  }, [zoom]);
+
+  useEffect(() => {
+    let timer = 0;
+    const dispose = reaction(
+      () => zoom.value,
+      (value) => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => saveToStorage(STORAGE_KEYS.PLANNER_ZOOM, value), SAVE_ZOOM_DELAY_MS);
+      }
+    );
+    return () => {
+      dispose();
+      window.clearTimeout(timer);
+    };
+  }, [zoom]);
+
   useLayoutEffect(() => {
     zoom.setAvailable(zoomable);
   }, [zoom, zoomable]);
 
   useLayoutEffect(() => {
-    if (frame) applyZoomVar(frame, effective);
+    if (frame) applyZoom(frame, effective);
   }, [effective, frame]);
 
   useEffect(() => {
     if (!frame || !zoomable) return undefined;
-    const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
+    // Тачпад и мышь шлют несколько событий за кадр, а каждая смена масштаба — пересчёт раскладки всей доски.
+    // Копим прокрутку колеса и применяем один раз за кадр.
+    let pendingDeltaY = 0;
+    let cursor = { x: 0, y: 0 };
+    let frameRequest = 0;
+    const flush = () => {
+      frameRequest = 0;
       const scroller = frame.querySelector('.planner-board-scroll');
-      if (!(scroller instanceof HTMLElement)) return;
-      event.preventDefault();
       const from = zoom.value;
-      const deltaY = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * WHEEL_LINE_PX : event.deltaY;
-      const to = zoom.zoomByWheel(deltaY);
-      if (to === from) return;
-      // Переменную ставим сразу, не дожидаясь рендера: прокрутка ниже считается по новой раскладке.
-      frame.style.setProperty('--planner-zoom', String(to));
+      const to = zoom.zoomByWheel(pendingDeltaY);
+      pendingDeltaY = 0;
+      if (!(scroller instanceof HTMLElement) || to === from) return;
+      // Всё нужное читаем до записи масштаба: после неё браузер пересчитал бы раскладку лишний раз.
       const rect = scroller.getBoundingClientRect();
       const next = scrollAfterZoom({
-        cursor: { x: event.clientX - rect.left, y: event.clientY - rect.top },
+        cursor: { x: cursor.x - rect.left, y: cursor.y - rect.top },
         from,
         scroll: { left: scroller.scrollLeft, top: scroller.scrollTop },
         to,
         topInset: Number.parseFloat(getComputedStyle(frame).getPropertyValue('--planner-controls-h')) || 0,
       });
-      scroller.scrollLeft = next.left;
-      scroller.scrollTop = next.top;
-      scroller.dispatchEvent(new Event(PLANNER_ZOOM_CHANGE_EVENT));
+      applyZoom(frame, to, next);
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      pendingDeltaY += event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * WHEEL_LINE_PX : event.deltaY;
+      cursor = { x: event.clientX, y: event.clientY };
+      if (!frameRequest) frameRequest = requestAnimationFrame(flush);
     };
     frame.addEventListener('wheel', onWheel, { passive: false });
-    return () => frame.removeEventListener('wheel', onWheel);
+    return () => {
+      frame.removeEventListener('wheel', onWheel);
+      cancelAnimationFrame(frameRequest);
+    };
   }, [frame, zoom, zoomable]);
 
   if (!zoom.isZoomed) return null;

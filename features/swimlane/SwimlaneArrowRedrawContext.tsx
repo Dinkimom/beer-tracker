@@ -5,6 +5,7 @@ import { useXarrow } from 'react-xarrows';
 
 import { PLANNER_LOADING_OVERLAY_HIDDEN_EVENT } from '@/components/plannerLoadingOverlayEvents';
 import { useLatestCallback } from '@/hooks/useLatestCallback';
+import { PLANNER_ZOOM_CHANGE_EVENT } from '@/lib/planner/plannerZoomAnchor';
 import { DELAYS } from '@/utils/constants';
 
 /** Один useXarrow на свимлейны внутри Xwrapper. */
@@ -41,9 +42,13 @@ export function SwimlaneXarrowRedrawProvider({ children }: { children: ReactNode
       timer = window.setTimeout(() => stableRedraw(), DELAYS.ARROW_UPDATE);
     });
     observer.observe(el);
+    // Смена масштаба доски не меняет размеров в её единицах — ResizeObserver молчит; стрелки — сразу, без паузы.
+    const scroller = el.closest('.planner-board-scroll');
+    scroller?.addEventListener(PLANNER_ZOOM_CHANGE_EVENT, stableRedraw);
     return () => {
       window.clearTimeout(timer);
       observer.disconnect();
+      scroller?.removeEventListener(PLANNER_ZOOM_CHANGE_EVENT, stableRedraw);
     };
   }, [stableRedraw]);
 

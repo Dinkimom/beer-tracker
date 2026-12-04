@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 
+import { STORAGE_KEYS } from '@/hooks/localStorage/storageKeys';
 import { DEMO_DEV_DANA } from '@/lib/demo/demoIds';
 
 import { en, expect, openDemoPlanner, test } from '../fixtures';
 import { cardPlacement, dragCardToCell, plannedCard } from '../swimlane';
 
-/** Масштаб свимлейна колесом с Ctrl (TC-182). Раскладка фикстуры — как в swimlaneDnd.spec.ts. */
+/** Масштаб свимлейна колесом с Ctrl (TC-182) и его сохранение с местом на доске (TC-183). */
 
 const zoomLabel = en.sprintPlanner.swimlane.zoom;
 
@@ -76,6 +77,38 @@ test('TC-182: Ctrl + колесо плавно меняет масштаб до�
     await zoomPill(page).getByRole('button', { name: zoomLabel.reset }).click();
     await expect(zoomPill(page)).toHaveCount(0);
     await expect.poll(() => cardWidth(page, 'DEMO-104')).toBeCloseTo(fullWidth, 0);
+    await expect.poll(() => headerVsGridDayEdge(page)).toBeLessThan(1);
+  });
+});
+
+function boardScroll(page: Page) {
+  return page.locator('.planner-board-scroll').first().evaluate((el) => ({ left: Math.round(el.scrollLeft), top: Math.round(el.scrollTop) }));
+}
+
+test('TC-183: масштаб и место на доске переживают перезагрузку', async ({ page }) => {
+  await openDemoPlanner(page);
+  const board = page.locator('.planner-board-scroll').first();
+  const box = await board.boundingBox();
+  if (!box) throw new Error('нет доски');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
+  await test.step('уменьшить и прокрутить', async () => {
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, 120);
+    await page.keyboard.up('Control');
+    await expect(zoomPill(page)).toContainText('84%');
+    await page.mouse.wheel(400, 0);
+    await expect.poll(() => boardScroll(page).then((s) => s.left)).toBeGreaterThan(300);
+  });
+
+  const before = await boardScroll(page);
+  // Позиция пишется после паузы в прокрутке.
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.BOARD_SCROLL_POSITIONS)).not.toBeNull();
+
+  await test.step('после перезагрузки — тот же масштаб и то же место', async () => {
+    await page.reload();
+    await expect(zoomPill(page)).toContainText('84%');
+    await expect.poll(() => boardScroll(page)).toEqual(before);
     await expect.poll(() => headerVsGridDayEdge(page)).toBeLessThan(1);
   });
 });
