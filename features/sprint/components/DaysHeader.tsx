@@ -122,6 +122,19 @@ export function DaysHeader({
       const linked = canLinkDaysScrollTimeline();
       // Шапку за прокруткой ведёт scroll-timeline (композитор) или, без его поддержки, слушатель scroll.
       let following = false;
+      // Пока крутят колесо масштаба, сдвиг ставит JS (см. onZoomChange).
+      let zooming = false;
+      const scrollerStyle = getComputedStyle(scroller);
+      const bordersX = parseFloat(scrollerStyle.borderLeftWidth) + parseFloat(scrollerStyle.borderRightWidth);
+      // Полоса прокрутки, занимающая место (Windows, Linux): Chromium считает диапазон scroll-timeline
+      // без её вычета, и шапка отстаёт от колонок на её ширину. Тогда шапку ведёт слушатель scroll.
+      const canFollow = () =>
+        linked && !zooming && scroller.offsetWidth - scroller.clientWidth - bordersX < 0.5;
+      const setFollowing = (on: boolean) => {
+        following = on;
+        track.classList.toggle('planner-days-scroll-track', on);
+        if (on) track.style.transform = '';
+      };
       // Шапка масштабирована вместе с доской (`--planner-zoom`): размеры скролла (px экрана) переводим
       // в её единицы. Масштаб читаем из той же переменной и в тот же момент, что и размеры, — без рассинхрона.
       const applyMetrics = () => {
@@ -129,31 +142,27 @@ export function DaysHeader({
         const span = Math.max(0, scroller.scrollWidth - scroller.clientWidth) / zoom;
         track.style.width = `${Math.max(scroller.scrollWidth / zoom - participantsColumnWidth, 0)}px`;
         track.style.setProperty('--planner-days-scroll-span', `${span}px`);
+        const follow = canFollow();
+        if (follow !== following) setFollowing(follow);
         if (!following) {
           track.style.transform = `translate3d(${-scroller.scrollLeft / zoom}px, 0, 0)`;
         }
-      };
-      const setFollowing = (on: boolean) => {
-        following = on;
-        track.classList.toggle('planner-days-scroll-track', on);
-        if (on) track.style.transform = '';
       };
       // Во время масштаба прокрутка, её максимум и размах меняются разом, и композитор рисует кадр со старым
       // размахом — шапка дёргается. Пока крутят колесо, сдвиг ставим из JS в том же обработчике, потом обратно.
       let zoomSettleTimer = 0;
       const onZoomChange = () => {
         if (linked) {
-          setFollowing(false);
+          zooming = true;
           window.clearTimeout(zoomSettleTimer);
           zoomSettleTimer = window.setTimeout(() => {
+            zooming = false;
             applyMetrics();
-            setFollowing(true);
           }, DAYS_HEADER_ZOOM_SETTLE_MS);
         }
         applyMetrics();
       };
       applyMetrics();
-      setFollowing(linked);
       scroller.addEventListener('scroll', applyMetrics, { passive: true });
       scroller.addEventListener(PLANNER_ZOOM_CHANGE_EVENT, onZoomChange);
       const observer = new ResizeObserver(applyMetrics);
