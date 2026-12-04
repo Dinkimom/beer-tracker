@@ -44,12 +44,55 @@ const nav = (page: Page) => page.getByRole('navigation', { name: uiOf(page).head
 /** Кнопка вне шапки: у сайдбара и шапки есть одноимённые («Metrics»). */
 const sidebarButton = (page: Page, name: RegExp) => page.locator('button:not(nav *)').filter({ hasText: name });
 
+/** Включить слой «Таймлайн факта» в меню «Слои» свимлейна. */
+async function showFactTimeline(page: Page): Promise<void> {
+  const toolbar = uiOf(page).sprintPlanner.swimlane.placementToolbar;
+  await page.getByRole('button', { name: toolbar.layers }).first().click();
+  await page.getByText(toolbar.layerFactTimeline, { exact: true }).first().click();
+  await page.keyboard.press('Escape');
+}
+
 const STATES: TourState[] = [
   { name: 'board', reach: (page) => page.getByRole('button', { name: uiOf(page).sprintPlanner.controls.viewByAssignees }) },
   {
     name: 'board-narrow',
     reach: (page) => page.getByRole('button', { name: uiOf(page).sprintPlanner.controls.viewByAssignees }),
     width: 1280,
+  },
+  {
+    // Слой «Таймлайн факта»: полоски фаз под карточками плана.
+    name: 'board-fact-timeline',
+    reach: async (page) => {
+      await showFactTimeline(page);
+      return page.getByTestId('swimlane-fact-phase').first();
+    },
+  },
+  {
+    name: 'board-fact-timeline-narrow',
+    reach: async (page) => {
+      await showFactTimeline(page);
+      return page.getByTestId('swimlane-fact-phase').first();
+    },
+    width: 1280,
+  },
+  {
+    // Подсказка фазы закреплена кликом: переходы статуса, переоценки, комментарии.
+    name: 'board-fact-timeline-tooltip',
+    reach: async (page) => {
+      await showFactTimeline(page);
+      await page.getByTestId('swimlane-fact-phase').first().click();
+      return page.locator('[data-radix-popper-content-wrapper]');
+    },
+  },
+  {
+    // Наведение на полоску: её задача яркая (полоски и карточка), остальные приглушены, открыта подсказка фазы.
+    hover: true,
+    name: 'board-fact-timeline-hover',
+    reach: async (page) => {
+      await showFactTimeline(page);
+      await page.getByTestId('swimlane-fact-phase').nth(1).hover();
+      return page.locator('[data-radix-popper-content-wrapper]');
+    },
   },
   {
     name: 'board-context-menu',
