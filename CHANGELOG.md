@@ -2,6 +2,24 @@
 
 Notable changes to Beer Tracker, newest first. English first, then Russian.
 
+## [1.45.0] — 2026-12-09
+
+### English
+
+- Swimlane zoom is easy to find: the "− 100% +" control now sits in the board corner from the start, not only after you happened to zoom. The buttons zoom in steps (50–150%) around the centre of the board, the tooltips name the shortcuts, and clicking the percentage goes back to 100%.
+- Zoom shortcuts: Ctrl/⌘ + `=` zooms in, Ctrl/⌘ + `−` zooms out, Ctrl/⌘ + `0` goes back to 100% — the board zooms instead of the whole page, in any keyboard layout. Text fields and the diagram editor keep their own shortcuts.
+- Safari: a trackpad pinch zooms the board instead of stretching the whole page.
+- Safari: zooming a large board no longer freezes it — a gesture step takes a frame instead of a third of a second, and the board settles right after the gesture instead of after seconds. Link arrows hide while the zoom or a card's size changes and come back in place.
+- Docker Hub images `dinkimom/beer-tracker` and `dinkimom/beer-tracker-sync-worker` tags `1.45.0` and `latest` (`linux/amd64`, `linux/arm64`).
+
+### Русский
+
+- Масштаб свимлейна легко найти: плашка «− 100% +» стоит в углу доски сразу, а не только после случайного масштаба. Кнопки меняют масштаб ступенями (50–150%) вокруг центра доски, подсказки называют клавиши, клик по проценту возвращает 100%.
+- Клавиши масштаба: Ctrl/⌘ + `=` — крупнее, Ctrl/⌘ + `−` — мельче, Ctrl/⌘ + `0` — 100%; масштабируется доска, а не вся страница, в любой раскладке. В полях ввода и редакторе схемы клавиши работают как обычно.
+- Safari: щипок тачпада масштабирует доску, а не растягивает всю страницу.
+- Safari: масштаб большой доски больше не подвисает — шаг жеста занимает кадр, а не треть секунды, и доска встаёт сразу после жеста, а не через секунды. Стрелки связей прячутся, пока меняется масштаб или размер карточки, и возвращаются на места.
+- Образы Docker Hub `dinkimom/beer-tracker` и `dinkimom/beer-tracker-sync-worker`, теги `1.45.0` и `latest` (`linux/amd64`, `linux/arm64`).
+
 ## [1.44.2] — 2026-12-07
 
 ### English
