@@ -2,6 +2,18 @@
 
 Notable changes to Beer Tracker, newest first. English first, then Russian.
 
+## [1.45.1] — 2026-12-11
+
+### English
+
+- Swimlane zoom: link arrows stay hidden for the whole zoom change — a slow trackpad pinch, a wheel with pauses or several presses of "−" / "+" — and come back once, in place, after the zoom has settled. They no longer flash halfway and are not recalculated at every pause, which made large boards stutter.
+- Docker Hub images `dinkimom/beer-tracker` and `dinkimom/beer-tracker-sync-worker` tags `1.45.1` and `latest` (`linux/amd64`, `linux/arm64`).
+
+### Русский
+
+- Масштаб свимлейна: связи скрыты всё время, пока меняется масштаб — при медленном щипке тачпада, колесе с остановками или нескольких нажатиях «−» / «+», — и возвращаются один раз, уже на местах, когда масштаб успокоился. Они больше не мигают на полпути и не пересчитываются на каждой паузе, из-за чего большая доска подтормаживала.
+- Образы Docker Hub `dinkimom/beer-tracker` и `dinkimom/beer-tracker-sync-worker`, теги `1.45.1` и `latest` (`linux/amd64`, `linux/arm64`).
+
 ## [1.45.0] — 2026-12-09
 
 ### English
