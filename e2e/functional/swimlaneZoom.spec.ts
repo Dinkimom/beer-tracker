@@ -262,6 +262,37 @@ test('TC-188: пока меняется размер, стрелок нет; п�
     await expect.poll(() => worstArrowEndGap(page)).toBeLessThan(5);
   });
 
+  await test.step('медленный жест с паузами и кнопки: стрелки не мигают между шагами, появляются один раз в конце', async () => {
+    // Паузы длиннее паузы фиксации масштаба (150 мс): каждый шаг — отдельный «конец жеста».
+    const shownBetweenSteps = await page.evaluate(async () => {
+      const frame = document.querySelector<HTMLElement>('.planner-board-frame')!;
+      const anyShown = () => [...document.querySelectorAll('[data-arrow-layer]')].some((layer) => getComputedStyle(layer).visibility !== 'hidden');
+      let shownFrames = 0;
+      let watching = true;
+      const watch = () => {
+        if (!watching) return;
+        if (anyShown()) shownFrames += 1;
+        requestAnimationFrame(watch);
+      };
+      frame.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: 800, clientY: 450, ctrlKey: true, deltaY: 30 }));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      requestAnimationFrame(watch);
+      for (let step = 0; step < 3; step++) {
+        await new Promise((resolve) => setTimeout(resolve, 220));
+        frame.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: 800, clientY: 450, ctrlKey: true, deltaY: -30 }));
+      }
+      watching = false;
+      return shownFrames;
+    });
+    expect(shownBetweenSteps).toBe(0);
+    const zoomIn = zoomPill(page).getByRole('button', { name: new RegExp(`^${zoomLabel.zoomIn} `) });
+    await zoomIn.click();
+    await expect.poll(() => arrowsVisible(page)).toBe(false);
+    await zoomIn.click();
+    await expect.poll(() => arrowsVisible(page)).toBe(true);
+    await expect.poll(() => worstArrowEndGap(page)).toBeLessThan(5);
+  });
+
   await test.step('ресайз карточки со связью: стрелки скрыты, пока тянут, после — у новой длины', async () => {
     const card = plannedCard(page, 'DEMO-103');
     const widthBefore = await cardWidth(page, 'DEMO-103');

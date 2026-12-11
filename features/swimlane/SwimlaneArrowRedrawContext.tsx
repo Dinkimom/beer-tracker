@@ -34,6 +34,13 @@ export const SwimlaneArrowScaleContext = createContext(1);
 /** На обёртке: слои стрелок (`[data-arrow-layer]`) скрыты, см. globals.css. */
 const ARROWS_HIDDEN_ATTR = 'data-arrows-hidden';
 
+/**
+ * Сколько масштаб должен простоять, чтобы стрелки вернулись. Жест масштаба ставится в раскладку после
+ * паузы в 150 мс, а медленный щипок тачпада или колесо с остановками — это несколько таких «концов» подряд:
+ * без запаса стрелки пересчитывались бы и мигали после каждого.
+ */
+const ZOOM_SETTLE_MS = 400;
+
 export function SwimlaneXarrowRedrawProvider({ children }: { children: ReactNode }) {
   const rawRedraw = useLatestCallback(useXarrow());
   const layoutRef = useRef<HTMLDivElement>(null);
@@ -89,31 +96,45 @@ export function SwimlaneXarrowRedrawProvider({ children }: { children: ReactNode
     // Доли пикселя после смены масштаба — не изменение: перерисовку в конце жеста делает suspendArrows.
     const stopObserving = observeLayoutSize(el, () => {
       window.clearTimeout(timer);
+      // Стрелки скрыты — их и так пересчитают один раз при показе.
+      if (holdsRef.current > 0) return;
       timer = window.setTimeout(() => stableRedraw(), DELAYS.ARROW_UPDATE);
     });
     const scroller = el.closest('.planner-board-scroll');
     setArrowScale(readPlannerZoom(el));
-    // Жест масштаба: стрелки скрыты с первого шага до конца, пересчёт — один раз по итоговому масштабу.
-    let releaseGesture: (() => void) | null = null;
-    const onGesture = (event: Event) => {
-      const active = (event as CustomEvent<boolean>).detail;
-      if (active && !releaseGesture) {
-        releaseGesture = suspendArrows();
-      } else if (!active) {
-        releaseGesture?.();
-        releaseGesture = null;
-      }
+    // Масштаб меняется (жест, кнопки, клавиши, «Сбросить», загрузка): стрелки скрыты с первого шага и
+    // возвращаются одним пересчётом, когда масштаб простоял ZOOM_SETTLE_MS.
+    let releaseZoom: (() => void) | null = null;
+    let gestureActive = false;
+    let settleTimer = 0;
+    const holdForZoom = () => {
+      window.clearTimeout(settleTimer);
+      releaseZoom ??= suspendArrows();
     };
-    // Масштаб без жеста (загрузка, «Сбросить»): спрятать и пересчитать в ближайшем кадре.
+    const settleLater = () => {
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        if (gestureActive) return;
+        releaseZoom?.();
+        releaseZoom = null;
+      }, ZOOM_SETTLE_MS);
+    };
+    const onGesture = (event: Event) => {
+      gestureActive = (event as CustomEvent<boolean>).detail;
+      if (gestureActive) holdForZoom();
+      else settleLater();
+    };
     const onZoomChange = () => {
-      if (!releaseGesture) suspendArrows()();
+      holdForZoom();
+      if (!gestureActive) settleLater();
     };
     scroller?.addEventListener(PLANNER_ZOOM_GESTURE_EVENT, onGesture);
     scroller?.addEventListener(PLANNER_ZOOM_CHANGE_EVENT, onZoomChange);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(settleTimer);
       stopObserving();
-      releaseGesture?.();
+      releaseZoom?.();
       scroller?.removeEventListener(PLANNER_ZOOM_GESTURE_EVENT, onGesture);
       scroller?.removeEventListener(PLANNER_ZOOM_CHANGE_EVENT, onZoomChange);
     };
