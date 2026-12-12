@@ -366,6 +366,7 @@ export function useSprintPlannerViewModel({
       taskPositions: filteredTaskPositions,
       tasks: unassignedTasks,
       viewMode,
+      onAddTakenToPlan: handlers.handleAddTakenToPlan,
       onAutoAddToSwimlane: handlers.handleAutoAddToSwimlane,
       onAutoAssignTasks: handlers.handleAutoAssignTasks,
       onPlanAssignees: handlers.handlePlanAssignees,

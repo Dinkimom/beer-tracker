@@ -129,6 +129,46 @@ export class SprintPlan {
   };
 
   /**
+   * Поставить в план задачи, которые уже взяли в работу мимо доски: строка исполнителя, от «сейчас» —
+   * там, где задача делается на самом деле. Занятая ячейка не мешает: карточка встаёт слоем, а
+   * расхождение с планом остаётся видно. Все задачи — одним шагом истории. Возвращает, сколько поставлено.
+   */
+  readonly placeTakenInWork = (
+    tasks: readonly Task[],
+    board: { currentCell: number; developerIds: ReadonlySet<string>; timelineTotalCells: number }
+  ): number => {
+    const partsPerDay = getPartsPerDay();
+    const placed: TaskPosition[] = [];
+    for (const task of tasks) {
+      const assigneeId = resolveAutoAddAssigneeId(task);
+      if (!assigneeId || !board.developerIds.has(assigneeId)) continue;
+      const duration = Math.max(1, storyPointsToTimeslots(getTaskPoints(task)));
+      const startCell = Math.max(0, Math.min(board.currentCell, board.timelineTotalCells - duration));
+      placed.push(
+        withPlanFollowingActual({
+          assignee: assigneeId,
+          duration,
+          startDay: Math.floor(startCell / partsPerDay),
+          startPart: startCell % partsPerDay,
+          taskId: task.id,
+        })
+      );
+    }
+    if (!this.deps.sprintId || placed.length === 0) {
+      return 0;
+    }
+    this.deps.positions.setPositionsWithSave(
+      (prev) => {
+        const next = new Map(prev);
+        for (const position of placed) next.set(position.taskId, position);
+        return next;
+      },
+      { recordHistory: true }
+    );
+    return placed.length;
+  };
+
+  /**
    * После ресайза карточки: позиция сохраняется, оценка задачи пересчитывается по длительности
    * (таблица приведения из админки); `syncEstimates` — оценка уходит и в трекер.
    */

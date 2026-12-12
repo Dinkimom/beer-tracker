@@ -136,6 +136,13 @@ export function useSprintPlannerHandlers({
     [board, debouncedUpdateXarrow, developersManagement.sortedDevelopers, filteredTaskPositions, sprintTimelineWorkingDays]
   );
 
+  // Поставить в план всё, что взяли в работу мимо доски (подсказка в сайдбаре) — правило у `board`.
+  const handleAddTakenToPlan = useCallback(() => {
+    if (board.addTakenToPlan() > 0) {
+      setTimeout(() => debouncedUpdateXarrow(), DELAYS.IMMEDIATE);
+    }
+  }, [board, debouncedUpdateXarrow]);
+
   // Удалить из плана — убрать позицию и связи, задача остаётся в спринте
   const handleRemoveFromPlan = useCallback(
     (taskId: string) => {
@@ -162,6 +169,7 @@ export function useSprintPlannerHandlers({
     handleCommentDelete,
     // Link handlers
     handleDeleteLink,
+    handleAddTakenToPlan,
     handleAutoAddToSwimlane,
     handleRemoveFromPlan,
   };

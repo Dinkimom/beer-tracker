@@ -1109,6 +1109,11 @@ export const ruMessages = {
       planAssigneeTitle:
         'Разложить незапланированные задачи этого исполнителя черновиком на доске',
       planAssigneeEmpty: 'Нет задач, которые можно поставить на доску',
+      takenInWork: {
+        title: 'В работе, но не в плане: {count}',
+        add: 'В план',
+        addTitle: 'Поставить эти задачи в строки исполнителей, начиная с сегодня',
+      },
       filtersToggle: 'Фильтры',
       filtersExpandAria: 'Показать фильтры и группировку',
       filtersCollapseAria: 'Скрыть фильтры и группировку',

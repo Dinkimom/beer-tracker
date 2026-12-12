@@ -8,12 +8,14 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { QueryObserver } from '@tanstack/react-query';
 import { action, computed, makeObservable, observable } from 'mobx';
 
+import { getPartsPerDay } from '@/constants';
 import { createQATasksMap } from '@/features/qa/utils/qaTaskUtils';
 import { patchSprintTasksQuery } from '@/features/task/hooks/useTasks';
+import { resolveAutoAddAssigneeId } from '@/features/task/utils/canAutoAddTaskToSwimlane';
 import { stampPlanDraftTasks, stampPlanDraftTasksMap } from '@/features/task/utils/planAssigneeDraft';
 import { mergeDbPositionsWithTrackerDateFallbacks, parseTrackerIsoDateOnlyLocal } from '@/lib/planner-timeline';
 import { plannerLinkInvolvesComment } from '@/lib/planner/plannerLinkPersistence';
-import { resolveSprintTimelineWorkingDaysCount } from '@/utils/dateUtils';
+import { getCurrentSprintCell, resolveSprintTimelineWorkingDaysCount } from '@/utils/dateUtils';
 
 import { SprintNotes } from './sprintNotes';
 import { computePeopleLoad, type PeopleLoad } from './sprintPeopleLoad';
@@ -110,6 +112,7 @@ export class SprintBoard {
       rowAssigneeOf: computed,
       setSnapshot: action,
       snapshot: observable.ref,
+      takenOutsidePlan: computed,
       taskIndex: computed,
       tasks: computed,
       tasksMap: computed,
@@ -284,6 +287,32 @@ export class SprintBoard {
       ),
     });
   }
+
+  /**
+   * Задачи спринта, которые уже в работе, а в плане их нет: взяты мимо доски (например, через агента).
+   * Только те, чей исполнитель есть на доске, — их можно поставить в его строку.
+   */
+  get takenOutsidePlan(): Task[] {
+    const positions = this.displayPositions;
+    const developerIds = new Set(this.developers.map((developer) => developer.id));
+    return this.tasks.filter((task) => {
+      if (task.status !== 'in-progress' || task.isLocalTask || positions.has(task.id)) return false;
+      const assigneeId = resolveAutoAddAssigneeId(task);
+      return assigneeId != null && developerIds.has(assigneeId);
+    });
+  }
+
+  /** Поставить в план всё, что взяли в работу мимо доски; возвращает, сколько задач поставлено. */
+  readonly addTakenToPlan = (): number => {
+    const partsPerDay = getPartsPerDay();
+    const workingDays = resolveSprintTimelineWorkingDaysCount(this.deps.sprintStartDate, this.deps.sprintEndDate);
+    const sprintStartDate = parseTrackerIsoDateOnlyLocal(this.deps.sprintStartDate);
+    return this.plan.placeTakenInWork(this.takenOutsidePlan, {
+      currentCell: sprintStartDate ? getCurrentSprintCell(sprintStartDate, partsPerDay, workingDays) : 0,
+      developerIds: new Set(this.developers.map((developer) => developer.id)),
+      timelineTotalCells: workingDays * partsPerDay,
+    });
+  };
 
   /** Нагрузка людей доски: сколько работы спринта стоит у каждого и какие это карточки. */
   get peopleLoad(): PeopleLoad {

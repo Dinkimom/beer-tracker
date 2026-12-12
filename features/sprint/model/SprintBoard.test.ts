@@ -17,9 +17,9 @@ function task(id: string, overrides: Partial<Task> = {}): Task {
   return { id, link: `https://t/${id}`, name: id, team: 'Web', ...overrides };
 }
 
-function setup(tasks: Task[]) {
+function setup(tasks: Task[], developers: Array<{ id: string }> = []) {
   const queryClient = new QueryClient();
-  queryClient.setQueryData(KEY, { developers: [], sprintInfo: null, tasks });
+  queryClient.setQueryData(KEY, { developers, sprintInfo: null, tasks });
   const movePlacement = new SprintMovePlacementStore();
   const positions = new TaskPositionsStore();
   const board = new SprintBoard({
@@ -113,6 +113,27 @@ describe('SprintBoard', () => {
     positions.positions.set('A-1', { ...geometry, startDay: 3, taskId: 'A-1' });
     expect(seen).toHaveLength(2);
     stop();
+  });
+
+  it('взятые мимо доски: в работе, без карточки, исполнитель есть на доске — и ставятся в план разом', () => {
+    const { board, positions } = setup(
+      [
+        task('A-1', { assignee: 'ann', status: 'in-progress', storyPoints: 1 }),
+        task('A-2', { assignee: 'ann', status: 'in-progress' }),
+        task('A-3', { assignee: 'ann', status: 'todo' }),
+        task('A-4', { assignee: 'ghost', status: 'in-progress' }),
+        task('A-5', { status: 'in-progress' }),
+      ],
+      [{ id: 'ann' }]
+    );
+    positions.positions.set('A-2', { assignee: 'ann', duration: 2, startDay: 0, startPart: 0, taskId: 'A-2' });
+    expect(board.takenOutsidePlan.map((item) => item.id)).toEqual(['A-1']);
+
+    // Без спринта в сторе позиции не сохраняются, но на доску встают сразу.
+    expect(board.addTakenToPlan()).toBe(1);
+    expect(positions.positions.get('A-1')).toMatchObject({ assignee: 'ann', startDay: 0, startPart: 0 });
+    expect(board.takenOutsidePlan).toEqual([]);
+    expect(positions.canUndo).toBe(true);
   });
 
   it('чья задача: строка доски важнее исполнителя в трекере, без карточки — исполнитель', () => {

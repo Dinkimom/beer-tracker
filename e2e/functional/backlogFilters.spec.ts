@@ -12,10 +12,10 @@ test('TC-034: фильтр бэклога по исполнителю выбир
 
   const filter = page.getByRole('group', { name: en.backlog.filters.assigneeAria });
   const ken = filter.getByRole('button', { exact: true, name: DEMO_DEV_DISPLAY.erin.name });
-  await expect(page.getByText(visibleCount(5, 12))).toBeVisible();
+  await expect(page.getByText(visibleCount(5, 13))).toBeVisible();
   await expect(ken).toHaveAttribute('aria-pressed', 'false');
 
   await ken.click();
   await expect(ken).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText(visibleCount(4, 12))).toBeVisible();
+  await expect(page.getByText(visibleCount(4, 13))).toBeVisible();
 });

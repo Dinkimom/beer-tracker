@@ -145,6 +145,13 @@
 - Ожидаемо: карточка исчезает со свимлейна, задача снова в списке незапланированных, счётчик вкладки «Задачи» растёт.
 - Автотест: e2e/functional/swimlaneDnd.spec.ts
 
+### TC-190: Подсказка «В работе, но не в плане»
+- Контур: демо
+- Код: features/sidebar/components/tabs/TasksTab/components/TasksTabTakenInWorkHint.tsx, features/sprint/model/SprintBoard.ts, features/sprint/model/sprintPlan.ts, features/sprint/components/SprintPlanner/hooks/useSprintPlannerHandlers.ts
+- Шаги: открыть вкладку сайдбара «Задачи» в спринте, где задача уже в работе, но карточки на доске у неё нет (в демо — DEMO-113); нажать «В план» в подсказке; нажать «Отменить».
+- Ожидаемо: над списком — подсказка «В работе, но не в плане» с числом и ключами таких задач; задачи не в работе и задачи без исполнителя на доске в неё не попадают. «В план» ставит все эти задачи в строки исполнителей с сегодняшнего дня (ячейка может быть занята — карточка встаёт слоем), они уходят из списка незапланированных, подсказка пропадает. «Отменить» одним шагом возвращает задачи в сайдбар, подсказка появляется снова.
+- Автотест: e2e/functional/swimlaneDnd.spec.ts
+
 ### TC-025: Отмена и повтор
 - Контур: демо
 - Код: features/sprint/components/SprintPlanner/components/, features/sprint/components/SprintPlanner/utils/reconcileTasksAfterPlanHistoryStep.ts, features/sprint/components/SprintPlanner/utils/reconcileTasksAfterPlanHistoryStepHelpers.ts

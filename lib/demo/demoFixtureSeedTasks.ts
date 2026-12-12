@@ -287,6 +287,23 @@ export function buildDemoSprintTasks(): Task[] {
       team: 'Back',
       priority: 'normal',
     }),
+    // Взята в работу мимо доски (через агента): в спринте и в работе, а в плане её нет —
+    // сайдбар предлагает поставить её в план.
+    task({
+      id: 'DEMO-113',
+      createdAt: '2026-10-16T08:00:00.000Z',
+      name: 'Mobile: Apple Pay sheet',
+      assignee: DEMO_DEV_DANA,
+      assigneeName: DEMO_DEV_DISPLAY.dana.name,
+      status: 'in-progress',
+      originalStatus: 'inProgress',
+      originalStatusDisplay: 'In progress',
+      statusTypeKey: 'inProgress',
+      storyPoints: 2,
+      type: 'task',
+      team: 'Web',
+      priority: 'normal',
+    }),
     task({
       id: 'DEMO-111',
       name: 'Payouts report export',

@@ -1109,6 +1109,11 @@ export const kkMessages = {
       planAssigneeTitle:
         'Осы орындаушының жоспарланбаған тапсырмаларын тақтаға нобай ретінде орналастыру',
       planAssigneeEmpty: 'Тақтаға қоюға болатын тапсырма жоқ',
+      takenInWork: {
+        title: 'Жұмыста, бірақ жоспарда жоқ: {count}',
+        add: 'Жоспарға',
+        addTitle: 'Бұл тапсырмаларды орындаушылардың жолдарына бүгіннен бастап қою',
+      },
       filtersToggle: 'Сүзгілер',
       filtersExpandAria: 'Сүзгілер мен топтауды көрсету',
       filtersCollapseAria: 'Сүзгілер мен топтауды жасыру',

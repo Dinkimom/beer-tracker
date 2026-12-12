@@ -65,6 +65,8 @@ export interface TaskSidebarContextValue {
   viewMode?: LayoutViewMode;
   // Общие
   width: number;
+  /** Поставить в план задачи, взятые в работу мимо доски (подсказка вкладки «Задачи»). */
+  onAddTakenToPlan?: () => void;
   onAssigneeToggle: (id: string) => void;
   onAutoAddToSwimlane?: (task: Task) => void;
   onAutoAssignTasks?: () => void;
