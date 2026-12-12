@@ -5,6 +5,7 @@ import type { DragEndEvent } from '@dnd-kit/core';
 
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 
 import { Button } from '@/components/Button';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
@@ -16,6 +17,7 @@ import { cardsForRetroColumn } from '@/lib/retro/retroBoard';
 
 import { RetroCardActionsContext } from '../RetroCardActionsContext';
 
+import { RetroBackgroundPicker } from './RetroBackgroundPicker';
 import { applyRetroBoardHorizontalWheel } from './retroBoardHorizontalWheel';
 import { RetroColumnView } from './RetroColumnView';
 import { RetroNoteCard } from './RetroNoteCard';
@@ -25,6 +27,8 @@ interface RetroBoardViewProps {
   organizationId: string | null;
   sprintId: number;
   sprints: readonly RetroSprintOrderItem[];
+  /** Место в шапке ретро под кнопки доски: шапку рисует страница, а доску знает только этот компонент. */
+  toolbarSlot: HTMLElement | null;
 }
 
 function dropColumnId(over: DragEndEvent['over']): string | null {
@@ -54,7 +58,7 @@ function dragCardId(active: DragEndEvent['active']): string | null {
   return typeof data.cardId === 'string' ? data.cardId : null;
 }
 
-export function RetroBoardView({ organizationId, sprintId, sprints }: RetroBoardViewProps) {
+export function RetroBoardView({ organizationId, sprintId, sprints, toolbarSlot }: RetroBoardViewProps) {
   const { t } = useI18n();
   const boardApi = useRetroBoard(sprintId, sprints, organizationId);
   const [addingColumn, setAddingColumn] = useState(false);
@@ -84,6 +88,7 @@ export function RetroBoardView({ organizationId, sprintId, sprints }: RetroBoard
     );
   }
 
+  const background = boardApi.board.background ?? null;
   const lastIndex = boardApi.board.columns.length - 1;
   const columns = boardApi.board.columns.map((column) => ({
     column,
@@ -126,7 +131,10 @@ export function RetroBoardView({ organizationId, sprintId, sprints }: RetroBoard
     <div
       ref={boardScrollRef}
       aria-label={t('retro.boardAria')}
-      className="min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden bg-white dark:bg-transparent"
+      className={`min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden ${
+        background ? `retro-bg-${background}` : 'bg-white dark:bg-transparent'
+      }`}
+      data-retro-background={background ?? 'default'}
       role="region"
       style={{ paddingTop: 'var(--retro-controls-h, 0px)' }}
     >
@@ -191,6 +199,9 @@ export function RetroBoardView({ organizationId, sprintId, sprints }: RetroBoard
         </div>
       </div>
     </div>
+    {toolbarSlot
+      ? createPortal(<RetroBackgroundPicker value={background} onChange={boardApi.setBackground} />, toolbarSlot)
+      : null}
     <DragOverlay>
       {draggedCard ? (
         <div className="pointer-events-none cursor-grabbing" style={draggedWidth ? { width: draggedWidth } : undefined}>

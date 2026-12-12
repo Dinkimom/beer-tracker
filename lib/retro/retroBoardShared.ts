@@ -27,6 +27,30 @@ export const RETRO_COLUMN_PRESETS = [
   'wentWell',
 ] as const;
 
+/** Фоны доски ретро: сначала заливки, затем градиенты. Краски — `.retro-bg-*` в `globals.css`. */
+export const RETRO_BACKGROUNDS = [
+  'blue',
+  'teal',
+  'green',
+  'amber',
+  'rose',
+  'violet',
+  'ocean',
+  'forest',
+  'dawn',
+  'sunset',
+  'aurora',
+  'dusk',
+] as const;
+
+export type RetroBackground = (typeof RETRO_BACKGROUNDS)[number];
+
+const RETRO_BACKGROUND_SET = new Set<string>(RETRO_BACKGROUNDS);
+
+export function isRetroBackground(value: unknown): value is RetroBackground {
+  return typeof value === 'string' && RETRO_BACKGROUND_SET.has(value);
+}
+
 export type RetroCardKind = 'agreement' | 'image' | 'note';
 export type RetroColumnPreset = (typeof RETRO_COLUMN_PRESETS)[number];
 
@@ -93,6 +117,8 @@ export interface RetroCard {
 }
 
 export interface RetroBoard {
+  /** Фон этой доски; без поля — обычный фон темы. */
+  background?: RetroBackground;
   cards: RetroCard[];
   columns: RetroColumn[];
   sprintId: number;

@@ -168,5 +168,7 @@ export function mergeRetroBoards(base: RetroBoard, current: RetroBoard, incoming
   const cards = mergeList(base.cards, current.cards, incoming.cards, () => false).filter((card) =>
     columnIds.has(card.columnId)
   );
-  return { sprintId: incoming.sprintId, cards, columns };
+  // Фон — одно значение доски: кто его менял относительно общего предка, того и берём.
+  const background = sameJson(incoming.background, base.background) ? current.background : incoming.background;
+  return { sprintId: incoming.sprintId, cards, columns, ...(background ? { background } : {}) };
 }

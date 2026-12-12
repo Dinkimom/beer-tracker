@@ -108,4 +108,18 @@ describe('mergeRetroBoards', () => {
       'meta',
     ]);
   });
+
+  it('keeps a background set remotely while a card is added locally', () => {
+    const current: RetroBoard = { ...base, background: 'ocean' };
+    const incoming = board(base.columns, [...base.cards, card('c', 'Gamma')]);
+    const merged = mergeRetroBoards(base, current, incoming);
+    expect(merged.background).toBe('ocean');
+    expect(merged.cards.map((item) => item.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('takes the incoming background change, including a reset to default', () => {
+    const withBackground: RetroBoard = { ...base, background: 'ocean' };
+    expect(mergeRetroBoards(base, withBackground, { ...base, background: 'dusk' }).background).toBe('dusk');
+    expect('background' in mergeRetroBoards(withBackground, withBackground, base)).toBe(false);
+  });
 });

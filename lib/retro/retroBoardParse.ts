@@ -10,6 +10,7 @@ import {
   defaultAgreementsColumn,
   emptyRetroStore,
   isAcceptableRetroImageDataUrl,
+  isRetroBackground,
   RETRO_COLUMN_PRESETS,
   RETRO_COLUMN_TITLE_MAX_LENGTH,
   RETRO_COMMENT_AUTHOR_ID_MAX_LENGTH,
@@ -213,6 +214,7 @@ export function parseRetroBoard(raw: unknown, sprintId: number): RetroBoard | nu
     sprintId,
     columns,
     cards: cards.filter((card) => columnIds.has(card.columnId)),
+    ...(isRetroBackground(raw.background) ? { background: raw.background } : {}),
   };
 }
 

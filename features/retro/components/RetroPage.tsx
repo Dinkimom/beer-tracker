@@ -64,6 +64,7 @@ export function RetroPage({
   const [metricsWidth, setMetricsWidth] = useDebouncedNumericLocalStorage(STORAGE_KEYS.RETRO_METRICS_WIDTH, 320);
   const [boardFrameEl, setBoardFrameEl] = useState<HTMLDivElement | null>(null);
   const [controlsEl, setControlsEl] = useState<HTMLDivElement | null>(null);
+  const [boardToolbarEl, setBoardToolbarEl] = useState<HTMLDivElement | null>(null);
 
   useHeightCssVar(boardFrameEl, controlsEl, '--retro-controls-h');
 
@@ -92,6 +93,7 @@ export function RetroPage({
               organizationId={activeOrganizationId}
               sprintId={selectedSprintId}
               sprints={sprints}
+              toolbarSlot={boardToolbarEl}
             />
           )}
         </div>
@@ -113,6 +115,7 @@ export function RetroPage({
             <div className="flex shrink-0 items-center gap-2">
               <SprintPlannerPresenceAvatars viewers={boardViewers} />
               <SprintPlannerTimer selectedSprintId={selectedSprintId} surface="glass" />
+              <div ref={setBoardToolbarEl} className="contents" />
               {selectedSprintId == null ? null : (
                 <Button
                   aria-label={metricsOpen ? t('retro.hideMetrics') : t('retro.showMetrics')}

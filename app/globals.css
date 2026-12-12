@@ -1807,6 +1807,106 @@ textarea:focus-visible,
 }
 
 /*
+ * Фон доски ретро (`RETRO_BACKGROUNDS`). Светлая тема — пастель, тёмная — глубокий тон:
+ * стекло колонок и шапки остаётся читаемым без отдельных правил под каждый фон.
+ */
+.retro-bg-blue {
+  background: #bfdbfe;
+}
+
+.dark .retro-bg-blue {
+  background: #16294d;
+}
+
+.retro-bg-teal {
+  background: #99f6e4;
+}
+
+.dark .retro-bg-teal {
+  background: #0e3533;
+}
+
+.retro-bg-green {
+  background: #bbf7d0;
+}
+
+.dark .retro-bg-green {
+  background: #143523;
+}
+
+.retro-bg-amber {
+  background: #fde68a;
+}
+
+.dark .retro-bg-amber {
+  background: #3d2c0d;
+}
+
+.retro-bg-rose {
+  background: #fecdd3;
+}
+
+.dark .retro-bg-rose {
+  background: #431a28;
+}
+
+.retro-bg-violet {
+  background: #ddd6fe;
+}
+
+.dark .retro-bg-violet {
+  background: #2b1f52;
+}
+
+.retro-bg-ocean {
+  background: linear-gradient(135deg, #a5f3fc 0%, #bfdbfe 50%, #c7d2fe 100%);
+}
+
+.dark .retro-bg-ocean {
+  background: linear-gradient(135deg, #0c3644 0%, #16294d 50%, #25215c 100%);
+}
+
+.retro-bg-forest {
+  background: linear-gradient(135deg, #d9f99d 0%, #bbf7d0 50%, #99f6e4 100%);
+}
+
+.dark .retro-bg-forest {
+  background: linear-gradient(135deg, #263612 0%, #143523 50%, #0e3533 100%);
+}
+
+.retro-bg-dawn {
+  background: linear-gradient(135deg, #fde68a 0%, #fecdd3 55%, #ddd6fe 100%);
+}
+
+.dark .retro-bg-dawn {
+  background: linear-gradient(135deg, #3d2c0d 0%, #431a28 55%, #2b1f52 100%);
+}
+
+.retro-bg-sunset {
+  background: linear-gradient(135deg, #fed7aa 0%, #fecaca 50%, #f5d0fe 100%);
+}
+
+.dark .retro-bg-sunset {
+  background: linear-gradient(135deg, #44240f 0%, #47181c 50%, #43184d 100%);
+}
+
+.retro-bg-aurora {
+  background: linear-gradient(135deg, #a7f3d0 0%, #bae6fd 50%, #ddd6fe 100%);
+}
+
+.dark .retro-bg-aurora {
+  background: linear-gradient(135deg, #0f3a2b 0%, #0f3147 50%, #2b1f52 100%);
+}
+
+.retro-bg-dusk {
+  background: linear-gradient(135deg, #c7d2fe 0%, #f5d0fe 55%, #fecdd3 100%);
+}
+
+.dark .retro-bg-dusk {
+  background: linear-gradient(135deg, #25215c 0%, #43184d 55%, #431a28 100%);
+}
+
+/*
  * Стеклянная капсула (планер, бэклог).
  * Светлая доска почти белая: плотная белая заливка и белая кромка не читаются как стекло.
  * Белая вуаль 60% и saturate 1: цвет карточек читается без усиления.

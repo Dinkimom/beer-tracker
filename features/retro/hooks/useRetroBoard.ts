@@ -8,6 +8,7 @@ import { useCallback, useMemo, useRef } from 'react';
 
 import { fetchRetroColumnTemplate } from '@/lib/api/retroColumnTemplate';
 import { saveRetroBoard } from '@/lib/api/sprints';
+import { setRetroBackground } from '@/lib/retro/retroBackground';
 import {
   type RetroBoard,
   type RetroColumn,
@@ -28,6 +29,7 @@ import {
   updateRetroCardText,
 } from '@/lib/retro/retroBoard';
 import { mergeRetroBoards } from '@/lib/retro/retroBoardMerge';
+import { type RetroBackground } from '@/lib/retro/retroBoardShared';
 
 import { useRetroIdentity } from '../retroIdentity';
 
@@ -138,6 +140,12 @@ export function useRetroBoard(
     },
     [commit, me, sprintId]
   );
+  const setBackground = useCallback(
+    (background: RetroBackground | null) => {
+      commit((current) => setRetroBackground(current, sprintId, background));
+    },
+    [commit, sprintId]
+  );
   const moveCard = useCallback(
     (cardId: string, columnId: string) => {
       commit((current) => moveRetroCard(current, sprintId, cardId, columnId));
@@ -174,6 +182,7 @@ export function useRetroBoard(
     previousSprintId,
     removeColumn,
     renameColumn,
+    setBackground,
     store,
   };
 }
