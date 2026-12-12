@@ -291,7 +291,7 @@ export function buildDemoSprintTasks(): Task[] {
     // сайдбар предлагает поставить её в план.
     task({
       id: 'DEMO-113',
-      createdAt: '2026-10-16T08:00:00.000Z',
+      createdAt: '2026-10-15T07:30:00.000Z',
       name: 'Mobile: Apple Pay sheet',
       assignee: DEMO_DEV_DANA,
       assigneeName: DEMO_DEV_DISPLAY.dana.name,

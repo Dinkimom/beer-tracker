@@ -73,6 +73,10 @@ export function buildDemoIssueChangelogs(): Record<string, IssueChangelogWithCom
     'DEMO-110': pack([
       statusChange('demo-110-1', '2026-10-16T06:00:00.000Z', OPEN, IN_PROGRESS),
     ]),
+    // Взята мимо доски в четверг 15.10 — призрак на доске стоит с этого дня, а не с «сегодня».
+    'DEMO-113': pack([
+      statusChange('demo-113-1', '2026-10-15T08:00:00.000Z', OPEN, IN_PROGRESS),
+    ]),
     'DEMO-112': pack([
       statusChange('demo-112-1', '2026-10-13T07:00:00.000Z', OPEN, IN_PROGRESS),
       statusChange('demo-112-2', '2026-10-14T09:00:00.000Z', IN_PROGRESS, BLOCKED),

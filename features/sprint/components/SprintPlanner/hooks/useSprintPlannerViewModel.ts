@@ -140,6 +140,7 @@ export function useSprintPlannerViewModel({
     swimlaneTaskIssueCommentsMap,
   } = useSprintPlannerSwimlaneData({
     allTasksForDrag,
+    board: state.board,
     swimlaneFactTimelineEnabled,
   });
 

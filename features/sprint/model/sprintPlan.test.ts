@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { getPartsPerDay } from '@/constants';
 
-import { SprintPlan, takenInWorkPosition } from './sprintPlan';
+import { SprintPlan, takenInWorkAtMs, takenInWorkPosition } from './sprintPlan';
 
 function task(id: string, fields: Partial<Task> = {}): Task {
   return { id, link: `https://t/${id}`, name: id, team: 'Web', ...fields };
@@ -89,8 +89,21 @@ describe('SprintPlan', () => {
     expect(store.setPositionsWithSave).not.toHaveBeenCalled();
   });
 
-  it('взятая в работу мимо доски задача встаёт на «сейчас» в строке исполнителя', () => {
-    const board = { currentCell: 7, developerIds: new Set(['dev-1']), timelineTotalCells: 30 };
+  it('взяли в работу — первый переход в статус «в работе», возврат в открытые не сбрасывает', () => {
+    expect(
+      takenInWorkAtMs([
+        { startTimeMs: 100, statusKey: 'open' },
+        { startTimeMs: 200, statusKey: 'inProgress' },
+        { startTimeMs: 300, statusKey: 'open' },
+        { startTimeMs: 400, statusKey: 'inReview' },
+      ])
+    ).toBe(200);
+    expect(takenInWorkAtMs([{ startTimeMs: 100, statusKey: 'open' }])).toBeNull();
+    expect(takenInWorkAtMs([])).toBeNull();
+  });
+
+  it('взятая в работу мимо доски задача встаёт от ячейки взятия в строке исполнителя', () => {
+    const board = { startCell: 7, developerIds: new Set(['dev-1']), timelineTotalCells: 30 };
     expect(takenInWorkPosition(task('A-1', { assignee: 'dev-1', storyPoints: 2 }), board)).toEqual({
       assignee: 'dev-1',
       duration: 2,
@@ -107,8 +120,8 @@ describe('SprintPlan', () => {
 
   it('в конце спринта призрак взятой в работу задачи не выходит за его край', () => {
     const position = takenInWorkPosition(task('A-1', { assignee: 'dev-1', storyPoints: 2 }), {
-      currentCell: 30,
       developerIds: new Set(['dev-1']),
+      startCell: 30,
       timelineTotalCells: 30,
     });
     expect(position!.startDay * getPartsPerDay() + position!.startPart + position!.duration).toBe(30);

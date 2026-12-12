@@ -1,3 +1,4 @@
+import type { StatusDuration } from '@/features/task/components/TaskTimeline/types';
 import type { Task } from '@/types';
 
 import { QueryClient } from '@tanstack/react-query';
@@ -6,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { SprintMovePlacementStore } from '@/lib/layers/application/mobx/stores/sprintMovePlacementStore';
 import { TaskPositionsStore } from '@/lib/layers/application/mobx/stores/taskPositionsStore';
+import { setPlannerNowOverride } from '@/utils/plannerClock';
 
 import { SprintBoard } from './SprintBoard';
 import { createSprintComments } from './sprintComments';
@@ -17,7 +19,11 @@ function task(id: string, overrides: Partial<Task> = {}): Task {
   return { id, link: `https://t/${id}`, name: id, team: 'Web', ...overrides };
 }
 
-function setup(tasks: Task[], developers: Array<{ id: string }> = []) {
+function setup(
+  tasks: Task[],
+  developers: Array<{ id: string }> = [],
+  sprint: { end: string | null; start: string | null } = { end: null, start: null }
+) {
   const queryClient = new QueryClient();
   queryClient.setQueryData(KEY, { developers, sprintInfo: null, tasks });
   const movePlacement = new SprintMovePlacementStore();
@@ -30,9 +36,9 @@ function setup(tasks: Task[], developers: Array<{ id: string }> = []) {
     movePlacement,
     positions,
     queryClient,
-    sprintEndDate: null,
+    sprintEndDate: sprint.end,
     sprintId: 7,
-    sprintStartDate: null,
+    sprintStartDate: sprint.start,
     tasksQueryKey: KEY,
   });
   return { board, movePlacement, positions, queryClient };
@@ -138,6 +144,33 @@ describe('SprintBoard', () => {
     expect(positions.positions.get('A-1')).toMatchObject({ assignee: 'ann', duration: 1, plannedDuration: 1 });
     expect(board.takenOutsidePlan.size).toBe(0);
     expect(positions.canUndo).toBe(true);
+  });
+
+  it('призрак стоит от дня, когда задачу взяли в работу; взяли до спринта — с его начала', () => {
+    setPlannerNowOverride(new Date(2026, 9, 16, 12, 0));
+    const { board } = setup(
+      [
+        task('A-1', { assignee: 'ann', status: 'in-progress', storyPoints: 1 }),
+        task('A-2', { assignee: 'ann', status: 'in-progress', storyPoints: 1 }),
+        task('A-3', { assignee: 'ann', status: 'in-progress', storyPoints: 1 }),
+      ],
+      [{ id: 'ann' }],
+      { end: '2026-10-24', start: '2026-10-13' }
+    );
+    const phase = (statusKey: string, at: Date) => ({ startTimeMs: at.getTime(), statusKey }) as StatusDuration;
+    // Пока истории нет — от «сейчас» (пятница 16.10, день 3).
+    expect(board.takenOutsidePlan.get('A-1')?.startDay).toBe(3);
+
+    board.setStatusHistory(
+      new Map([
+        ['A-1', [phase('open', new Date(2026, 9, 13, 10, 0)), phase('inProgress', new Date(2026, 9, 14, 12, 0))]],
+        ['A-2', [phase('inProgress', new Date(2026, 9, 8, 12, 0))]],
+      ])
+    );
+    expect(board.takenOutsidePlan.get('A-1')?.startDay).toBe(1);
+    expect(board.takenOutsidePlan.get('A-2')).toMatchObject({ startDay: 0, startPart: 0 });
+    expect(board.takenOutsidePlan.get('A-3')?.startDay).toBe(3);
+    setPlannerNowOverride(null);
   });
 
   it('чья задача: строка доски важнее исполнителя в трекере, без карточки — исполнитель', () => {

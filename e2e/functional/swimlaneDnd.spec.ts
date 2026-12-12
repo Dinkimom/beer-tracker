@@ -17,7 +17,7 @@ import {
  * Планирование на свимлейне «По исполнителям» (TC-021…025, TC-028, TC-190). Раскладка фикстуры на старте:
  * DEMO-104 — Guido (bob), ячейки 0–2; DEMO-106 — Linus (alice), 9–11; DEMO-109 — Ken (erin), 0–5;
  * DEMO-112 — Ken, 24–26 (последние ячейки спринта); DEMO-111 — в сайдбаре; у Ken свободны ячейки 6–8.
- * DEMO-113 (John, dana) — в работе, но не в плане: стоит призраком на сегодняшнем дне (пятница 16.10, день 3).
+ * DEMO-113 (John, dana) — в работе, но не в плане: стоит призраком со дня, когда её взяли (четверг 15.10, день 2), а не с «сегодня» (16.10).
  * Ячейка = треть дня, день 2 (четверг 15.10) — ячейки 6–8.
  */
 
@@ -40,10 +40,10 @@ test('TC-190: задача, взятая в работу мимо доски, с
   const offer = page.locator('[data-swimlane] [data-task-id="DEMO-113"] [data-taken-in-work-offer]');
   const undo = page.getByRole('button', { name: new RegExp(`^${en.sprintPlanner.controls.undoPlanChange}`) });
 
-  // Призрак — в строке исполнителя на сегодняшнем дне, в сайдбаре задачи нет.
+  // Призрак — в строке исполнителя со дня взятия в работу (четверг, день 2), в сайдбаре задачи нет.
   await expect.poll(() => cardPlacement(page, 'DEMO-113')).toMatchObject({ lane: DEMO_DEV_DANA, length: 2 });
   const placement = await cardPlacement(page, 'DEMO-113');
-  expect(Math.floor((placement?.start ?? 0) / 3)).toBe(3);
+  expect(Math.floor((placement?.start ?? 0) / 3)).toBe(2);
   await expect(offer).toContainText(en.sprintPlanner.swimlane.takenInWork.label);
   await expect(sidebarCard(page, 'DEMO-113')).toHaveCount(0);
   await expect(page.locator('[data-taken-in-work-offer]')).toHaveCount(1);

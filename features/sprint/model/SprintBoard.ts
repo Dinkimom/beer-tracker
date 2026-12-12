@@ -1,5 +1,6 @@
 import type { SprintComments } from './sprintComments';
 import type { SprintLinks } from './sprintLinks';
+import type { StatusDuration } from '@/features/task/components/TaskTimeline/types';
 import type { SprintMovePlacementStore } from '@/lib/layers/application/mobx/stores/sprintMovePlacementStore';
 import type { TaskPositionsStore } from '@/lib/layers/application/mobx/stores/taskPositionsStore';
 import type { Developer, Task, TaskLink, TaskPosition } from '@/types';
@@ -13,12 +14,13 @@ import { createQATasksMap } from '@/features/qa/utils/qaTaskUtils';
 import { patchSprintTasksQuery } from '@/features/task/hooks/useTasks';
 import { stampPlanDraftTasks, stampPlanDraftTasksMap } from '@/features/task/utils/planAssigneeDraft';
 import { mergeDbPositionsWithTrackerDateFallbacks, parseTrackerIsoDateOnlyLocal } from '@/lib/planner-timeline';
+import { dateTimeToFractionalCellInRange } from '@/lib/planner-timeline/sprintCellUtils';
 import { plannerLinkInvolvesComment } from '@/lib/planner/plannerLinkPersistence';
 import { getCurrentSprintCell, resolveSprintTimelineWorkingDaysCount } from '@/utils/dateUtils';
 
 import { SprintNotes } from './sprintNotes';
 import { computePeopleLoad, type PeopleLoad } from './sprintPeopleLoad';
-import { SprintPlan, takenInWorkPosition } from './sprintPlan';
+import { SprintPlan, takenInWorkAtMs, takenInWorkPosition } from './sprintPlan';
 import { taskPositionMapsHaveSameEntries } from './taskPositionMaps';
 
 interface SprintTasksSnapshot {
@@ -71,6 +73,9 @@ function sameStringMapEntries(a: ReadonlyMap<string, string>, b: ReadonlyMap<str
 export class SprintBoard {
   snapshot: SprintTasksSnapshot | undefined;
 
+  /** История статусов задач (та же, что рисует полосы факта) — из неё берётся, когда задачу взяли в работу. */
+  private statusHistory: ReadonlyMap<string, StatusDuration[]> = new Map();
+
   /** Действия с заметками, фото и схемами доски. */
   readonly notes: SprintNotes;
 
@@ -100,7 +105,7 @@ export class SprintBoard {
       tasksMap: () => this.tasksMap,
       updateTasks: (updater) => this.updateTasks(updater),
     });
-    makeObservable<SprintBoard, 'plannedPositions' | 'rowAssigneeById' | 'setSnapshot' | 'taskIndex'>(this, {
+    makeObservable<SprintBoard, 'plannedPositions' | 'rowAssigneeById' | 'setSnapshot' | 'statusHistory' | 'taskIndex'>(this, {
       allTasksForDrag: computed,
       displayPositions: computed,
       developers: computed,
@@ -111,7 +116,9 @@ export class SprintBoard {
       rowAssigneeById: computed({ equals: sameStringMapEntries }),
       rowAssigneeOf: computed,
       setSnapshot: action,
+      setStatusHistory: action,
       snapshot: observable.ref,
+      statusHistory: observable.ref,
       takenOutsidePlan: computed,
       taskIndex: computed,
       tasks: computed,
@@ -288,25 +295,39 @@ export class SprintBoard {
     });
   }
 
+  /** История статусов задач доски пришла или обновилась (запрос делает планер, модель её только читает). */
+  setStatusHistory(history: ReadonlyMap<string, StatusDuration[]>): void {
+    this.statusHistory = history;
+  }
+
   /**
    * Взято в работу мимо доски (например, через агента): задача спринта уже в работе, а в плане её
-   * нет. Доска показывает её призраком в строке исполнителя от «сейчас» — видно, куда ушло время, —
-   * и предлагает добавить в план. Ключ — id задачи, значение — где стоит призрак.
+   * нет. Доска показывает её призраком в строке исполнителя от момента, когда её взяли (до начала
+   * спринта — от его первой ячейки; истории статусов ещё нет — от «сейчас»): видно, куда ушло время.
+   * И предлагает добавить в план. Ключ — id задачи, значение — где стоит призрак.
    */
   get takenOutsidePlan(): Map<string, TaskPosition> {
     const planned = this.plannedPositions;
     const partsPerDay = getPartsPerDay();
     const workingDays = resolveSprintTimelineWorkingDaysCount(this.deps.sprintStartDate, this.deps.sprintEndDate);
     const sprintStartDate = parseTrackerIsoDateOnlyLocal(this.deps.sprintStartDate);
-    const board = {
-      currentCell: sprintStartDate ? getCurrentSprintCell(sprintStartDate, partsPerDay, workingDays) : 0,
-      developerIds: new Set(this.developers.map((developer) => developer.id)),
-      timelineTotalCells: workingDays * partsPerDay,
-    };
+    const timelineTotalCells = workingDays * partsPerDay;
+    const currentCell = sprintStartDate ? getCurrentSprintCell(sprintStartDate, partsPerDay, workingDays) : 0;
+    const developerIds = new Set(this.developers.map((developer) => developer.id));
     const ghosts = new Map<string, TaskPosition>();
     for (const task of this.tasks) {
       if (task.status !== 'in-progress' || task.isLocalTask || planned.has(task.id)) continue;
-      const position = takenInWorkPosition(task, board);
+      const takenAt = takenInWorkAtMs(this.statusHistory.get(task.id) ?? []);
+      const takenCell =
+        sprintStartDate && takenAt !== null
+          ? Math.floor(dateTimeToFractionalCellInRange(sprintStartDate, new Date(takenAt), timelineTotalCells))
+          : currentCell;
+      const position = takenInWorkPosition(task, {
+        developerIds,
+        // Взяли раньше спринта — с его начала; позже «сейчас» призрак не уезжает.
+        startCell: Math.max(0, Math.min(takenCell, currentCell)),
+        timelineTotalCells,
+      });
       if (position) ghosts.set(task.id, position);
     }
     return ghosts;

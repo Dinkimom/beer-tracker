@@ -9,6 +9,7 @@ import {
 } from '@/features/task/utils/canAutoAddTaskToSwimlane';
 import { getTaskPoints } from '@/features/task/utils/taskUtils';
 import { storyPointsToTimeslots } from '@/lib/pointsUtils';
+import { mapStatus } from '@/utils/statusMapper';
 
 import {
   clearTaskScheduleDatesInList,
@@ -16,14 +17,28 @@ import {
 } from './clearTaskScheduleDates';
 import { handleTaskResizeAfterResize } from './resizeEstimate';
 
+/** Когда задачу взяли в работу: первый переход в статус «в работе» по истории статусов; null — не брали. */
+export function takenInWorkAtMs(
+  statusHistory: ReadonlyArray<{ startTimeMs: number; statusKey: string }>
+): number | null {
+  let takenAt: number | null = null;
+  for (const phase of statusHistory) {
+    if (mapStatus(phase.statusKey) === 'in-progress' && (takenAt === null || phase.startTimeMs < takenAt)) {
+      takenAt = phase.startTimeMs;
+    }
+  }
+  return takenAt;
+}
+
 /**
- * Где показать задачу, которую взяли в работу мимо доски: строка исполнителя, от «сейчас» — там,
- * где она делается на самом деле. Длительность — из оценки (без оценки — одна ячейка); у конца
- * спринта карточка сдвигается влево, чтобы не выйти за край. null — исполнителя нет на доске.
+ * Где показать задачу, которую взяли в работу мимо доски: строка исполнителя, от ячейки, когда её
+ * взяли (`startCell`; истории статусов нет — от «сейчас»). Длительность — из оценки (без оценки —
+ * одна ячейка); у конца спринта карточка сдвигается влево, чтобы не выйти за край.
+ * null — исполнителя нет на доске.
  */
 export function takenInWorkPosition(
   task: Task,
-  board: { currentCell: number; developerIds: ReadonlySet<string>; timelineTotalCells: number }
+  board: { developerIds: ReadonlySet<string>; startCell: number; timelineTotalCells: number }
 ): TaskPosition | null {
   const assigneeId = resolveAutoAddAssigneeId(task);
   if (!assigneeId || !board.developerIds.has(assigneeId)) {
@@ -31,7 +46,7 @@ export function takenInWorkPosition(
   }
   const partsPerDay = getPartsPerDay();
   const duration = Math.max(1, storyPointsToTimeslots(getTaskPoints(task)));
-  const startCell = Math.max(0, Math.min(board.currentCell, board.timelineTotalCells - duration));
+  const startCell = Math.max(0, Math.min(board.startCell, board.timelineTotalCells - duration));
   return {
     assignee: assigneeId,
     duration,
