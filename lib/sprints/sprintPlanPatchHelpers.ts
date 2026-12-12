@@ -1,5 +1,5 @@
 import type { FeatureLanesDocument } from '@/lib/sprints/featureLanesDocument';
-import type { SprintContextPosition } from '@/lib/sprints/sprintContextTypes';
+import type { SprintContextPosition, SprintContextUnplannedTask } from '@/lib/sprints/sprintContextTypes';
 import type { SprintPlanPatchOp } from '@/lib/sprints/sprintPlanPatchTypes';
 
 import { emptyFeatureLanesDocument } from '@/lib/sprints/featureLanesDocument';
@@ -101,7 +101,13 @@ function applySimOp(
   if (op.op !== 'upsertPosition') {
     return;
   }
-  byTask.set(op.taskId, copyEnrichment(byTask.get(op.taskId), toSimPosition(op)));
+  const prev = byTask.get(op.taskId);
+  const next = copyEnrichment(prev, toSimPosition(op));
+  // Карточка задачи, ушедшей из спринта, остаётся скрытой, пока патч не вернёт задачу в спринт.
+  if (prev?.inTrackerSprint === false && !op.syncToTracker) {
+    next.inTrackerSprint = false;
+  }
+  byTask.set(op.taskId, next);
 }
 
 /** Apply position upsert/delete ops in-memory for capacity preview. */
@@ -114,6 +120,18 @@ export function simulatePositionsAfterPatch(
     applySimOp(byTask, op);
   }
   return [...byTask.values()];
+}
+
+/**
+ * Карточки задач без позиции (`boardCard`) после патча: deletePosition снимает даты в трекере —
+ * карточка с доски уходит; upsertPosition ставит задачу в план, её считают по позиции.
+ */
+export function simulateUnplannedTasksAfterPatch(
+  current: readonly SprintContextUnplannedTask[] | undefined,
+  ops: readonly SprintPlanPatchOp[]
+): SprintContextUnplannedTask[] {
+  const removed = new Set(ops.flatMap((op) => (op.op === 'deletePosition' ? [op.taskId] : [])));
+  return (current ?? []).filter((task) => !removed.has(task.taskId));
 }
 
 function formatPositionAnchor(

@@ -35,6 +35,18 @@ describe('trackerDatesToCellRange', () => {
     expect(range).toEqual({ duration: 9, startDay: 0, startPart: 0 });
   });
 
+  it('считает по переданной шкале, а не по активной шкале планера', () => {
+    const range = trackerDatesToCellRange({
+      deadline: '2025-01-08',
+      scale: { estimateUnit: 'timeslot', timeslotsPerDay: 2 },
+      sprintStartDate: monday,
+      start: '2025-01-06',
+      task: { storyPoints: 5, team: 'Back' },
+      workingDaysCount: 10,
+    });
+    expect(range).toEqual({ duration: 6, startDay: 0, startPart: 0 });
+  });
+
   it('uses estimate duration when only start is set', () => {
     const range = trackerDatesToCellRange({
       sprintStartDate: monday,

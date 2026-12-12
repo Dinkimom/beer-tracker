@@ -54,7 +54,7 @@ Tools:
   - `include: ["previousSprint"]` — **`previousSprint`**: предыдущий спринт той же доски, по людям (`people[]`), только задачи, которые трекер ещё держит в нём и которые не сделаны, — входящий хвост. `parts` — сколько частей плана у них осталось с сегодня (`partsLeft`); у задач — `state` (как `positions[].schedule.state`), `plannedStart` / `plannedEnd`, `onBoard` (`false` — в спринте трекера без карточки, без дат). Для планирования следующего спринта, пока идёт текущий: реальная загрузка человека = хвост + новая работа. Фильтр `assigneeId` действует и здесь.
   - `include: ["nextSprint"]` — **`nextSprint`** той же формы: всё, что уже стоит в следующем спринте доски; `parts` — длина карточек. Соседа нет или он не загрузился — `meta.warnings` (`nextSprint_missing`, `previousSprint_unavailable` …). Каждый сосед — ещё одна загрузка контекста спринта (несколько секунд).
   - `include: ["dependencies"]` — блок **`dependencies`**: у задач спринта со связями — `waitsFor` (что задача ждёт: `blocked_by` трекера и стрелки доски в неё), `blocks` (кто ждёт её), `relates` (relates и свои фразы трекера, `label`). У другой стороны: `via` (`tracker` / `board`), `inThisSprint`, `done`, `statusCategory`, `sprint` (спринт трекера, где задача сейчас, если не этот), `plannedStart` / `plannedEnd` по её карточке на доске того спринта; `risk` — `not_planned` (не сделана и нет ни на одной доске) или `ends_after_start` (по плану кончается в день начала ждущей задачи или позже). `waitingOutside` — задачи спринта, которые ждут незакрытое вне спринта. Стрелки доски живут в одном спринте, межспринтовые зависимости — только из связей трекера. Задач вне спринта читается до 40 (`dependencies_partial`).
-- `get_sprint_capacity(sprintId, featureId?, assigneeId?)` — capacity (overlaps / gaps / overloaded / `dutyRisks`) + roster `teamMembers` с ролями. Дежурство капасити не уменьшает: работа в день дежурства попадает в `dutyRisks` как риск, а не в `overloaded` (A2)
+- `get_sprint_capacity(sprintId, featureId?, assigneeId?)` — capacity (overlaps / gaps / overloaded / `dutyRisks`) + roster `teamMembers` с ролями. Считается по доске, как её видит человек (см. «Доска глазами человека» ниже). Дежурство капасити не уменьшает: работа в день дежурства попадает в `dutyRisks` как риск, а не в `overloaded` (A2)
 - `get_feature_context(sprintId, featureId)` — тот же graph, но `featureId` обязателен
 - `search_issues(boardId, query?, status?, statusType?, …)` — поиск задач на доске/бэклоге; фильтр «в работе» — через `statusCategory` / `statusType` с эвристиками
 - `get_issue(issueKey, includeComments?)` — живая задача: description, links, comments
@@ -182,9 +182,10 @@ curl -sS \
 | Field | Meaning |
 |-------|---------|
 | `meta` | `schemaVersion`, `sprintId`, `organizationId`, **`partsPerDay`** (из настроек орги), legend, optional `sprintWindow` + `boardId` + `featureId`, `calendarDays[]`, **`today`** (`date`, `day` — индекс рабочего дня или `null` в выходной и вне спринта, `relation`: `before_sprint` / `in_sprint` / `after_sprint`), `warnings[]` |
-| `positions` | Placements + soft tracker fields (`status` / `statusDisplay` / `statusType` / **`statusCategory`** / `sprintHistory`) + **`planVsActual`** + **`schedule`** — где задача должна быть сегодня по плану доски: `state` (`scheduled` окно впереди / `due_today` начинается сегодня / `in_window` идёт / `overdue` окно кончилось, не сделана / `done`), `partsLeft` (частей плана с начала сегодня), `notStartedForDays` (не начата, а по плану идёт уже N рабочих дней) |
+| `positions` | Placements + soft tracker fields (`status` / `statusDisplay` / `statusType` / **`statusCategory`** / `sprintHistory`, `storyPoints` / `testPoints` / `labels` — как на доске, через настройки интеграции) + **`planVsActual`** + **`schedule`** — где задача должна быть сегодня по плану доски: `state` (`scheduled` окно впереди / `due_today` начинается сегодня / `in_window` идёт / `overdue` окно кончилось, не сделана / `done`), `partsLeft` (частей плана с начала сегодня), `notStartedForDays` (не начата, а по плану идёт уже N рабочих дней) |
 | `agenda` | Sorted timeline view: day/part/date + task + assignee name + summary |
-| `capacity` | Per-person load vs free parts (**tasks only**; notes ignored), overlaps, gaps, overloaded |
+| `capacity` | Per-person load vs free parts (**tasks only**; notes ignored), overlaps, gaps, overloaded — по видимой доске |
+| `unplannedTasks` | Задачи спринта трекера без сохранённой позиции: `storyPoints`, `labels`, `start` / `deadline` из трекера; `boardCard` — где доска рисует задачу по этим датам |
 | `featureLanes` | `draftRows`, `orderIds`, `hiddenIds` |
 | `notes` | Notes / diagrams / images; `width` (части), `height` (строки), `color` (у текстовых); у схем `diagramText` (весь текст) и `diagramGraph` — вся схема: `nodes[{id, shape, label, box, in?, group?, fill?, stroke?}]` в порядке чтения (`box` — `[x, y, w, h]` от левого верхнего угла схемы, `in` — наименьшая рамка или фрейм, где лежит узел, `group` — группа Excalidraw, цвета — если не стандартные) и все стрелки `edges[{from, to, label?, heads?}]`; у свободного конца `null` и рядом `fromPoint`/`toPoint` с ближайшим узлом `fromNear`/`toNear`; пустая схема — поля нет; `updatedAt` / `updatedBy` / `version`; do **not** block capacity |
 | `taskLinks` | Arrows |
@@ -192,6 +193,16 @@ curl -sS \
 | `availability` | Board events overlapping sprint window when known |
 
 `day` = working-day index; `part` = `0 .. meta.partsPerDay-1`.
+
+### Доска глазами человека
+
+Контекст и капасити описывают ту же доску, что видит человек, а не строки `task_positions`:
+
+- **Задача без позиции, но с датами в трекере** стоит на свимлейне по этим датам ([S7](./BUSINESS_RULES.md)). В контексте она остаётся в `unplannedTasks` и несёт `boardCard` (`assigneeId`, `startDay`, `startPart`, `duration`, `startDate`, `endDate`, `source: tracker_dates`); в `capacity` входит в нагрузку и пересечения. Без `boardCard` задача лежит только в бэклоге спринта.
+- **Сохранённая карточка задачи, которой в спринте трекера уже нет** (`positions[].inTrackerSprint: false`), на доске скрыта и в `capacity` не считается.
+- Оценки и метки (`storyPoints`, `testPoints`, `labels`) читаются через настройки интеграции организации, как в планере: в Jira оценка лежит в своём поле.
+
+Призрак задачи, взятой в работу мимо доски (M11), в контекст пока не попадает: у такой задачи нет ни позиции, ни `boardCard`, её видно по `statusCategory: in-progress` в `unplannedTasks`.
 
 ## Optional: local stdio
 

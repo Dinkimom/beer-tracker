@@ -9,7 +9,7 @@ import { resolveMcpIssueStatusCategory } from '@/lib/mcp/resolveMcpIssueStatusCa
 import { buildSprintCards } from '@/lib/quarterlyPlans/quarterlyPlanSprintCards';
 import { loadSprintTaskCompletionRules } from '@/lib/sprints/loadSprintTaskCompletionRules';
 import { buildSprintContextDependencies, type DependencyTaskInfo } from '@/lib/sprints/sprintContextDependencies';
-import { mapSprintHistory } from '@/lib/sprints/sprintContextEnrichment';
+import { mapSprintHistory } from '@/lib/sprints/sprintContextIssues';
 import { cardDatesOfPayload, sprintTaskDone } from '@/lib/sprints/sprintContextToday';
 import { isTaskCompleted, type SprintTaskCompletionRules } from '@/lib/sprints/sprintTaskCompletion';
 import { listTaskCardSpans } from '@/lib/sprints/taskPositionsRepository';

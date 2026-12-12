@@ -10,6 +10,7 @@ import type {
 } from '@/lib/sprints/sprintContextTypes';
 
 import { DEFAULT_PLANNER_TIMELINE_SCALE } from '@/lib/plannerTimelineScale';
+import { sprintContextVisiblePositions } from '@/lib/sprints/sprintContextBoardCards';
 import { holidayDayIndexSet } from '@/lib/sprints/sprintContextHolidays';
 
 /** Сетка частей дня из payload (2–4), иначе дефолт шкалы планера. */
@@ -363,13 +364,18 @@ function buildCapacitySummary(
   return summaryParts.join(' · ');
 }
 
+/**
+ * Капасити считается по доске, как её видит человек: карточки задач без позиции, стоящие по датам
+ * трекера (`unplannedTasks[].boardCard`), в нагрузке и пересечениях есть, а скрытые карточки задач,
+ * ушедших из спринта (`inTrackerSprint: false`), — нет.
+ */
 export function buildSprintContextCapacity(
-  payload: Pick<SprintContextPayload, 'availability' | 'meta' | 'positions'>
+  payload: Pick<SprintContextPayload, 'availability' | 'meta' | 'positions' | 'unplannedTasks'>
 ): SprintContextCapacityReport {
   const calendarDays = payload.meta.calendarDays ?? [];
   const holidayDays = holidayDayIndexSet(payload.meta.holidayDays);
   const partsPerDay = resolvePartsPerDay(payload.meta.partsPerDay);
-  const byAssignee = groupPositionsByAssignee(payload.positions);
+  const byAssignee = groupPositionsByAssignee(sprintContextVisiblePositions(payload));
   const people: SprintContextCapacityPerson[] = [];
   for (const [assigneeId, positions] of byAssignee) {
     const assigneeName = positions.find((p) => p.assigneeName)?.assigneeName ?? null;

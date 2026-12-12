@@ -11,7 +11,7 @@ import {
 
 function basePayload(
   overrides: Partial<SprintContextPayload> = {}
-): Pick<SprintContextPayload, 'availability' | 'meta' | 'positions'> {
+): Pick<SprintContextPayload, 'availability' | 'meta' | 'positions' | 'unplannedTasks'> {
   return {
     availability: [],
     meta: {
@@ -62,6 +62,37 @@ describe('expandPositionOccupiedCells', () => {
 });
 
 describe('buildSprintContextCapacity', () => {
+  it('считает доску, как её видит человек: карточка по датам трекера пересекается, скрытая — нет', () => {
+    const card = {
+      assigneeId: 'u1',
+      duration: 1,
+      isQa: false,
+      plannedDuration: null,
+      plannedStartDay: null,
+      plannedStartPart: null,
+      startDay: 0,
+      startPart: 0,
+    };
+    const report = buildSprintContextCapacity(
+      basePayload({
+        positions: [
+          { ...card, taskId: 'RND-1' },
+          { ...card, inTrackerSprint: false, startDay: 1, taskId: 'RND-2' },
+        ],
+        unplannedTasks: [
+          {
+            boardCard: { assigneeId: 'u1', duration: 1, source: 'tracker_dates', startDay: 0, startPart: 0 },
+            summary: 'Без позиции, с датами в трекере',
+            taskId: 'RND-3',
+          },
+        ],
+      })
+    );
+    const person = report.people[0];
+    expect(person?.overlaps).toEqual([{ cell: { day: 0, part: 0 }, date: '2026-09-07', taskIds: ['RND-1', 'RND-3'] }]);
+    expect(person?.totalLoadParts).toBe(1);
+  });
+
   it('detects overlap cells and gaps', () => {
     const report = buildSprintContextCapacity(
       basePayload({

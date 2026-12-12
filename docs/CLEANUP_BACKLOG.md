@@ -61,6 +61,7 @@
 
 - **заметно — `boardVersion` не видит заметки, связи и черновики фич:** после патча с `upsertFeatureDraft`, двумя `createNote`, `upsertLink` и `updateNote` версия осталась `4f53cda18c2b` — `ifBoardVersion` не предупредит, если кто-то правил заметки или стрелки. (2026-12-01)
 - **заметно — `upsertFeatureDraft` принимает любой `id`:** схема (`sprintPlanPatchSchema.ts`) не требует префикса `feature-draft:`, а UI считает строку черновиком только с ним (`isFeatureLaneDraftRowId`, `featureLanesDocument.ts`). Проверять префикс или выдавать id на сервере. (2026-12-01)
+- **заметно — призрак задачи, взятой в работу мимо доски (M11), не виден агенту:** доска ставит такую задачу в строку исполнителя и считает в его нагрузке, а в `get_sprint_context` у неё нет ни позиции, ни `boardCard`, и `capacity` её не считает. Нужна история статусов на сервере; правило призрака (`takenInWorkAtMs` / `takenInWorkPosition`, `features/sprint/model/sprintPlan.ts`) перенести в `lib/`, чтобы не писать второе. (2026-12-14)
 - **косметика — смена исполнителя заметки не видна в сводке propose:** `updateNote` с одним `assigneeId` даёт в `summary` «updateNote <id>», в `contentChanges` — одинаковые before/after текста; человек не видит, кому переходит карточка. (2026-12-01)
 
 ## Аудит интерфейса (скилл `ui-audit`)

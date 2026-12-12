@@ -1,6 +1,6 @@
 import type { HolidayCountryCode } from '@/lib/holidays/holidayCountries';
-import type { IssueTrackerIssue } from '@/lib/issueTrackerProvider/types';
 import type {
+  SprintContextCalendarDay,
   SprintContextPayload,
   SprintContextPosition,
   SprintContextSoftMeta,
@@ -9,14 +9,10 @@ import type {
 import type { NextRequest } from 'next/server';
 
 import { readOrgHolidayCountry } from '@/lib/holidays/orgHolidayCountry';
-import {
-  getIssueTrackerProviderClientForOrganization,
-  getIssueTrackerProviderClientFromRequest,
-} from '@/lib/issueTrackerProvider/clientFactory';
-import { resolutionFromCustomFields } from '@/lib/issueTrackerProvider/mapIssueTrackerIssueToTask';
 import { resolveMcpIssueStatusCategory } from '@/lib/mcp/resolveMcpIssueStatusCategory';
 import { findOrganizationById } from '@/lib/organizations';
-import { loadSprintTaskCompletionRules } from '@/lib/sprints/loadSprintTaskCompletionRules';
+import { readPlannerTimelineScale, type PlannerTimelineScale } from '@/lib/plannerTimelineScale';
+import { trackerDatesBoardCard } from '@/lib/sprints/sprintContextBoardCards';
 import { buildSprintContextCapacity } from '@/lib/sprints/sprintContextCapacity';
 import {
   buildSprintContextAgenda,
@@ -28,6 +24,7 @@ import {
 } from '@/lib/sprints/sprintContextEnrichmentHelpers';
 import { resolveFeatureScopeTaskIds } from '@/lib/sprints/sprintContextFilter';
 import { loadSprintContextHolidayDays } from '@/lib/sprints/sprintContextHolidays';
+import { softLoadSprintIssues, type SprintContextIssueInfo } from '@/lib/sprints/sprintContextIssues';
 import { buildPlanVsActual } from '@/lib/sprints/sprintContextPlanVsActual';
 import {
   loadSprintContextTeamMembers,
@@ -42,36 +39,19 @@ import { isTaskCompleted, type SprintTaskCompletionRules } from '@/lib/sprints/s
 import { listStaff } from '@/lib/staffTeams';
 import { getPlannerNow } from '@/utils/plannerClock';
 
-async function loadOrgHolidayCountry(
+async function loadOrgPlannerSettings(
   organizationId: string
-): Promise<HolidayCountryCode> {
+): Promise<{ holidayCountry: HolidayCountryCode; scale: PlannerTimelineScale }> {
   const org = await findOrganizationById(organizationId);
-  return readOrgHolidayCountry(org?.settings);
+  return {
+    holidayCountry: readOrgHolidayCountry(org?.settings),
+    scale: readPlannerTimelineScale(org?.settings),
+  };
 }
 
 interface AssigneeInfo {
   email: string | null;
   name: string;
-}
-
-interface IssueInfo {
-  assigneeDisplay: string | null;
-  assigneeTrackerId: string | null;
-  createdAt: string | null;
-  inSprint: boolean;
-  issueType: string | null;
-  parentKey: string | null;
-  priority: string | null;
-  qaEngineerDisplay: string | null;
-  resolution: string | null;
-  sprintHistory: Array<{ name: string; sprintId: string }>;
-  statusDisplay: string | null;
-  statusId: string | null;
-  statusKey: string | null;
-  statusTypeKey: string | null;
-  storyPoints: number | null;
-  summary: string;
-  testPoints: number | null;
 }
 
 function buildAssigneeLookup(staffRows: Array<{
@@ -116,148 +96,9 @@ function resolveAssignee(
   return staffUuid ? (lookup.byStaffId.get(staffUuid) ?? null) : null;
 }
 
-function issueTypeLabel(issue: IssueTrackerIssue): string | null {
-  const display = issue.type?.display?.trim();
-  if (display) {
-    return display;
-  }
-  const key = issue.type?.key?.trim();
-  return key || null;
-}
-
-export function mapSprintHistory(
-  sprint: IssueTrackerIssue['sprint']
-): Array<{ name: string; sprintId: string }> {
-  if (!sprint) {
-    return [];
-  }
-  const rows = Array.isArray(sprint) ? sprint : [sprint];
-  const byId = new Map<string, { name: string; sprintId: string }>();
-  for (const row of rows) {
-    if (typeof row === 'string') {
-      const id = row.trim();
-      if (id) {
-        byId.set(id, { name: id, sprintId: id });
-      }
-      continue;
-    }
-    const sprintId = String(row.id ?? '').trim();
-    if (!sprintId) {
-      continue;
-    }
-    byId.set(sprintId, {
-      name: row.display?.trim() || sprintId,
-      sprintId,
-    });
-  }
-  return [...byId.values()];
-}
-
-function mapIssueInfo(issue: IssueTrackerIssue, inSprint: boolean): IssueInfo {
-  return {
-    assigneeDisplay: issue.assignee?.display?.trim() || null,
-    assigneeTrackerId: issue.assignee?.id?.trim() || null,
-    createdAt: issue.createdAt?.trim() || null,
-    inSprint,
-    issueType: issueTypeLabel(issue),
-    parentKey: issue.parent?.key?.trim() || null,
-    priority: issue.priority?.display?.trim() || issue.priority?.key?.trim() || null,
-    qaEngineerDisplay: issue.qaEngineer?.display?.trim() || null,
-    resolution: resolutionFromCustomFields(issue.customFields)?.trim() || null,
-    sprintHistory: mapSprintHistory(issue.sprint),
-    statusDisplay: issue.status?.display?.trim() || null,
-    statusId: issue.status?.id?.trim() || null,
-    statusKey: issue.status?.key?.trim() || null,
-    statusTypeKey: issue.statusType?.key?.trim() || null,
-    storyPoints: issue.storyPoints ?? null,
-    summary: issue.summary?.trim() || issue.key,
-    testPoints: issue.testPoints ?? null,
-  };
-}
-
-function mapIssuesByKey(issues: IssueTrackerIssue[]): Map<string, IssueInfo> {
-  const map = new Map<string, IssueInfo>();
-  for (const issue of issues) {
-    if (!issue.key) {
-      continue;
-    }
-    map.set(issue.key, mapIssueInfo(issue, true));
-  }
-  return map;
-}
-
-async function softLoadSprintIssues(input: {
-  organizationId: string;
-  request: NextRequest | null;
-  sprintId: number;
-  sprintStatus?: string;
-  taskIds: string[];
-  useStoredTracker: boolean;
-}): Promise<{
-  /** Справочник статусов для канона «сделано»; null — не загрузился. */
-  completionRules: SprintTaskCompletionRules | null;
-  issuesByKey: Map<string, IssueInfo>;
-  loaded: boolean;
-  warning?: string;
-}> {
-  try {
-    const issueTracker = input.useStoredTracker
-      ? await getIssueTrackerProviderClientForOrganization(input.organizationId)
-      : await getIssueTrackerProviderClientFromRequest(input.request!);
-    const issues = await issueTracker.getTasksInSprintWithParents(input.sprintId, {
-      sprintStatus: input.sprintStatus,
-    });
-    const issuesByKey = mapIssuesByKey(issues);
-    const completionRules = await loadSprintTaskCompletionRules(input.organizationId, issueTracker).catch(
-      (error: unknown) => {
-        console.warn(`[sprint-context] soft status catalog(${input.sprintId}):`, error);
-        return null;
-      }
-    );
-
-    const missing = input.taskIds.filter((taskId) => taskId && !issuesByKey.has(taskId));
-    if (missing.length > 0) {
-      await Promise.all(
-        missing.slice(0, 40).map(async (taskId) => {
-          try {
-            const issue = await issueTracker.getIssue(taskId);
-            if (!issue?.key) {
-              return;
-            }
-            issuesByKey.set(issue.key, mapIssueInfo(issue, false));
-          } catch (error) {
-            console.warn(`[sprint-context] soft getIssue(${taskId}):`, error);
-          }
-        })
-      );
-    }
-
-    const stillMissing = input.taskIds.filter((taskId) => taskId && !issuesByKey.has(taskId));
-    if (stillMissing.length > 0) {
-      return {
-        completionRules,
-        issuesByKey,
-        loaded: true,
-        warning: `tracker_issues_partial: missing summaries for ${stillMissing.slice(0, 8).join(', ')}${
-          stillMissing.length > 8 ? ', …' : ''
-        }`,
-      };
-    }
-    return { completionRules, issuesByKey, loaded: true };
-  } catch (error) {
-    console.warn(`[sprint-context] soft issues(${input.sprintId}):`, error);
-    return {
-      completionRules: null,
-      issuesByKey: new Map(),
-      loaded: false,
-      warning: `tracker_issues_unavailable: could not load issue summaries for sprint ${input.sprintId}`,
-    };
-  }
-}
-
 interface PositionEnrichmentContext {
   completionRules: SprintTaskCompletionRules | null;
-  issuesByKey: Map<string, IssueInfo>;
+  issuesByKey: Map<string, SprintContextIssueInfo>;
   lookup: ReturnType<typeof buildAssigneeLookup>;
   partsPerDay: number;
   sprintStatus: string | undefined;
@@ -290,6 +131,11 @@ function enrichPosition(
     });
     next.priority = issue.priority;
     next.createdAt = issue.createdAt;
+    next.storyPoints = issue.storyPoints;
+    next.testPoints = issue.testPoints;
+    if (issue.labels.length > 0) {
+      next.labels = issue.labels;
+    }
     if (issue.sprintHistory.length > 0) {
       next.sprintHistory = issue.sprintHistory;
     }
@@ -328,19 +174,33 @@ function enrichPosition(
   return { position: next, unresolved: !assignee };
 }
 
+/** Сетка доски для карточек задач без позиции. */
+interface BoardGrid {
+  calendarDays: readonly SprintContextCalendarDay[];
+  scale: PlannerTimelineScale;
+}
+
 function toUnplannedTask(
   taskId: string,
-  issue: IssueInfo,
-  lookup: ReturnType<typeof buildAssigneeLookup>
+  issue: SprintContextIssueInfo,
+  lookup: ReturnType<typeof buildAssigneeLookup>,
+  grid: BoardGrid
 ): SprintContextUnplannedTask {
   const staff = issue.assigneeTrackerId ? lookup.byTrackerId.get(issue.assigneeTrackerId) : undefined;
+  const card = trackerDatesBoardCard({ ...grid, task: issue.boardTask });
+  const laneName = card ? resolveAssignee(card.assigneeId, lookup)?.name : undefined;
+  const { deadline, start } = issue.boardTask;
   return {
     assigneeId: issue.assigneeTrackerId,
     assigneeName: staff?.name ?? issue.assigneeDisplay,
+    ...(card ? { boardCard: laneName ? { ...card, assigneeName: laneName } : card } : {}),
+    ...(deadline ? { deadline } : {}),
     issueType: issue.issueType,
+    ...(issue.labels.length > 0 ? { labels: issue.labels } : {}),
     parentKey: issue.parentKey,
     priority: issue.priority,
     qaEngineerName: issue.qaEngineerDisplay,
+    ...(start ? { start } : {}),
     status: issue.statusKey,
     statusCategory: resolveMcpIssueStatusCategory({
       statusKey: issue.statusKey,
@@ -360,8 +220,9 @@ function toUnplannedTask(
  */
 function buildUnplannedTasks(
   payload: SprintContextPayload,
-  issues: { issuesByKey: Map<string, IssueInfo>; loaded: boolean },
-  lookup: ReturnType<typeof buildAssigneeLookup>
+  issues: { issuesByKey: Map<string, SprintContextIssueInfo>; loaded: boolean },
+  lookup: ReturnType<typeof buildAssigneeLookup>,
+  grid: BoardGrid
 ): SprintContextUnplannedTask[] | undefined {
   if (!issues.loaded) {
     return undefined;
@@ -379,7 +240,7 @@ function buildUnplannedTasks(
     if (featureScope && !featureScope.has(taskId) && issue.parentKey !== featureId) {
       continue;
     }
-    tasks.push(toUnplannedTask(taskId, issue, lookup));
+    tasks.push(toUnplannedTask(taskId, issue, lookup, grid));
   }
   return tasks.sort((a, b) => a.taskId.localeCompare(b.taskId));
 }
@@ -459,7 +320,7 @@ export async function enrichSprintContextPayload(input: {
     softWarnings.push('calendar_days_unavailable: could not map working days from sprint window');
   }
 
-  const holidayCountry = await loadOrgHolidayCountry(input.organizationId);
+  const { holidayCountry, scale } = await loadOrgPlannerSettings(input.organizationId);
   const { holidayDays, warning: holidaysWarning } = await loadSprintContextHolidayDays({
     calendarDays,
     country: holidayCountry,
@@ -484,7 +345,8 @@ export async function enrichSprintContextPayload(input: {
   const unplannedTasks = buildUnplannedTasks(
     input.payload,
     { issuesByKey, loaded: trackerIssuesLoaded },
-    lookup
+    lookup,
+    { calendarDays, scale }
   );
   const warnings = collectSprintContextWarnings({
     emptyPlan,

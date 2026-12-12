@@ -6,6 +6,7 @@ import { buildSprintContextCapacity } from './sprintContextCapacity';
 import {
   mergeFeatureDraftIntoDocument,
   simulatePositionsAfterPatch,
+  simulateUnplannedTasksAfterPatch,
   summarizeSprintPlanPatchOps,
 } from './sprintPlanPatchHelpers';
 
@@ -84,6 +85,24 @@ describe('simulatePositionsAfterPatch', () => {
     });
     expect(report.people[0]?.overlaps).toHaveLength(1);
     expect(report.summary).toContain('overlap');
+  });
+
+  it('оставляет карточку задачи вне спринта скрытой, пока патч не вернёт задачу в спринт', () => {
+    const stale = [position({ inTrackerSprint: false, taskId: 'T-1' })];
+    const move = { assigneeId: 'staff:a', duration: 1, op: 'upsertPosition', startDay: 1, startPart: 0, taskId: 'T-1' } as const;
+    expect(simulatePositionsAfterPatch(stale, [move])[0]?.inTrackerSprint).toBe(false);
+    expect(simulatePositionsAfterPatch(stale, [{ ...move, syncToTracker: true }])[0]?.inTrackerSprint).toBeUndefined();
+  });
+});
+
+describe('simulateUnplannedTasksAfterPatch', () => {
+  it('deletePosition снимает карточку задачи без позиции, остальные остаются', () => {
+    const tasks = [
+      { summary: 'A', taskId: 'T-1' },
+      { summary: 'B', taskId: 'T-2' },
+    ];
+    expect(simulateUnplannedTasksAfterPatch(tasks, [{ op: 'deletePosition', taskId: 'T-1' }])).toEqual([tasks[1]]);
+    expect(simulateUnplannedTasksAfterPatch(undefined, [])).toEqual([]);
   });
 
   it('applies deletes', () => {

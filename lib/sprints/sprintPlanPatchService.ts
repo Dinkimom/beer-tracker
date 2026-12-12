@@ -35,6 +35,7 @@ import {
 } from '@/lib/sprints/sprintPlanPatchGoalPreviewRepository';
 import {
   simulatePositionsAfterPatch,
+  simulateUnplannedTasksAfterPatch,
   sprintPlanPatchSummaryLookups,
   summarizeSprintPlanPatchOps,
 } from '@/lib/sprints/sprintPlanPatchHelpers';
@@ -132,6 +133,7 @@ export async function proposeSprintPlanPatch(input: {
     availability: current.availability,
     meta: current.meta,
     positions: simulated,
+    unplannedTasks: simulateUnplannedTasksAfterPatch(current.unplannedTasks, ops),
   }).summary;
   const touchedTaskIds = collectPositionPatchTaskIds(ops);
   const calendarDays = current.meta.calendarDays ?? [];

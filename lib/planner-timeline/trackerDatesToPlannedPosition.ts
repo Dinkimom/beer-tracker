@@ -1,7 +1,8 @@
+import type { PlannerTimelineScale } from '@/lib/plannerTimelineScale';
 import type { Task, TaskPosition } from '@/types';
 
-import { getPartsPerDay } from '@/constants';
-import { getTaskPoints, storyPointsToTimeslots } from '@/lib/pointsUtils';
+import { getActivePlannerTimelineScale, storyPointsToTimeslotsForScale } from '@/lib/plannerTimelineScale';
+import { getTaskPoints } from '@/lib/pointsUtils';
 import { getWorkingDaysRange } from '@/utils/dateUtils';
 
 interface CellRange {
@@ -41,8 +42,11 @@ function workingDayIndexInSprint(
   return -1;
 }
 
-function estimateDurationSlots(task: Pick<Task, 'storyPoints' | 'team' | 'testPoints'>): number {
-  return Math.max(1, storyPointsToTimeslots(getTaskPoints(task)));
+function estimateDurationSlots(
+  task: Pick<Task, 'storyPoints' | 'team' | 'testPoints'>,
+  scale: PlannerTimelineScale
+): number {
+  return Math.max(1, storyPointsToTimeslotsForScale(getTaskPoints(task), scale));
 }
 
 function dayIndexOrMinusOne(
@@ -56,11 +60,15 @@ function dayIndexOrMinusOne(
   return workingDayIndexInSprint(sprintStartDate, date, workingDaysCount);
 }
 
-function rangeFromStartAndDeadline(startDayIndex: number, deadlineDayIndex: number): CellRange {
-  const startCell = startDayIndex * getPartsPerDay();
-  const endCell = deadlineDayIndex * getPartsPerDay() + getPartsPerDay();
+function rangeFromStartAndDeadline(
+  startDayIndex: number,
+  deadlineDayIndex: number,
+  partsPerDay: number
+): CellRange {
+  const startCell = startDayIndex * partsPerDay;
+  const endCell = deadlineDayIndex * partsPerDay + partsPerDay;
   if (endCell <= startCell) {
-    return { duration: getPartsPerDay(), startDay: startDayIndex, startPart: 0 };
+    return { duration: partsPerDay, startDay: startDayIndex, startPart: 0 };
   }
   return { duration: endCell - startCell, startDay: startDayIndex, startPart: 0 };
 }
@@ -83,25 +91,27 @@ function isAfterSprintEnd(
 function rangeFromSingleBound(input: {
   deadlineDayIndex: number;
   duration: number;
+  partsPerDay: number;
   startDayIndex: number;
   totalCells: number;
 }): CellRange | null {
+  const { partsPerDay } = input;
   if (input.startDayIndex >= 0) {
-    const startCell = input.startDayIndex * getPartsPerDay();
+    const startCell = input.startDayIndex * partsPerDay;
     if (startCell + input.duration > input.totalCells) {
       return null;
     }
     return { duration: input.duration, startDay: input.startDayIndex, startPart: 0 };
   }
-  const endCell = input.deadlineDayIndex * getPartsPerDay() + getPartsPerDay();
+  const endCell = input.deadlineDayIndex * partsPerDay + partsPerDay;
   const startCell = endCell - input.duration;
   if (startCell < 0) {
     return null;
   }
   return {
     duration: input.duration,
-    startDay: Math.floor(startCell / getPartsPerDay()),
-    startPart: startCell % getPartsPerDay(),
+    startDay: Math.floor(startCell / partsPerDay),
+    startPart: startCell % partsPerDay,
   };
 }
 
@@ -110,14 +120,18 @@ function rangeFromSingleBound(input: {
  * дата начала → первый таймслот дня, дедлайн → последний таймслот дня.
  * Если задана только одна дата — длительность из оценки (минимум 1 слот).
  * Карточка, которая не помещается в спринт (оценка за краем или дедлайн после конца спринта), не строится — `null` (T4).
+ * `scale` — шкала организации; без неё берётся активная шкала планера (на сервере её задают явно).
  */
 export function trackerDatesToCellRange(input: {
   deadline?: string | null;
+  scale?: PlannerTimelineScale;
   sprintStartDate: Date;
   start?: string | null;
   task: Pick<Task, 'storyPoints' | 'team' | 'testPoints'>;
   workingDaysCount: number;
 }): CellRange | null {
+  const scale = input.scale ?? getActivePlannerTimelineScale();
+  const partsPerDay = scale.timeslotsPerDay;
   const startDayIndex = dayIndexOrMinusOne(
     parseTrackerIsoDateOnlyLocal(input.start ?? undefined),
     input.sprintStartDate,
@@ -140,19 +154,21 @@ export function trackerDatesToCellRange(input: {
     return null;
   }
   if (startDayIndex >= 0 && deadlineDayIndex >= 0) {
-    return rangeFromStartAndDeadline(startDayIndex, deadlineDayIndex);
+    return rangeFromStartAndDeadline(startDayIndex, deadlineDayIndex, partsPerDay);
   }
   return rangeFromSingleBound({
     deadlineDayIndex,
-    duration: estimateDurationSlots(input.task),
+    duration: estimateDurationSlots(input.task, scale),
+    partsPerDay,
     startDayIndex,
-    totalCells: Math.max(1, input.workingDaysCount) * getPartsPerDay(),
+    totalCells: Math.max(1, input.workingDaysCount) * partsPerDay,
   });
 }
 
 export function buildPositionFromTrackerDates(input: {
   assigneeId: string;
   deadline?: string | null;
+  scale?: PlannerTimelineScale;
   sprintStartDate: Date;
   start?: string | null;
   task: Pick<Task, 'id' | 'storyPoints' | 'team' | 'testPoints'>;
@@ -160,6 +176,7 @@ export function buildPositionFromTrackerDates(input: {
 }): TaskPosition | null {
   const range = trackerDatesToCellRange({
     deadline: input.deadline,
+    scale: input.scale,
     sprintStartDate: input.sprintStartDate,
     start: input.start,
     task: input.task,
@@ -180,15 +197,22 @@ export function buildPositionFromTrackerDates(input: {
   };
 }
 
-function tryDeriveTrackerFallbackPosition(input: {
-  dbPositions: Map<string, TaskPosition>;
+/** Задача спринта без позиции: дорожка — исполнитель, иначе тестировщик; даты — начало и срок в трекере. */
+type TrackerDatedTask = Pick<
+  Task,
+  'assignee' | 'deadline' | 'id' | 'qaEngineer' | 'start' | 'storyPoints' | 'team' | 'testPoints'
+>;
+
+/**
+ * Где доска рисует задачу без сохранённой позиции — по датам трекера (S7).
+ * null — дат или исполнителя нет, либо карточка не помещается в спринт (T4).
+ */
+export function trackerDatesFallbackPosition(input: {
+  scale?: PlannerTimelineScale;
   sprintStartDate: Date;
-  task: Task;
+  task: TrackerDatedTask;
   workingDaysCount: number;
 }): TaskPosition | null {
-  if (input.dbPositions.has(input.task.id)) {
-    return null;
-  }
   if (!input.task.start && !input.task.deadline) {
     return null;
   }
@@ -199,6 +223,7 @@ function tryDeriveTrackerFallbackPosition(input: {
   return buildPositionFromTrackerDates({
     assigneeId,
     deadline: input.task.deadline,
+    scale: input.scale,
     sprintStartDate: input.sprintStartDate,
     start: input.task.start,
     task: input.task,
@@ -219,12 +244,13 @@ export function mergeDbPositionsWithTrackerDateFallbacks(input: {
 }): Map<string, TaskPosition> {
   let result: Map<string, TaskPosition> | null = null;
   for (const task of input.tasks) {
-    const derived = tryDeriveTrackerFallbackPosition({
-      dbPositions: input.dbPositions,
-      sprintStartDate: input.sprintStartDate,
-      task,
-      workingDaysCount: input.workingDaysCount,
-    });
+    const derived = input.dbPositions.has(task.id)
+      ? null
+      : trackerDatesFallbackPosition({
+          sprintStartDate: input.sprintStartDate,
+          task,
+          workingDaysCount: input.workingDaysCount,
+        });
     if (!derived) {
       continue;
     }

@@ -62,6 +62,8 @@ export interface SprintContextPosition {
   inTrackerSprint?: false;
   isQa: boolean;
   issueType?: string | null;
+  /** Метки задачи в трекере (Jira labels, теги Трекера); нет меток — поля нет. */
+  labels?: string[];
   parentKey?: string | null;
   plannedDuration: number | null;
   plannedStartDay: number | null;
@@ -87,8 +89,12 @@ export interface SprintContextPosition {
   statusDisplay?: string | null;
   /** Raw tracker status category (Jira: new / inProgress / done). */
   statusType?: string | null;
+  /** Оценка разработки, как на доске (поле из настроек интеграции); null — оценки нет. */
+  storyPoints?: number | null;
   summary?: string | null;
   taskId: string;
+  /** Оценка тестирования, как на доске. */
+  testPoints?: number | null;
 }
 
 interface SprintContextNoteParent {
@@ -374,6 +380,24 @@ export interface SprintContextTeamMember {
   staffUid?: string;
 }
 
+/**
+ * Где доска рисует задачу без сохранённой позиции. Человек видит эту карточку на свимлейне,
+ * капасити её считает; в `positions` её нет, пока задачу не поставили в план (upsertPosition).
+ */
+export interface SprintContextBoardCard {
+  /** Дорожка: исполнитель задачи в трекере, без него — тестировщик. */
+  assigneeId: string;
+  assigneeName?: string | null;
+  duration: number;
+  /** Последний рабочий день карточки, YYYY-MM-DD. */
+  endDate?: string;
+  /** tracker_dates — по датам начала и срока задачи в трекере (docs/BUSINESS_RULES.md, S7). */
+  source: 'tracker_dates';
+  startDate?: string;
+  startDay: number;
+  startPart: number;
+}
+
 /** Задача спринта в трекере без позиции на доске (бэклог спринта в планере). */
 export interface SprintContextUnplannedTask {
   /**
@@ -382,10 +406,20 @@ export interface SprintContextUnplannedTask {
    */
   assigneeId?: string | null;
   assigneeName?: string | null;
+  /**
+   * Задача стоит на доске без позиции — по датам трекера. Нет поля — на доске её нет, она в бэклоге спринта.
+   */
+  boardCard?: SprintContextBoardCard;
+  /** Срок задачи в трекере, YYYY-MM-DD. */
+  deadline?: string;
   issueType?: string | null;
+  /** Метки задачи в трекере; нет меток — поля нет. */
+  labels?: string[];
   parentKey?: string | null;
   priority?: string | null;
   qaEngineerName?: string | null;
+  /** Дата начала задачи в трекере, YYYY-MM-DD. */
+  start?: string;
   status?: string | null;
   statusCategory?: string | null;
   statusDisplay?: string | null;
