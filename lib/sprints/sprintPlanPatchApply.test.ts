@@ -7,7 +7,6 @@ import { deleteSprintGoal, insertSprintGoal, updateSprintGoal } from '@/lib/spri
 
 import { insertSprintComment } from './sprintCommentsRepository';
 import { applySprintPlanPatchOps } from './sprintPlanPatchApply';
-import { syncUpsertPositionToTracker } from './sprintPlanPatchTrackerSync';
 import { deleteTaskPosition, upsertTaskPositionRecord } from './taskPositionsRepository';
 
 vi.mock('@/lib/sprintGoals', () => ({
@@ -20,7 +19,6 @@ vi.mock('./taskPositionsRepository', () => ({
   replaceTaskPositionSegments: vi.fn(),
   upsertTaskPositionRecord: vi.fn(),
 }));
-vi.mock('./sprintPlanPatchTrackerSync', () => ({ syncUpsertPositionToTracker: vi.fn() }));
 vi.mock('./sprintCommentsRepository', () => ({
   deleteSprintComment: vi.fn(),
   insertSprintComment: vi.fn(),
@@ -31,7 +29,6 @@ vi.mock('./sprintCommentsRepository', () => ({
 const upsertPosition = vi.mocked(upsertTaskPositionRecord);
 const deletePosition = vi.mocked(deleteTaskPosition);
 const deleteGoal = vi.mocked(deleteSprintGoal);
-const trackerSync = vi.mocked(syncUpsertPositionToTracker);
 
 const position: SprintPlanPatchOp = {
   assigneeId: 'dev-1',
@@ -82,7 +79,6 @@ describe('applySprintPlanPatchOps', () => {
   it('defers tracker sync: it is requested, not run inside the transaction', async () => {
     const { tx } = fakeTx();
     const result = await run([position], 'stop', tx);
-    expect(trackerSync).not.toHaveBeenCalled();
     expect(result.trackerSyncs).toEqual([{ assigneeId: 'dev-1', index: 0, taskId: 'BT-1' }]);
   });
 

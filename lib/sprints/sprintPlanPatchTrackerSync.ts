@@ -15,8 +15,13 @@ import {
   syncPlannedDatesToTracker,
   type TrackerSyncFailure,
 } from '@/lib/sprints/taskPositionsTrackerSync';
-import { resolvePlannerAssigneeIdForTrackerSync } from '@/lib/staffTeams/resolvePlannerAssigneeForTrackerSync';
+import {
+  resolvePlannerAssigneeIdForTrackerSync,
+  resolvePlannerAssigneeIdsForTrackerSync,
+} from '@/lib/staffTeams/resolvePlannerAssigneeForTrackerSync';
 import { TENANT_ORG_HEADER } from '@/lib/tenantHttpConstants';
+import { loadTrackerIntegrationForTrackerPatch } from '@/lib/trackerIntegration';
+import { buildIssueAssigneePatch } from '@/lib/trackerIntegration/buildIssueAssigneePatch';
 
 /** Soft: keys currently on the tracker sprint board (best-effort). */
 export async function loadSprintIssueKeySet(input: {
@@ -146,8 +151,7 @@ async function addIssueToTrackerSprint(input: {
 }
 
 function trackerSyncFailed(taskId: string, error: unknown): { warning: string } {
-  const message = error instanceof Error ? error.message : String(error);
-  return { warning: `tracker_sync_failed: ${taskId}: ${message}` };
+  return { warning: `tracker_sync_failed: ${taskId}: ${errorMessage(error)}` };
 }
 
 async function addAndAssignInTracker(input: {
@@ -165,7 +169,8 @@ async function addAndAssignInTracker(input: {
         input.assigneeId
       );
       if (trackerAssigneeId) {
-        await issueTracker.updateIssue(input.taskId, { assigneeId: trackerAssigneeId });
+        const integration = await loadTrackerIntegrationForTrackerPatch(input.organizationId);
+        await issueTracker.updateIssue(input.taskId, buildIssueAssigneePatch(trackerAssigneeId, false, integration));
       }
     },
   });
@@ -180,8 +185,8 @@ async function addAndAssignInTracker(input: {
   };
 }
 
-/** After BT position write: optionally add to tracker sprint and assign. Errors are returned, not thrown. */
-export async function syncUpsertPositionToTracker(input: {
+/** After BT position write: add to tracker sprint and assign. Errors are returned, not thrown. */
+async function syncUpsertPositionToTracker(input: {
   assigneeId: string;
   organizationId: string;
   sprintId: number;
@@ -249,13 +254,101 @@ function addTrackerError(row: SprintPlanPatchApplyOpResult, text: string): void 
   row.trackerErrors = [...(row.trackerErrors ?? []), text];
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** upsertPosition задач трекера: дев-карточки. QA-карточка (синтетический id) и заметки — нет. */
+function isTrackerIssueUpsert(op: SprintPlanPatchOp | undefined): op is UpsertPositionOp {
+  return op?.op === 'upsertPosition' && !op.isQa && datesIssueKey(op.taskId) !== null;
+}
+
+const ASSIGNEE_NOT_LINKED = 'assignee_not_linked_to_tracker';
+
+/**
+ * Дорожки, чей сотрудник не связан с пользователем трекера: карточка встанет, но исполнитель
+ * задачи в трекере не сменится. Агент узнаёт об этом до применения.
+ */
+export async function loadAssigneeNotLinkedWarnings(input: {
+  ops: readonly SprintPlanPatchOp[];
+  organizationId: string;
+}): Promise<string[]> {
+  const tasksByAssignee = new Map<string, string[]>();
+  for (const op of input.ops) {
+    if (isTrackerIssueUpsert(op)) {
+      tasksByAssignee.set(op.assigneeId, [...(tasksByAssignee.get(op.assigneeId) ?? []), op.taskId]);
+    }
+  }
+  if (tasksByAssignee.size === 0) {
+    return [];
+  }
+  try {
+    const resolved = await resolvePlannerAssigneeIdsForTrackerSync(input.organizationId, [...tasksByAssignee.keys()]);
+    return [...tasksByAssignee]
+      .filter(([assigneeId]) => !resolved.get(assigneeId))
+      .map(([assigneeId, taskIds]) => `${ASSIGNEE_NOT_LINKED}: ${assigneeId} (${taskIds.join(', ')})`);
+  } catch (error) {
+    console.warn('[sprint-plan-patch] resolve tracker assignees:', error);
+    return [];
+  }
+}
+
+/**
+ * Исполнитель задачи в трекере = сотрудник дорожки, как при переносе карточки в планере.
+ * `skipIndexes` — операции с syncToTracker: их уже назначили при добавлении в спринт.
+ */
+async function syncPlanPatchAssignees(input: {
+  applied: SprintPlanPatchApplyOpResult[];
+  ops: readonly SprintPlanPatchOp[];
+  organizationId: string;
+  skipIndexes: ReadonlySet<number>;
+}): Promise<void> {
+  const targets: Array<{ op: UpsertPositionOp; row: SprintPlanPatchApplyOpResult }> = [];
+  for (const row of input.applied) {
+    const op = input.ops[row.index];
+    if (row.ok && !input.skipIndexes.has(row.index) && isTrackerIssueUpsert(op)) {
+      targets.push({ op, row });
+    }
+  }
+  if (targets.length === 0) {
+    return;
+  }
+  try {
+    const resolved = await resolvePlannerAssigneeIdsForTrackerSync(
+      input.organizationId,
+      targets.map(({ op }) => op.assigneeId)
+    );
+    const issueTracker = await getIssueTrackerProviderClientForOrganization(input.organizationId);
+    const integration = await loadTrackerIntegrationForTrackerPatch(input.organizationId);
+    await Promise.all(
+      targets.map(async ({ op, row }) => {
+        const trackerAssigneeId = resolved.get(op.assigneeId);
+        if (!trackerAssigneeId) {
+          addTrackerError(row, `tracker_assignee_unresolved: ${op.assigneeId}`);
+          return;
+        }
+        try {
+          await issueTracker.updateIssue(op.taskId, buildIssueAssigneePatch(trackerAssigneeId, false, integration));
+          appendDetail(row, `tracker sync: assigned ${trackerAssigneeId}`);
+        } catch (error) {
+          addTrackerError(row, `tracker_assignee_sync_failed: ${op.taskId}: ${errorMessage(error)}`);
+        }
+      })
+    );
+  } catch (error) {
+    for (const { op, row } of targets) {
+      addTrackerError(row, `tracker_assignee_sync_failed: ${op.taskId}: ${errorMessage(error)}`);
+    }
+  }
+}
+
 type DateSyncTarget =
   | { issueKey: string; kind: 'removed' }
   | { kind: 'moved'; op: UpsertPositionOp };
 
 function dateSyncTargetFor(op: SprintPlanPatchOp | undefined): DateSyncTarget | null {
   if (op?.op === 'upsertPosition') {
-    return !op.isQa && datesIssueKey(op.taskId) ? { kind: 'moved', op } : null;
+    return isTrackerIssueUpsert(op) ? { kind: 'moved', op } : null;
   }
   // С moveToSprintId задача уходит в другой спринт целиком — сроки там проставит его план.
   if (op?.op !== 'deletePosition' || op.moveToSprintId !== undefined) return null;
@@ -355,6 +448,10 @@ export async function runPlanPatchTrackerSyncs(input: {
       addTrackerError(row, sync.warning);
     }
   }
+  await syncPlanPatchAssignees({
+    ...input,
+    skipIndexes: new Set(input.trackerSyncs.filter((request) => 'assigneeId' in request).map((request) => request.index)),
+  });
   // После добавления в спринт: сначала задача попадает в спринт трекера, потом получает сроки.
   await syncPlanPatchDates(input);
   if (input.applied.some((row) => row.ok && GOAL_OPS.has(row.op))) {

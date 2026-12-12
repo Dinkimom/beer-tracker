@@ -9,10 +9,15 @@ import {
   syncPlannedDatesAfterRemoval,
   syncPlannedDatesToTracker,
 } from '@/lib/sprints/taskPositionsTrackerSync';
+import {
+  resolvePlannerAssigneeIdForTrackerSync,
+  resolvePlannerAssigneeIdsForTrackerSync,
+} from '@/lib/staffTeams/resolvePlannerAssigneeForTrackerSync';
 
 import {
   buildIssueNotInSprintPlanPatchHints,
   collectIssueNotInSprintWarnings,
+  loadAssigneeNotLinkedWarnings,
   runPlanPatchTrackerSyncs,
 } from './sprintPlanPatchTrackerSync';
 
@@ -28,6 +33,10 @@ vi.mock('@/lib/sprintGoals', () => ({
 }));
 vi.mock('@/lib/staffTeams/resolvePlannerAssigneeForTrackerSync', () => ({
   resolvePlannerAssigneeIdForTrackerSync: vi.fn(),
+  resolvePlannerAssigneeIdsForTrackerSync: vi.fn(),
+}));
+vi.mock('@/lib/trackerIntegration', () => ({
+  loadTrackerIntegrationForTrackerPatch: vi.fn(() => Promise.resolve(null)),
 }));
 vi.mock('@/lib/sprints/taskPositionsTrackerSync', () => ({
   resolvePositionIssueKey: ({ taskId }: { taskId: string }) => taskId,
@@ -141,6 +150,38 @@ const GOAL_OPS: SprintPlanPatchOp[] = [
   { id: 'g3', op: 'updateGoal', text: 'g3' },
 ];
 
+const resolveAssignees = vi.mocked(resolvePlannerAssigneeIdsForTrackerSync);
+
+function upsert(taskId: string, assigneeId: string, extra: Partial<SprintPlanPatchOp> = {}): SprintPlanPatchOp {
+  return { assigneeId, duration: 1, op: 'upsertPosition', startDay: 0, startPart: 0, taskId, ...extra } as SprintPlanPatchOp;
+}
+
+describe('loadAssigneeNotLinkedWarnings', () => {
+  it('names the lanes whose person has no tracker user, with the issues placed there', async () => {
+    resolveAssignees.mockResolvedValue(new Map([['staff:a', 'tracker-a'], ['staff:b', null]]));
+    const warnings = await loadAssigneeNotLinkedWarnings({
+      ops: [
+        upsert('BT-1', 'staff:a'),
+        upsert('BT-2', 'staff:b'),
+        upsert('BT-3', 'staff:b'),
+        // QA-карточка исполнителя задачи не меняет.
+        upsert('6ba7b810-9dad-11d1-80b4-00c04fd430c8', 'staff:c', { isQa: true }),
+      ],
+      organizationId: 'org-1',
+    });
+    expect(warnings).toEqual(['assignee_not_linked_to_tracker: staff:b (BT-2, BT-3)']);
+    expect(resolveAssignees).toHaveBeenCalledWith('org-1', ['staff:a', 'staff:b']);
+  });
+
+  it('asks nothing when the patch places no tracker issue', async () => {
+    resolveAssignees.mockClear();
+    await expect(
+      loadAssigneeNotLinkedWarnings({ ops: [{ op: 'deletePosition', taskId: 'BT-1' }], organizationId: 'org-1' })
+    ).resolves.toEqual([]);
+    expect(resolveAssignees).not.toHaveBeenCalled();
+  });
+});
+
 describe('runPlanPatchTrackerSyncs', () => {
   it('moves the issue to the target sprint and reports it on the op row', async () => {
     const addIssueToSprint = vi.fn(() =>
@@ -217,6 +258,10 @@ describe('runPlanPatchTrackerSyncs', () => {
 
   it('writes planned dates of moved dev cards to the tracker, skipping QA cards', async () => {
     vi.mocked(syncPlannedDatesToTracker).mockClear();
+    vi.mocked(getIssueTrackerProviderClientForOrganization).mockResolvedValue({
+      updateIssue: vi.fn(() => Promise.resolve()),
+    } as never);
+    resolveAssignees.mockResolvedValue(new Map([['staff:a', 'tracker-a']]));
     const applied: SprintPlanPatchApplyOpResult[] = [
       { detail: 'position BT-4', index: 0, ok: true, op: 'upsertPosition' },
       { detail: 'position qa', index: 1, ok: true, op: 'upsertPosition' },
@@ -240,7 +285,7 @@ describe('runPlanPatchTrackerSyncs', () => {
       ],
       sprintId: 7,
     });
-    expect(applied[0]?.detail).toBe('position BT-4; tracker sync: dates');
+    expect(applied[0]?.detail).toBe('position BT-4; tracker sync: assigned tracker-a; tracker sync: dates');
     expect(applied[0]?.trackerErrors).toBeUndefined();
     expect(applied[1]?.detail).toBe('position qa');
   });
@@ -284,5 +329,51 @@ describe('runPlanPatchTrackerSyncs', () => {
       trackerSyncs: [{ index: 0, moveToSprintId: 8, taskId: 'BT-7' }],
     });
     expect(syncPlannedDatesAfterRemoval).not.toHaveBeenCalled();
+  });
+
+  it('assigns the lane person in the tracker for a moved card, like a move in the planner', async () => {
+    const updateIssue = vi.fn((_issueKey: string, _patch: unknown) => Promise.resolve());
+    vi.mocked(getIssueTrackerProviderClientForOrganization).mockResolvedValue({
+      addIssueToSprint: vi.fn(() => Promise.resolve({ affectedSprintIds: [7], backlogBoardIds: [] })),
+      updateIssue,
+    } as never);
+    vi.mocked(resolvePlannerAssigneeIdForTrackerSync).mockResolvedValue('tracker-a');
+    resolveAssignees.mockResolvedValue(new Map([['staff:a', 'tracker-a'], ['staff:b', null]]));
+    const applied: SprintPlanPatchApplyOpResult[] = [
+      { detail: 'position BT-10', index: 0, ok: true, op: 'upsertPosition' },
+      { detail: 'position BT-11', index: 1, ok: true, op: 'upsertPosition' },
+      { detail: 'position BT-12', index: 2, ok: true, op: 'upsertPosition' },
+    ];
+    await runPlanPatchTrackerSyncs({
+      applied,
+      ops: [upsert('BT-10', 'staff:a'), upsert('BT-11', 'staff:b'), upsert('BT-12', 'staff:a', { syncToTracker: true })],
+      organizationId: 'org-1',
+      sprintId: 7,
+      trackerSyncs: [{ assigneeId: 'staff:a', index: 2, taskId: 'BT-12' }],
+    });
+    expect(updateIssue).toHaveBeenCalledWith('BT-10', { assigneeId: 'tracker-a', isQa: false });
+    // BT-12 назначили при добавлении в спринт — второй раз трекер не дёргаем.
+    expect(updateIssue.mock.calls.filter(([key]) => key === 'BT-12')).toHaveLength(1);
+    expect(applied[2]?.detail).toContain('added BT-12 to sprint 7, assigned tracker-a');
+    expect(applied[0]?.detail).toContain('tracker sync: assigned tracker-a');
+    expect(applied[1]?.trackerErrors).toEqual(['tracker_assignee_unresolved: staff:b']);
+  });
+
+  it('reports a tracker refusal to reassign on the op and keeps the board change', async () => {
+    vi.mocked(getIssueTrackerProviderClientForOrganization).mockResolvedValue({
+      updateIssue: vi.fn(() => Promise.reject(new Error('403'))),
+    } as never);
+    resolveAssignees.mockResolvedValue(new Map([['staff:a', 'tracker-a']]));
+    const applied: SprintPlanPatchApplyOpResult[] = [
+      { detail: 'position BT-13', index: 0, ok: true, op: 'upsertPosition' },
+    ];
+    await runPlanPatchTrackerSyncs({
+      applied,
+      ops: [upsert('BT-13', 'staff:a')],
+      organizationId: 'org-1',
+      sprintId: 7,
+      trackerSyncs: [],
+    });
+    expect(applied[0]).toMatchObject({ ok: true, trackerErrors: ['tracker_assignee_sync_failed: BT-13: 403'] });
   });
 });

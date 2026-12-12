@@ -68,6 +68,7 @@ import {
 import {
   buildIssueNotInSprintPlanPatchHints,
   collectIssueNotInSprintWarnings,
+  loadAssigneeNotLinkedWarnings,
   loadSprintIssueKeySet,
   runPlanPatchTrackerSyncs,
   type PlanPatchTrackerSyncRequest,
@@ -193,7 +194,7 @@ export async function proposeSprintPlanPatch(input: {
     ops,
     new Set(sprintContextDraftSourcePositions(current).map((position) => position.taskId))
   );
-  warnings.push(...moveWarnings);
+  warnings.push(...moveWarnings, ...(await loadAssigneeNotLinkedWarnings({ ops, organizationId: input.organizationId })));
   const hints = [
     ...buildIssueNotInSprintPlanPatchHints(
       ops,
