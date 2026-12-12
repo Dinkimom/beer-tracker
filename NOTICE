@@ -7,3 +7,7 @@ See the LICENSE file in the project root for the full license text.
 This product includes software developed by Beer Tracker contributors
 and third-party open source components; those components remain under
 their respective licenses as declared by their packages.
+
+Photos in public/assets/retro-backgrounds/ come from Unsplash (https://unsplash.com)
+and are used under the Unsplash License (https://unsplash.com/license); they are not
+covered by the Apache License.

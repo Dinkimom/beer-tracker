@@ -2,6 +2,8 @@ import type { RetroBoard, RetroCardReaction, RetroColumn } from './retroBoardSha
 
 import { isRecord } from '@/lib/isRecord';
 
+import { readBoardBackground } from './retroBoardParse';
+
 interface Identified {
   id: string;
 }
@@ -161,6 +163,27 @@ function keepAgreementsColumn(column: RetroColumn): boolean {
   return column.role === 'agreements';
 }
 
+function mergeBoardField<K extends 'background' | 'backgroundImage'>(
+  key: K,
+  base: RetroBoard,
+  current: RetroBoard,
+  incoming: RetroBoard
+): RetroBoard[K] {
+  return incoming[key] === base[key] ? current[key] : incoming[key];
+}
+
+/** Фон и своя картинка — по одному значению на доску: кто менял относительно общего предка, того и берём. */
+function mergeBackground(
+  base: RetroBoard,
+  current: RetroBoard,
+  incoming: RetroBoard
+): Pick<RetroBoard, 'background' | 'backgroundImage'> {
+  return readBoardBackground({
+    background: mergeBoardField('background', base, current, incoming),
+    backgroundImage: mergeBoardField('backgroundImage', base, current, incoming),
+  });
+}
+
 /** Трёхсторонняя склейка доски: правки разных карточек не затирают друг друга. */
 export function mergeRetroBoards(base: RetroBoard, current: RetroBoard, incoming: RetroBoard): RetroBoard {
   const columns = mergeList(base.columns, current.columns, incoming.columns, keepAgreementsColumn);
@@ -168,7 +191,5 @@ export function mergeRetroBoards(base: RetroBoard, current: RetroBoard, incoming
   const cards = mergeList(base.cards, current.cards, incoming.cards, () => false).filter((card) =>
     columnIds.has(card.columnId)
   );
-  // Фон — одно значение доски: кто его менял относительно общего предка, того и берём.
-  const background = sameJson(incoming.background, base.background) ? current.background : incoming.background;
-  return { sprintId: incoming.sprintId, cards, columns, ...(background ? { background } : {}) };
+  return { sprintId: incoming.sprintId, cards, columns, ...mergeBackground(base, current, incoming) };
 }

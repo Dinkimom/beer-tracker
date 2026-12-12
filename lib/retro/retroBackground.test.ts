@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { setRetroBackground } from './retroBackground';
+import { removeRetroBackgroundImage, setRetroBackground, setRetroBackgroundImage } from './retroBackground';
 import { parseRetroBoard } from './retroBoardParse';
 import { type RetroBoard, type RetroStore } from './retroBoardShared';
 
@@ -38,5 +38,51 @@ describe('parseRetroBoard background', () => {
     expect(parseRetroBoard({ background: 'dusk', cards: [], columns: [] }, 7)?.background).toBe('dusk');
     const unknown = parseRetroBoard({ background: 'url(javascript:1)', cards: [], columns: [] }, 7);
     expect(unknown && 'background' in unknown).toBe(false);
+  });
+});
+
+const IMAGE = 'data:image/jpeg;base64,AAAA';
+
+describe('custom background image', () => {
+  const plain: RetroBoard = { cards: [], columns: [], sprintId: 7 };
+
+  it('uploads an image and makes it the background', () => {
+    const next = setRetroBackgroundImage(storeWith({ ...plain, background: 'ocean' }), 7, IMAGE);
+    expect(next.boards['7']).toEqual({ ...plain, background: 'custom', backgroundImage: IMAGE });
+  });
+
+  it('rejects a value that is not an image data URL', () => {
+    const store = storeWith(plain);
+    expect(setRetroBackgroundImage(store, 7, 'https://example.com/a.png')).toBe(store);
+  });
+
+  it('keeps the uploaded image when another background is chosen and lets it be chosen again', () => {
+    const uploaded = setRetroBackgroundImage(storeWith(plain), 7, IMAGE);
+    const photo = setRetroBackground(uploaded, 7, 'lake');
+    expect(photo.boards['7']).toEqual({ ...plain, background: 'lake', backgroundImage: IMAGE });
+    expect(setRetroBackground(photo, 7, 'custom').boards['7']?.background).toBe('custom');
+  });
+
+  it('does not select the custom background without an uploaded image', () => {
+    const store = storeWith(plain);
+    expect(setRetroBackground(store, 7, 'custom')).toBe(store);
+  });
+
+  it('removing the image resets the board only when the image was its background', () => {
+    const custom = storeWith({ ...plain, background: 'custom', backgroundImage: IMAGE });
+    expect(removeRetroBackgroundImage(custom, 7).boards['7']).toEqual(plain);
+    const photo = storeWith({ ...plain, background: 'lake', backgroundImage: IMAGE });
+    expect(removeRetroBackgroundImage(photo, 7).boards['7']).toEqual({ ...plain, background: 'lake' });
+    expect(removeRetroBackgroundImage(storeWith(plain), 7)).toEqual(storeWith(plain));
+  });
+
+  it('parsing drops the custom background when its image is missing or invalid', () => {
+    const raw = { background: 'custom', backgroundImage: 'javascript:alert(1)', cards: [], columns: [] };
+    const dropped = parseRetroBoard(raw, 7);
+    expect(dropped && ('background' in dropped || 'backgroundImage' in dropped)).toBe(false);
+    expect(parseRetroBoard({ ...raw, backgroundImage: IMAGE }, 7)).toMatchObject({
+      background: 'custom',
+      backgroundImage: IMAGE,
+    });
   });
 });

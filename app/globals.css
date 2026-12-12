@@ -1807,15 +1807,48 @@ textarea:focus-visible,
 }
 
 /*
- * Фон доски ретро (`RETRO_BACKGROUNDS`). Светлая тема — пастель, тёмная — глубокий тон:
+ * Заливки и градиенты фона доски ретро (`RETRO_BACKGROUND_COLORS`, `RETRO_BACKGROUND_GRADIENTS`). Светлая тема — пастель, тёмная — глубокий тон:
  * стекло колонок и шапки остаётся читаемым без отдельных правил под каждый фон.
  */
+/*
+ * Фото и своя картинка. В светлой теме кадр без вуали, в тёмной — приглушён, чтобы не слепил.
+ * Читаемость держат не вуали, а плотные колонки: `[data-retro-surface='image']` ниже.
+ */
+.retro-bg-image {
+  --retro-bg-veil: transparent;
+  background-image: linear-gradient(var(--retro-bg-veil), var(--retro-bg-veil)), var(--retro-bg-image);
+  background-position: center;
+  background-size: cover;
+}
+
+.dark .retro-bg-image {
+  --retro-bg-veil: rgb(0 0 0 / 0.3);
+}
+
+/*
+ * Колонка на картинке: почти непрозрачная, иначе контраст подписей зависит от кадра
+ * (в тёмной теме «Добавить карточку» и счётчики пропадали на светлых местах фото).
+ */
+[data-retro-surface='image'] .retro-column-glass {
+  background-color: rgb(243 244 246 / 0.9);
+}
+
+.dark [data-retro-surface='image'] .retro-column-glass {
+  background-color: rgb(17 24 39 / 0.8);
+}
+
+/* Шапка ретро над картинкой: светлое стекло плотнее, иначе на тёмном кадре оно серое и иконки теряются.
+   В тёмной теме стекло шапки плотное и так. */
+.retro-board-frame:has([data-retro-surface='image']) .floating-toolbar-glass {
+  background-color: rgb(255 255 255 / 0.85) !important;
+}
+
 .retro-bg-blue {
   background: #bfdbfe;
 }
 
 .dark .retro-bg-blue {
-  background: #16294d;
+  background: #1c3364;
 }
 
 .retro-bg-teal {
@@ -1823,7 +1856,7 @@ textarea:focus-visible,
 }
 
 .dark .retro-bg-teal {
-  background: #0e3533;
+  background: #114944;
 }
 
 .retro-bg-green {
@@ -1831,7 +1864,7 @@ textarea:focus-visible,
 }
 
 .dark .retro-bg-green {
-  background: #143523;
+  background: #17472b;
 }
 
 .retro-bg-amber {
@@ -1839,7 +1872,7 @@ textarea:focus-visible,
 }
 
 .dark .retro-bg-amber {
-  background: #3d2c0d;
+  background: #523a0e;
 }
 
 .retro-bg-rose {
@@ -1847,7 +1880,7 @@ textarea:focus-visible,
 }
 
 .dark .retro-bg-rose {
-  background: #431a28;
+  background: #5a1f33;
 }
 
 .retro-bg-violet {
@@ -1855,7 +1888,7 @@ textarea:focus-visible,
 }
 
 .dark .retro-bg-violet {
-  background: #2b1f52;
+  background: #382a6b;
 }
 
 .retro-bg-ocean {
@@ -1863,7 +1896,7 @@ textarea:focus-visible,
 }
 
 .dark .retro-bg-ocean {
-  background: linear-gradient(135deg, #0c3644 0%, #16294d 50%, #25215c 100%);
+  background: linear-gradient(135deg, #0f4a5c 0%, #1c3364 50%, #2f2a78 100%);
 }
 
 .retro-bg-forest {
@@ -1871,7 +1904,7 @@ textarea:focus-visible,
 }
 
 .dark .retro-bg-forest {
-  background: linear-gradient(135deg, #263612 0%, #143523 50%, #0e3533 100%);
+  background: linear-gradient(135deg, #33491a 0%, #17472b 50%, #114944 100%);
 }
 
 .retro-bg-dawn {
@@ -1879,7 +1912,7 @@ textarea:focus-visible,
 }
 
 .dark .retro-bg-dawn {
-  background: linear-gradient(135deg, #3d2c0d 0%, #431a28 55%, #2b1f52 100%);
+  background: linear-gradient(135deg, #523a0e 0%, #5a1f33 55%, #382a6b 100%);
 }
 
 .retro-bg-sunset {
@@ -1887,7 +1920,7 @@ textarea:focus-visible,
 }
 
 .dark .retro-bg-sunset {
-  background: linear-gradient(135deg, #44240f 0%, #47181c 50%, #43184d 100%);
+  background: linear-gradient(135deg, #5c3013 0%, #5e1f25 50%, #571f66 100%);
 }
 
 .retro-bg-aurora {
@@ -1895,7 +1928,7 @@ textarea:focus-visible,
 }
 
 .dark .retro-bg-aurora {
-  background: linear-gradient(135deg, #0f3a2b 0%, #0f3147 50%, #2b1f52 100%);
+  background: linear-gradient(135deg, #125039 0%, #134260 50%, #382a6b 100%);
 }
 
 .retro-bg-dusk {
@@ -1903,7 +1936,7 @@ textarea:focus-visible,
 }
 
 .dark .retro-bg-dusk {
-  background: linear-gradient(135deg, #25215c 0%, #43184d 55%, #431a28 100%);
+  background: linear-gradient(135deg, #2f2a78 0%, #571f66 55%, #5a1f33 100%);
 }
 
 /*

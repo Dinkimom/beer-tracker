@@ -75,7 +75,7 @@ export function RetroPage({
     >
       <div
         ref={setBoardFrameEl}
-        className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-ds-surface-header"
+        className="retro-board-frame relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-ds-surface-header"
       >
         <div
           className="absolute inset-0 flex min-h-0 flex-col overflow-hidden dark:bg-transparent"

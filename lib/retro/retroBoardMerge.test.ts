@@ -122,4 +122,15 @@ describe('mergeRetroBoards', () => {
     expect(mergeRetroBoards(base, withBackground, { ...base, background: 'dusk' }).background).toBe('dusk');
     expect('background' in mergeRetroBoards(withBackground, withBackground, base)).toBe(false);
   });
+
+  it('keeps an image uploaded remotely and does not leave a custom background without its image', () => {
+    const image = 'data:image/jpeg;base64,AAAA';
+    const uploaded: RetroBoard = { ...base, background: 'custom', backgroundImage: image };
+    expect(mergeRetroBoards(base, uploaded, base)).toMatchObject({ background: 'custom', backgroundImage: image });
+    // Один удалил картинку, другой в это же время выбрал её фоном.
+    const stored: RetroBoard = { ...base, background: 'lake', backgroundImage: image };
+    const merged = mergeRetroBoards(stored, { ...base, background: 'lake' }, { ...stored, background: 'custom' });
+    expect('background' in merged).toBe(false);
+    expect('backgroundImage' in merged).toBe(false);
+  });
 });

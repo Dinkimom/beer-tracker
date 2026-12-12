@@ -44,7 +44,7 @@ export function RetroColumnComposer({ onAddNote }: RetroColumnComposerProps) {
   if (!open) {
     return (
       <button
-        className="mx-2 flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-sm text-gray-500 transition-all duration-200 hover:bg-black/5 active:scale-[0.98] active:bg-black/10 dark:text-gray-400 dark:hover:bg-white/10 dark:active:bg-white/15"
+        className="mx-2 flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-sm text-gray-600 transition-all duration-200 hover:bg-black/5 active:scale-[0.98] active:bg-black/10 dark:text-gray-300 dark:hover:bg-white/10 dark:active:bg-white/15"
         type="button"
         onClick={() => setOpen(true)}
       >

@@ -27,28 +27,35 @@ export const RETRO_COLUMN_PRESETS = [
   'wentWell',
 ] as const;
 
-/** Фоны доски ретро: сначала заливки, затем градиенты. Краски — `.retro-bg-*` в `globals.css`. */
-export const RETRO_BACKGROUNDS = [
-  'blue',
-  'teal',
-  'green',
-  'amber',
-  'rose',
-  'violet',
-  'ocean',
-  'forest',
-  'dawn',
-  'sunset',
-  'aurora',
-  'dusk',
-] as const;
+/** Заливки и градиенты фона доски ретро. Краски — `.retro-bg-*` в `globals.css`. */
+export const RETRO_BACKGROUND_COLORS = ['blue', 'teal', 'green', 'amber', 'rose', 'violet'] as const;
+export const RETRO_BACKGROUND_GRADIENTS = ['ocean', 'forest', 'dawn', 'sunset', 'aurora', 'dusk'] as const;
+/** Готовые фото: файлы `public/assets/retro-backgrounds/<id>.webp` и `<id>-thumb.webp`. */
+export const RETRO_BACKGROUND_PHOTOS = ['fog', 'peaks', 'lake', 'valley', 'beach', 'night'] as const;
+/** Своя картинка доски — лежит в `backgroundImage`. */
+export const RETRO_BACKGROUND_CUSTOM = 'custom';
 
-export type RetroBackground = (typeof RETRO_BACKGROUNDS)[number];
+export type RetroBackgroundPhoto = (typeof RETRO_BACKGROUND_PHOTOS)[number];
+export type RetroBackground =
+  | (typeof RETRO_BACKGROUND_COLORS)[number]
+  | (typeof RETRO_BACKGROUND_GRADIENTS)[number]
+  | RetroBackgroundPhoto
+  | typeof RETRO_BACKGROUND_CUSTOM;
 
-const RETRO_BACKGROUND_SET = new Set<string>(RETRO_BACKGROUNDS);
+const RETRO_BACKGROUND_SET = new Set<string>([
+  ...RETRO_BACKGROUND_COLORS,
+  ...RETRO_BACKGROUND_GRADIENTS,
+  ...RETRO_BACKGROUND_PHOTOS,
+  RETRO_BACKGROUND_CUSTOM,
+]);
+const RETRO_BACKGROUND_PHOTO_SET = new Set<string>(RETRO_BACKGROUND_PHOTOS);
 
 export function isRetroBackground(value: unknown): value is RetroBackground {
   return typeof value === 'string' && RETRO_BACKGROUND_SET.has(value);
+}
+
+export function isRetroBackgroundPhoto(value: unknown): value is RetroBackgroundPhoto {
+  return typeof value === 'string' && RETRO_BACKGROUND_PHOTO_SET.has(value);
 }
 
 export type RetroCardKind = 'agreement' | 'image' | 'note';
@@ -119,6 +126,8 @@ export interface RetroCard {
 export interface RetroBoard {
   /** Фон этой доски; без поля — обычный фон темы. */
   background?: RetroBackground;
+  /** Загруженная картинка фона (data URL). Хранится и когда выбран другой фон — к ней можно вернуться. */
+  backgroundImage?: string;
   cards: RetroCard[];
   columns: RetroColumn[];
   sprintId: number;

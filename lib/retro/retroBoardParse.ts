@@ -11,6 +11,7 @@ import {
   emptyRetroStore,
   isAcceptableRetroImageDataUrl,
   isRetroBackground,
+  RETRO_BACKGROUND_CUSTOM,
   RETRO_COLUMN_PRESETS,
   RETRO_COLUMN_TITLE_MAX_LENGTH,
   RETRO_COMMENT_AUTHOR_ID_MAX_LENGTH,
@@ -214,8 +215,20 @@ export function parseRetroBoard(raw: unknown, sprintId: number): RetroBoard | nu
     sprintId,
     columns,
     cards: cards.filter((card) => columnIds.has(card.columnId)),
-    ...(isRetroBackground(raw.background) ? { background: raw.background } : {}),
+    ...readBoardBackground(raw),
   };
+}
+
+/** Фон «своя картинка» без самой картинки не имеет смысла — доска остаётся с обычным фоном. */
+export function readBoardBackground(raw: {
+  background?: unknown;
+  backgroundImage?: unknown;
+}): Pick<RetroBoard, 'background' | 'backgroundImage'> {
+  const backgroundImage = readImage(raw.backgroundImage);
+  const image = backgroundImage ? { backgroundImage } : {};
+  if (!isRetroBackground(raw.background)) return image;
+  if (raw.background === RETRO_BACKGROUND_CUSTOM && !backgroundImage) return image;
+  return { background: raw.background, ...image };
 }
 
 function demoteExtraAgreementsColumn(column: RetroColumn): RetroColumn {

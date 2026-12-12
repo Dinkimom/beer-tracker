@@ -22,6 +22,7 @@ import { applyRetroBoardHorizontalWheel } from './retroBoardHorizontalWheel';
 import { RetroColumnView } from './RetroColumnView';
 import { RetroNoteCard } from './RetroNoteCard';
 import { RetroPhotoCard } from './RetroPhotoCard';
+import { retroBackgroundPaint } from './retroUi';
 
 interface RetroBoardViewProps {
   organizationId: string | null;
@@ -88,7 +89,7 @@ export function RetroBoardView({ organizationId, sprintId, sprints, toolbarSlot 
     );
   }
 
-  const background = boardApi.board.background ?? null;
+  const backgroundPaint = retroBackgroundPaint(boardApi.board);
   const lastIndex = boardApi.board.columns.length - 1;
   const columns = boardApi.board.columns.map((column) => ({
     column,
@@ -131,15 +132,15 @@ export function RetroBoardView({ organizationId, sprintId, sprints, toolbarSlot 
     <div
       ref={boardScrollRef}
       aria-label={t('retro.boardAria')}
-      className={`min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden ${
-        background ? `retro-bg-${background}` : 'bg-white dark:bg-transparent'
-      }`}
-      data-retro-background={background ?? 'default'}
+      className={`min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden ${backgroundPaint.className}`}
+      data-retro-background={boardApi.board.background ?? 'default'}
+      data-retro-surface={backgroundPaint.isImage ? 'image' : 'paint'}
       role="region"
-      style={{ paddingTop: 'var(--retro-controls-h, 0px)' }}
+      style={{ ...backgroundPaint.style, paddingTop: 'var(--retro-controls-h, 0px)' }}
     >
       {/* w-max: иначе flex-ребёнок сжимается по ширине и overflow-x не появляется */}
-      <div className="flex h-full w-max min-w-full items-stretch gap-3 px-3 pb-3">
+      {/* На картинке колонка высотой по содержимому: растянутая на всю доску закрывала кадр целиком. */}
+      <div className={`flex h-full w-max min-w-full gap-3 px-3 pb-3 ${backgroundPaint.isImage ? 'items-start' : 'items-stretch'}`}>
         <RetroCardActionsContext.Provider value={boardApi.cardActions}>
         {columns.map(({ cards, column }, index) => (
           <RetroColumnView
@@ -188,7 +189,10 @@ export function RetroBoardView({ organizationId, sprintId, sprints, toolbarSlot 
           </form>
         ) : (
           <button
-            className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-600 transition-all duration-200 hover:bg-black/5 active:scale-[0.98] active:bg-black/10 dark:text-gray-300 dark:hover:bg-white/10 dark:active:bg-white/15"
+            className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-600 transition-all duration-200 hover:bg-black/5 active:scale-[0.98] active:bg-black/10 dark:text-gray-300 dark:hover:bg-white/10 dark:active:bg-white/15 ${
+              // На фото подпись без подложки теряется — кнопка встаёт на то же стекло, что и колонки.
+              backgroundPaint.isImage ? 'retro-column-glass w-full border border-gray-200 text-gray-800 dark:border-white/10 dark:text-gray-100' : ''
+            }`}
             type="button"
             onClick={() => setAddingColumn(true)}
           >
@@ -200,7 +204,14 @@ export function RetroBoardView({ organizationId, sprintId, sprints, toolbarSlot 
       </div>
     </div>
     {toolbarSlot
-      ? createPortal(<RetroBackgroundPicker value={background} onChange={boardApi.setBackground} />, toolbarSlot)
+      ? createPortal(
+          <RetroBackgroundPicker
+            actions={boardApi.backgroundActions}
+            image={boardApi.board.backgroundImage ?? null}
+            value={boardApi.board.background ?? null}
+          />,
+          toolbarSlot
+        )
       : null}
     <DragOverlay>
       {draggedCard ? (

@@ -52,6 +52,19 @@ async function showFactTimeline(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
 }
 
+type RetroBackgroundName = keyof ReturnType<typeof uiOf>['retro']['background']['names'];
+
+/** Открыть ретро и поставить доске фон; панель выбора закрыта, картинка фона догружена. */
+async function openRetroWithBackground(page: Page, background: RetroBackgroundName): Promise<Locator> {
+  const ui = uiOf(page).retro;
+  await openSprintTab(page, 'retro');
+  await page.getByRole('button', { name: ui.background.title }).click();
+  await page.getByRole('radio', { name: ui.background.names[background] }).click();
+  await page.keyboard.press('Escape');
+  await page.waitForLoadState('networkidle');
+  return page.getByRole('region', { name: ui.boardAria });
+}
+
 const STATES: TourState[] = [
   { name: 'board', reach: (page) => page.getByRole('button', { name: uiOf(page).sprintPlanner.controls.viewByAssignees }) },
   {
@@ -312,6 +325,34 @@ const STATES: TourState[] = [
       await page.getByRole('region', { name: uiOf(page).retro.presets.glad }).getByRole('button', { name: uiOf(page).retro.listMenu }).click();
       return page.getByRole('region', { name: uiOf(page).retro.presets.glad });
     },
+  },
+  {
+    name: 'retro-background-menu',
+    reach: async (page) => {
+      await openRetroWithBackground(page, 'lake');
+      await page.getByRole('button', { name: uiOf(page).retro.background.title }).click();
+      return page.getByRole('radiogroup', { name: uiOf(page).retro.background.title });
+    },
+  },
+  { name: 'retro-background-color', reach: (page) => openRetroWithBackground(page, 'amber') },
+  { name: 'retro-background-gradient', reach: (page) => openRetroWithBackground(page, 'sunset') },
+  { name: 'retro-background-photo', reach: (page) => openRetroWithBackground(page, 'lake') },
+  { name: 'retro-background-photo-night', reach: (page) => openRetroWithBackground(page, 'night') },
+  {
+    name: 'retro-background-photo-fog-comments',
+    reach: async (page) => {
+      const board = await openRetroWithBackground(page, 'fog');
+      const ui = uiOf(page);
+      const comments = new RegExp(`^${ui.retro.commentsAria.replace('{count}', '\\d+')}$`);
+      await page.getByRole('region', { name: ui.retro.presets.discuss }).getByRole('button', { name: comments }).click();
+      await page.getByRole('region', { name: ui.retro.presets.glad }).getByRole('button', { name: ui.retro.addCard }).click();
+      return board;
+    },
+  },
+  {
+    name: 'retro-background-photo-narrow',
+    reach: (page) => openRetroWithBackground(page, 'peaks'),
+    width: 1280,
   },
   {
     name: 'metrics',

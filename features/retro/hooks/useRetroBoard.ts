@@ -1,5 +1,6 @@
 'use client';
 
+import type { RetroBackgroundActions } from '../components/RetroBackgroundPicker';
 import type { RetroCardActions } from '../RetroCardActionsContext';
 import type { RetroSprintOrderItem, RetroStore } from '@/lib/retro/retroBoard';
 
@@ -8,7 +9,11 @@ import { useCallback, useMemo, useRef } from 'react';
 
 import { fetchRetroColumnTemplate } from '@/lib/api/retroColumnTemplate';
 import { saveRetroBoard } from '@/lib/api/sprints';
-import { setRetroBackground } from '@/lib/retro/retroBackground';
+import {
+  removeRetroBackgroundImage,
+  setRetroBackground,
+  setRetroBackgroundImage,
+} from '@/lib/retro/retroBackground';
 import {
   type RetroBoard,
   type RetroColumn,
@@ -29,7 +34,6 @@ import {
   updateRetroCardText,
 } from '@/lib/retro/retroBoard';
 import { mergeRetroBoards } from '@/lib/retro/retroBoardMerge';
-import { type RetroBackground } from '@/lib/retro/retroBoardShared';
 
 import { useRetroIdentity } from '../retroIdentity';
 
@@ -140,10 +144,12 @@ export function useRetroBoard(
     },
     [commit, me, sprintId]
   );
-  const setBackground = useCallback(
-    (background: RetroBackground | null) => {
-      commit((current) => setRetroBackground(current, sprintId, background));
-    },
+  const backgroundActions = useMemo(
+    (): RetroBackgroundActions => ({
+      removeImage: () => commit((current) => removeRetroBackgroundImage(current, sprintId)),
+      select: (background) => commit((current) => setRetroBackground(current, sprintId, background)),
+      upload: (dataUrl) => commit((current) => setRetroBackgroundImage(current, sprintId, dataUrl)),
+    }),
     [commit, sprintId]
   );
   const moveCard = useCallback(
@@ -174,6 +180,7 @@ export function useRetroBoard(
   return {
     addColumn,
     addNote,
+    backgroundActions,
     board,
     cardActions,
     isReady,
@@ -182,7 +189,6 @@ export function useRetroBoard(
     previousSprintId,
     removeColumn,
     renameColumn,
-    setBackground,
     store,
   };
 }

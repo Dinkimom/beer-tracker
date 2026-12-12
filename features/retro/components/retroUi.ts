@@ -1,6 +1,9 @@
-import type { RetroColumn, RetroColumnPreset } from '@/lib/retro/retroBoard';
+import type { RetroBoard, RetroColumn, RetroColumnPreset } from '@/lib/retro/retroBoard';
+import type { CSSProperties } from 'react';
 
 import { retroColumnLabel } from '@/lib/retro/retroBoard';
+import { isRetroBackgroundPhoto, RETRO_BACKGROUND_CUSTOM, type RetroBackgroundPhoto } from '@/lib/retro/retroBoardShared';
+import { publicAssetPath } from '@/lib/staticDemoBuild';
 
 export const retroFactsSectionTitleClass =
   'text-[11px] font-semibold uppercase tracking-wider text-ds-text-muted';
@@ -38,4 +41,31 @@ export function retroColumnTitle(column: RetroColumn, t: (key: string) => string
     (preset: RetroColumnPreset) => t(`retro.presets.${preset}`),
     t('retro.untitledColumn')
   );
+}
+
+/** Готовое фото фона: полный кадр для доски или миниатюра для плитки выбора. */
+export function retroBackgroundPhotoUrl(photo: RetroBackgroundPhoto, size: 'full' | 'thumb'): string {
+  return publicAssetPath(`/assets/retro-backgrounds/${photo}${size === 'thumb' ? '-thumb' : ''}.webp`);
+}
+
+/** Чем красить область доски: класс заливки или картинка под вуалью темы (`.retro-bg-image`). */
+export function retroBackgroundPaint(board: Pick<RetroBoard, 'background' | 'backgroundImage'>): {
+  className: string;
+  isImage: boolean;
+  style?: CSSProperties;
+} {
+  const { background, backgroundImage } = board;
+  if (!background) return { className: 'bg-white dark:bg-transparent', isImage: false };
+  const imageUrl = retroBackgroundImageUrl(background, backgroundImage);
+  if (!imageUrl) return { className: `retro-bg-${background}`, isImage: false };
+  return {
+    className: 'retro-bg-image',
+    isImage: true,
+    style: { '--retro-bg-image': `url("${imageUrl}")` } as CSSProperties,
+  };
+}
+
+function retroBackgroundImageUrl(background: string, backgroundImage: string | undefined): string | null {
+  if (background === RETRO_BACKGROUND_CUSTOM) return backgroundImage ?? null;
+  return isRetroBackgroundPhoto(background) ? retroBackgroundPhotoUrl(background, 'full') : null;
 }
