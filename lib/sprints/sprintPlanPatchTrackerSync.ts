@@ -19,6 +19,7 @@ import {
   resolvePlannerAssigneeIdForTrackerSync,
   resolvePlannerAssigneeIdsForTrackerSync,
 } from '@/lib/staffTeams/resolvePlannerAssigneeForTrackerSync';
+import { isTeamSwimlaneAssigneeId } from '@/lib/swimlane/teamSwimlaneAssignee';
 import { TENANT_ORG_HEADER } from '@/lib/tenantHttpConstants';
 import { loadTrackerIntegrationForTrackerPatch } from '@/lib/trackerIntegration';
 import { buildIssueAssigneePatch } from '@/lib/trackerIntegration/buildIssueAssigneePatch';
@@ -160,6 +161,10 @@ async function addAndAssignInTracker(input: {
   sprintId: number;
   taskId: string;
 }): Promise<{ detail?: string; warning?: string }> {
+  if (isTeamSwimlaneAssigneeId(input.assigneeId)) {
+    await addIssueToTrackerSprint(input);
+    return { detail: `tracker sync: added ${input.taskId} to sprint ${input.sprintId}` };
+  }
   let trackerAssigneeId: string | null = null;
   await addIssueToTrackerSprint({
     ...input,
@@ -263,6 +268,11 @@ function isTrackerIssueUpsert(op: SprintPlanPatchOp | undefined): op is UpsertPo
   return op?.op === 'upsertPosition' && !op.isQa && datesIssueKey(op.taskId) !== null;
 }
 
+/** Карточка, чья дорожка задаёт исполнителя в трекере. Общая дорожка команды (`__team__`) — нет (M9). */
+function assignsLanePerson(op: SprintPlanPatchOp | undefined): op is UpsertPositionOp {
+  return isTrackerIssueUpsert(op) && !isTeamSwimlaneAssigneeId(op.assigneeId);
+}
+
 const ASSIGNEE_NOT_LINKED = 'assignee_not_linked_to_tracker';
 
 /**
@@ -275,7 +285,7 @@ export async function loadAssigneeNotLinkedWarnings(input: {
 }): Promise<string[]> {
   const tasksByAssignee = new Map<string, string[]>();
   for (const op of input.ops) {
-    if (isTrackerIssueUpsert(op)) {
+    if (assignsLanePerson(op)) {
       tasksByAssignee.set(op.assigneeId, [...(tasksByAssignee.get(op.assigneeId) ?? []), op.taskId]);
     }
   }
@@ -306,7 +316,7 @@ async function syncPlanPatchAssignees(input: {
   const targets: Array<{ op: UpsertPositionOp; row: SprintPlanPatchApplyOpResult }> = [];
   for (const row of input.applied) {
     const op = input.ops[row.index];
-    if (row.ok && !input.skipIndexes.has(row.index) && isTrackerIssueUpsert(op)) {
+    if (row.ok && !input.skipIndexes.has(row.index) && assignsLanePerson(op)) {
       targets.push({ op, row });
     }
   }

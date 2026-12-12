@@ -164,8 +164,9 @@ describe('loadAssigneeNotLinkedWarnings', () => {
         upsert('BT-1', 'staff:a'),
         upsert('BT-2', 'staff:b'),
         upsert('BT-3', 'staff:b'),
-        // QA-карточка исполнителя задачи не меняет.
+        // QA-карточка и общая дорожка команды исполнителя задачи не меняют.
         upsert('6ba7b810-9dad-11d1-80b4-00c04fd430c8', 'staff:c', { isQa: true }),
+        upsert('BT-4', '__team__'),
       ],
       organizationId: 'org-1',
     });
@@ -357,6 +358,29 @@ describe('runPlanPatchTrackerSyncs', () => {
     expect(applied[2]?.detail).toContain('added BT-12 to sprint 7, assigned tracker-a');
     expect(applied[0]?.detail).toContain('tracker sync: assigned tracker-a');
     expect(applied[1]?.trackerErrors).toEqual(['tracker_assignee_unresolved: staff:b']);
+  });
+
+  it('never sends the team lane to the tracker as an assignee', async () => {
+    const updateIssue = vi.fn((_issueKey: string, _patch: unknown) => Promise.resolve());
+    const addIssueToSprint = vi.fn(() => Promise.resolve({ affectedSprintIds: [7], backlogBoardIds: [] }));
+    vi.mocked(getIssueTrackerProviderClientForOrganization).mockResolvedValue({ addIssueToSprint, updateIssue } as never);
+    resolveAssignees.mockClear();
+    const applied: SprintPlanPatchApplyOpResult[] = [
+      { detail: 'position BT-20', index: 0, ok: true, op: 'upsertPosition' },
+      { detail: 'position BT-21', index: 1, ok: true, op: 'upsertPosition' },
+    ];
+    await runPlanPatchTrackerSyncs({
+      applied,
+      ops: [upsert('BT-20', '__team__'), upsert('BT-21', '__team__', { syncToTracker: true })],
+      organizationId: 'org-1',
+      sprintId: 7,
+      trackerSyncs: [{ assigneeId: '__team__', index: 1, taskId: 'BT-21' }],
+    });
+    expect(addIssueToSprint).toHaveBeenCalledWith('BT-21', 7);
+    expect(updateIssue).not.toHaveBeenCalled();
+    expect(resolveAssignees).not.toHaveBeenCalled();
+    expect(applied[0]?.trackerErrors).toBeUndefined();
+    expect(applied[1]?.trackerErrors).toBeUndefined();
   });
 
   it('reports a tracker refusal to reassign on the op and keeps the board change', async () => {
