@@ -1837,10 +1837,28 @@ textarea:focus-visible,
   background-color: rgb(17 24 39 / 0.8);
 }
 
-/* Шапка ретро над картинкой: светлое стекло плотнее, иначе на тёмном кадре оно серое и иконки теряются.
-   Только светлая тема: в тёмной стекло шапки плотное и так. */
-:root:not(.dark) .retro-board-frame:has([data-retro-surface='image']) .floating-toolbar-glass {
-  background-color: rgb(255 255 255 / 0.85) !important;
+/*
+ * Шапка ретро — без своей полосы: селектор спринта и кнопки лежат прямо на фоне доски.
+ * На картинке голые иконки не читаются, поэтому группы встают на стеклянные капсулы.
+ */
+.retro-toolbar-capsule {
+  border: 1px solid transparent;
+  border-radius: 0.875rem;
+  padding: 0.1875rem;
+}
+
+.retro-board-frame:has([data-retro-surface='image']) .retro-toolbar-capsule {
+  border-color: rgb(15 23 42 / 0.12);
+  background-color: rgb(255 255 255 / 0.85);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 0.12);
+}
+
+.dark .retro-board-frame:has([data-retro-surface='image']) .retro-toolbar-capsule {
+  border-color: rgb(255 255 255 / 0.12);
+  background-color: rgb(31 41 55 / 0.88);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
 }
 
 .retro-bg-blue {

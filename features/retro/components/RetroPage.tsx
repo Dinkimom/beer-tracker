@@ -9,7 +9,6 @@ import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { ZIndex } from '@/constants';
 import { useI18n } from '@/contexts/LanguageContext';
-import { FLOATING_TOOLBAR_GLASS } from '@/features/context-menu/contextMenuClasses';
 import { useRetroBoardCollaboration } from '@/features/retro/hooks/useRetroBoardCollaboration';
 import { SprintScoreBlock } from '@/features/sidebar/components/tabs/SprintScoreBlock';
 import { SprintPlannerPresenceAvatars } from '@/features/sprint/components/SprintPlanner/components/SprintPlannerPresenceAvatars';
@@ -100,10 +99,13 @@ export function RetroPage({
 
         <div
           ref={setControlsEl}
-          className={`absolute inset-x-0 top-0 ${FLOATING_TOOLBAR_GLASS}`}
+          className="absolute inset-x-0 top-0"
           style={{ zIndex: ZIndex.plannerControls }}
         >
-          <div className="relative z-10 flex shrink-0 items-center justify-between gap-4 border-b border-transparent px-4 py-3">
+          {/* Полоса без заливки — фон доски виден до самого верха. На картинке группы встают на стекло
+              (`.retro-toolbar-capsule` в globals.css); отступ капсулы есть всегда, чтобы шапка не прыгала. */}
+          <div className="relative z-10 flex shrink-0 items-center justify-between gap-4 px-3 py-2">
+            <div className="retro-toolbar-capsule">
             <SprintSelectorWithCreate
               boardId={boardId}
               selectedSprintId={selectedSprintId}
@@ -112,7 +114,8 @@ export function RetroPage({
               surface="glass"
               onSprintChange={onSprintChange}
             />
-            <div className="flex shrink-0 items-center gap-2">
+            </div>
+            <div className="retro-toolbar-capsule flex shrink-0 items-center gap-2">
               <SprintPlannerPresenceAvatars viewers={boardViewers} />
               <SprintPlannerTimer selectedSprintId={selectedSprintId} surface="glass" />
               <div ref={setBoardToolbarEl} className="contents" />
