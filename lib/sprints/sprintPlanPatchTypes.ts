@@ -116,6 +116,8 @@ export interface SprintPlanPatchContentChange {
 }
 
 export interface SprintPlanPatchProposeResult {
+  /** Ops the server changed before signing the token (note heights fitted to the text), by index in ops. */
+  adjustedOps?: Array<{ index: number; op: SprintPlanPatchOp }>;
   /** Agent session the draft was recorded in (absent for dry-run). */
   agentSession?: { draftVersion: number; repliesRecorded: number; sessionId: string };
   applyToken: string;

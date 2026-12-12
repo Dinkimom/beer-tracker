@@ -178,3 +178,15 @@ export function fitPlanPatchNoteHeights(
     };
   });
 }
+
+/**
+ * Операции, которые `fitPlanPatchNoteHeights` изменил (остальные возвращаются теми же объектами):
+ * токен подписан по ним, поэтому агенту для apply нужны именно они — по индексу в `ops`.
+ */
+export function adjustedPlanPatchOpsField(
+  sent: readonly SprintPlanPatchOp[],
+  fitted: readonly SprintPlanPatchOp[]
+): { adjustedOps?: Array<{ index: number; op: SprintPlanPatchOp }> } {
+  const adjustedOps = fitted.flatMap((op, index) => (op === sent[index] ? [] : [{ index, op }]));
+  return adjustedOps.length > 0 ? { adjustedOps } : {};
+}

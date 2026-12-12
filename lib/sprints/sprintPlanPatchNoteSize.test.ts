@@ -3,6 +3,7 @@ import type { SprintContextNote } from './sprintContextTypes';
 import { describe, expect, it } from 'vitest';
 
 import {
+  adjustedPlanPatchOpsField,
   estimatePlanPatchNoteCardRows,
   fitPlanPatchNoteHeights,
   resolvePlanPatchCreateNoteSize,
@@ -115,5 +116,25 @@ describe('fitPlanPatchNoteHeights', () => {
       3
     );
     expect(op).not.toHaveProperty('height');
+  });
+});
+
+describe('adjustedPlanPatchOpsField', () => {
+  it('lists only the ops whose height the server filled in, by index', () => {
+    const sent = [
+      { op: 'deletePosition' as const, taskId: 'RND-1' },
+      { assigneeId: 'u1', day: 0, op: 'createNote' as const, part: 0, text: LONG_TEXT },
+      { assigneeId: 'u1', day: 1, height: 3, op: 'createNote' as const, part: 0, text: 'Hi' },
+    ];
+    const fitted = fitPlanPatchNoteHeights(sent, [], 3);
+    const { adjustedOps } = adjustedPlanPatchOpsField(sent, fitted);
+    expect(adjustedOps).toHaveLength(1);
+    expect(adjustedOps?.[0]).toMatchObject({ index: 1, op: { op: 'createNote', text: LONG_TEXT } });
+    expect(adjustedOps?.[0]?.op).toHaveProperty('height');
+  });
+
+  it('adds nothing when the server changed no op', () => {
+    const sent = [{ op: 'deletePosition' as const, taskId: 'RND-1' }];
+    expect(adjustedPlanPatchOpsField(sent, fitPlanPatchNoteHeights(sent, [], 3))).toEqual({});
   });
 });

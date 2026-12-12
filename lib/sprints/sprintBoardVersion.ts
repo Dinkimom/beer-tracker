@@ -39,6 +39,6 @@ export function boardVersionWarnings(readVersion: string | undefined, currentVer
     return [];
   }
   return [
-    `board_changed_since_read: the board is not the one you read (boardVersion ${readVersion} → ${currentVersion}): someone added, moved or removed cards. This draft was checked against the current board, but your ops were built from the old one. Re-read get_sprint_context, compare scheduleBefore, and re-propose if the plan no longer fits.`,
+    `board_changed_since_read: the board is not the one you read (boardVersion ${readVersion} → ${currentVersion}): someone added, moved or removed cards. This draft was checked against the current board, but your ops were built from the old one. Re-read get_sprint_context, check your ops against it, and re-propose if the plan no longer fits.`,
   ];
 }

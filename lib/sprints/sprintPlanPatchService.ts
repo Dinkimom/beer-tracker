@@ -45,7 +45,7 @@ import {
 } from '@/lib/sprints/sprintPlanPatchHelpers';
 import { buildNoteOverlapHints, collectNoteOverlapWarnings } from '@/lib/sprints/sprintPlanPatchNoteOverlap';
 import { planPatchNoteRefsField } from '@/lib/sprints/sprintPlanPatchNoteRefs';
-import { fitPlanPatchNoteHeights } from '@/lib/sprints/sprintPlanPatchNoteSize';
+import { adjustedPlanPatchOpsField, fitPlanPatchNoteHeights } from '@/lib/sprints/sprintPlanPatchNoteSize';
 import { assertPlanPatchOpsFitPartsPerDay } from '@/lib/sprints/sprintPlanPatchPartsValidation';
 import { applyPendingProposeGate } from '@/lib/sprints/sprintPlanPatchPendingView';
 import { persistDraftInSession } from '@/lib/sprints/sprintPlanPatchPersist';
@@ -247,6 +247,7 @@ export async function proposeSprintPlanPatch(input: {
     nowSec,
   });
   return {
+    ...adjustedPlanPatchOpsField(parsedOps, ops),
     applyToken,
     boardVersion,
     capacityPreview: { summary: capacityPreviewSummary },

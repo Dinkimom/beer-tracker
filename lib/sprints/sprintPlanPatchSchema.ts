@@ -9,7 +9,8 @@ import { PLANNER_NOTE_TEXT_FORMAT_DESCRIPTION } from '@/lib/comments/stickyNoteI
 import { SprintGoalPlanRowSchema } from '@/lib/sprintGoals/sprintGoalPlanRow';
 import { findPlanPatchNoteRefErrors, PLAN_PATCH_NOTE_REF_RE } from '@/lib/sprints/sprintPlanPatchNoteRefs';
 
-const MAX_OPS = 50;
+/** Полная пересборка спринта (карточки + переносы + заметки) — одним черновиком: у спринта он один. */
+const MAX_OPS = 120;
 
 const SegmentSchema = z.object({
   duration: z
