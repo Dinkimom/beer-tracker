@@ -4,11 +4,13 @@ import type { SprintPlanPatchOp } from '@/lib/sprints/sprintPlanPatchTypes';
 
 import { runAsBoardActor } from '@/lib/boardHistory/boardEventActor';
 import { applySprintPlanPatchOps, collectRealtimeResources } from '@/lib/sprints/sprintPlanPatchApply';
+import { recordPlanPatchApply } from '@/lib/sprints/sprintPlanPatchApplyResult';
 import { runPlanPatchTrackerSyncs } from '@/lib/sprints/sprintPlanPatchTrackerSync';
 
 import {
   deletePlanPatchPositionPreviews,
   listPlanPatchPositionPreviews,
+  peekPlanPatchPositionPreviewProposal,
 } from './sprintPlanPatchPositionPreviewRepository';
 
 /** Превью на доске → операция, которую для него выполнил бы `apply_plan_patch`. */
@@ -52,6 +54,7 @@ export async function approvePlanPatchPositionPreviews(input: {
   if (selected.length === 0) {
     return { count: 0, resources: [] };
   }
+  const proposal = await peekPlanPatchPositionPreviewProposal(input);
   const ops = selected.map(planPatchOpFromPreview);
   // В журнале доски — правка человека через агента (стрелки уходят вместе с перенесённой задачей).
   const actor = { actorId: ownerId, channel: 'agent' as const, clientBrand: selected[0]?.clientBrand };
@@ -71,6 +74,16 @@ export async function approvePlanPatchPositionPreviews(input: {
     });
   }
   await runPlanPatchTrackerSyncs({ applied, ops, organizationId, sprintId, trackerSyncs });
+  // Агента при принятии нет: результат по операциям он прочтёт в get_sprint_context.lastApply.
+  await recordPlanPatchApply({
+    applied,
+    ops,
+    organizationId,
+    ownerId,
+    proposalId: proposal?.proposalId ?? 'unknown',
+    sprintId,
+    via: 'board',
+  });
   return {
     count: accepted.length,
     resources: collectRealtimeResources(accepted.map((row) => ops[row.index]!)),

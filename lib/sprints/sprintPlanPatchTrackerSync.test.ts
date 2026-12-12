@@ -182,6 +182,8 @@ describe('runPlanPatchTrackerSyncs', () => {
       trackerSyncs: [{ index: 0, moveToSprintId: 8, taskId: 'BT-3' }],
     });
     expect(applied[0]?.detail).toBe('position BT-3 → sprint 8; tracker_sync_failed: BT-3: 403');
+    // Отказ трекера — отдельным списком: его читает lastApply контекста.
+    expect(applied[0]?.trackerErrors).toEqual(['tracker_sync_failed: BT-3: 403']);
   });
 
   it('syncs sprint goals to the tracker once when goal ops applied', async () => {
@@ -239,6 +241,7 @@ describe('runPlanPatchTrackerSyncs', () => {
       sprintId: 7,
     });
     expect(applied[0]?.detail).toBe('position BT-4; tracker sync: dates');
+    expect(applied[0]?.trackerErrors).toBeUndefined();
     expect(applied[1]?.detail).toBe('position qa');
   });
 
@@ -265,6 +268,7 @@ describe('runPlanPatchTrackerSyncs', () => {
       sprintId: 7,
     });
     expect(applied[0]?.detail).toBe('position BT-6; tracker_dates_sync_failed: BT-6');
+    expect(applied[0]?.trackerErrors).toEqual(['tracker_dates_sync_failed: BT-6']);
   });
 
   it('leaves dates alone when the card moves to another sprint', async () => {

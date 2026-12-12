@@ -125,6 +125,7 @@ Sync-worker миграции не запускает. На пустой БД о�
 **Агент и предложения плана**
 - `plan_patch_position_previews` / `plan_patch_goal_previews` — превью `propose_plan_patch` до apply.
 - `plan_patch_applied_tokens` — применённые токены `apply_plan_patch`: повтор того же токена отвергается.
+- `plan_patch_apply_results` — результат последнего применения черновика по операциям (apply или принятие на доске): блок `lastApply` в `get_sprint_context`.
 - `agent_sessions` / `agent_session_messages` — сессии и переписка с агентом.
 
 **Ретро и метрики**

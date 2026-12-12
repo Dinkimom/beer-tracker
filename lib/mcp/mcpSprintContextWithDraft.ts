@@ -7,6 +7,10 @@ import { loadQuarterlyPlanDraft } from '@/lib/quarterlyPlans/quarterlyPlanDrafts
 import { loadSprintQuarterContext, type SprintQuarterContext } from '@/lib/quarterlyPlans/quarterlyPlanService';
 import { loadSprintContextForOrganization } from '@/lib/sprints/loadSprintContextForOrganization';
 import {
+  loadSprintContextLastApply,
+  type SprintContextLastApply,
+} from '@/lib/sprints/sprintPlanPatchApplyResult';
+import {
   loadPendingPlanPatchView,
   type PendingPlanPatchView,
 } from '@/lib/sprints/sprintPlanPatchPendingView';
@@ -34,14 +38,31 @@ export function loadMcpSprintContext(input: {
 
 type SprintContextWithDrafts = SprintContextPayload & {
   agentSession?: Awaited<ReturnType<typeof loadDraftAgentSessionSummary>>;
+  lastApply?: SprintContextLastApply;
   pendingProposal?: PendingPlanPatchView;
 };
 
-/** Свой драфт (драфты приватны) и сессия, в которой он лежит. */
+/** Чем закончилось последнее применение своего черновика (apply или принятие на доске). */
+async function withLastApply(payload: SprintContextPayload, ownerId: string): Promise<SprintContextWithDrafts> {
+  try {
+    const lastApply = await loadSprintContextLastApply({
+      organizationId: payload.meta.organizationId,
+      ownerId,
+      sprintId: payload.meta.sprintId,
+    });
+    return lastApply ? { ...payload, lastApply } : payload;
+  } catch (error) {
+    console.warn('[sprint-context] last apply:', error);
+    return payload;
+  }
+}
+
+/** Свой драфт (драфты приватны), сессия, в которой он лежит, и результат прошлого применения. */
 export async function withPendingProposal(
-  payload: SprintContextPayload,
+  basePayload: SprintContextPayload,
   ownerId: string
 ): Promise<SprintContextWithDrafts> {
+  const payload = await withLastApply(basePayload, ownerId);
   try {
     const pendingProposal = await loadPendingPlanPatchView({
       context: payload,

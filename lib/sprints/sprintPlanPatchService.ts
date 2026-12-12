@@ -24,6 +24,7 @@ import {
   applySprintPlanPatchOps,
   collectRealtimeResources,
 } from '@/lib/sprints/sprintPlanPatchApply';
+import { recordPlanPatchApply } from '@/lib/sprints/sprintPlanPatchApplyResult';
 import {
   buildSprintPlanPatchContentChanges,
   sprintGoalTexts,
@@ -380,8 +381,8 @@ function notifyAppliedPlanPatch(input: {
 /** После успешного применения убирает превью и замены черновиков этого предложения. */
 async function clearAppliedProposalPreviews(input: {
   actorUserId: string;
-  ops: SprintPlanPatchOp[];
   organizationId: string;
+  proposalId: string;
   sprintId: number;
 }): Promise<void> {
   await deletePendingCommentReplacements({
@@ -389,11 +390,10 @@ async function clearAppliedProposalPreviews(input: {
     ownerId: input.actorUserId,
     sprintId: input.sprintId,
   });
-  const proposalId = proposalIdFromOpsHash(hashSprintPlanPatchOps(input.ops));
   const scope = {
     organizationId: input.organizationId,
     ownerId: input.actorUserId,
-    proposalId,
+    proposalId: input.proposalId,
     sprintId: input.sprintId,
   };
   await deletePlanPatchPositionPreviewsByProposal(scope);
@@ -499,9 +499,19 @@ export async function applySprintPlanPatch(input: {
     sprintId: input.sprintId,
     trackerSyncs: outcome.trackerSyncs,
   });
+  const proposalId = proposalIdFromOpsHash(hashSprintPlanPatchOps(ops));
+  await recordPlanPatchApply({
+    applied,
+    ops,
+    organizationId: input.organizationId,
+    ownerId: input.actorUserId,
+    proposalId,
+    sprintId: input.sprintId,
+    via: 'agent',
+  });
 
   if (!error) {
-    await clearAppliedProposalPreviews({ ...input, ops });
+    await clearAppliedProposalPreviews({ ...input, proposalId });
   }
 
   notifyAppliedPlanPatch({

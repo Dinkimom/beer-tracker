@@ -156,6 +156,8 @@ export interface SprintPlanPatchApplyOpResult {
   index: number;
   ok: boolean;
   op: SprintPlanPatchOp['op'];
+  /** The board change is saved, but the tracker refused part of the sync (sprint, assignee, dates). */
+  trackerErrors?: string[];
 }
 
 export interface SprintPlanPatchApplyResult {

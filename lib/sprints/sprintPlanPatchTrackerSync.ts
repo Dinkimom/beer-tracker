@@ -239,8 +239,14 @@ function datesIssueKey(taskId: string): string | null {
   return resolvePositionIssueKey({ taskId });
 }
 
-function appendDetail(row: SprintPlanPatchApplyOpResult, text: string): void {
+function appendDetail(row: SprintPlanPatchApplyOpResult, text: string | undefined): void {
   row.detail = [row.detail, text].filter(Boolean).join('; ');
+}
+
+/** Отказ трекера: в деталях операции и отдельным списком — его читает `lastApply` контекста. */
+function addTrackerError(row: SprintPlanPatchApplyOpResult, text: string): void {
+  appendDetail(row, text);
+  row.trackerErrors = [...(row.trackerErrors ?? []), text];
 }
 
 type DateSyncTarget =
@@ -277,7 +283,11 @@ function reportDatesFailures(
 ): void {
   const failed = new Set(failures.map((failure) => failure.issueKey));
   for (const { issueKey, row } of targets) {
-    appendDetail(row, failed.has(issueKey) ? `tracker_dates_sync_failed: ${issueKey}` : 'tracker sync: dates');
+    if (failed.has(issueKey)) {
+      addTrackerError(row, `tracker_dates_sync_failed: ${issueKey}`);
+    } else {
+      appendDetail(row, 'tracker sync: dates');
+    }
   }
 }
 
@@ -340,7 +350,10 @@ export async function runPlanPatchTrackerSyncs(input: {
       request,
       sprintId: input.sprintId,
     });
-    row.detail = [row.detail, sync.detail, sync.warning].filter(Boolean).join('; ');
+    appendDetail(row, sync.detail);
+    if (sync.warning) {
+      addTrackerError(row, sync.warning);
+    }
   }
   // После добавления в спринт: сначала задача попадает в спринт трекера, потом получает сроки.
   await syncPlanPatchDates(input);

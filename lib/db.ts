@@ -92,6 +92,7 @@ const BEER_TRACKER_TABLES = [
   'sprint_feature_lanes', // доска «по фичам»: черновые строки и порядок
   'sprint_goals',
   'plan_patch_applied_tokens',
+  'plan_patch_apply_results',
   'plan_patch_position_previews',
   'plan_patch_goal_previews',
   'sprint_plan_captures',

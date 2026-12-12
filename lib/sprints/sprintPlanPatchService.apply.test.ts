@@ -9,6 +9,7 @@ import { runBeerTrackerTransaction } from '@/lib/db';
 
 import { claimPlanPatchApplyToken } from './sprintPlanPatchAppliedTokenRepository';
 import { applySprintPlanPatchOps } from './sprintPlanPatchApply';
+import { recordPlanPatchApply } from './sprintPlanPatchApplyResult';
 import { confirmProposedCreateNotes } from './sprintPlanPatchDraftNotes';
 import { applySprintPlanPatch } from './sprintPlanPatchService';
 import { runPlanPatchTrackerSyncs } from './sprintPlanPatchTrackerSync';
@@ -30,6 +31,7 @@ vi.mock('@/lib/sprints/sprintPlanPatchPositionPreviewRepository', () => ({
 vi.mock('./sprintPlanPatchAppliedTokenRepository', () => ({
   claimPlanPatchApplyToken: vi.fn(),
 }));
+vi.mock('./sprintPlanPatchApplyResult', () => ({ recordPlanPatchApply: vi.fn(() => Promise.resolve()) }));
 vi.mock('./sprintPlanPatchDraftNotes', () => ({ confirmProposedCreateNotes: vi.fn() }));
 vi.mock('./sprintPlanPatchToken', async (importOriginal) => ({
   ...(await importOriginal<typeof TokenModule>()),
@@ -49,6 +51,7 @@ const claim = vi.mocked(claimPlanPatchApplyToken);
 const confirmNotes = vi.mocked(confirmProposedCreateNotes);
 const applyOps = vi.mocked(applySprintPlanPatchOps);
 const trackerSyncs = vi.mocked(runPlanPatchTrackerSyncs);
+const record = vi.mocked(recordPlanPatchApply);
 
 const ops: SprintPlanPatchOp[] = [
   { assigneeId: 'dev-1', duration: 2, op: 'upsertPosition', startDay: 0, startPart: 0, taskId: 'BT-1' },
@@ -100,6 +103,8 @@ describe('applySprintPlanPatch transaction', () => {
     const result = await apply('stop');
     expect(result).toMatchObject({ ok: false, rolledBack: true });
     expect(trackerSyncs).not.toHaveBeenCalled();
+    // Откат ничего не применил — в lastApply остаётся прошлый результат.
+    expect(record).not.toHaveBeenCalled();
   });
 
   it('commits successful ops with continue and syncs the tracker after commit', async () => {
@@ -121,5 +126,8 @@ describe('applySprintPlanPatch transaction', () => {
     const result = await apply('continue');
     expect(result.rolledBack).toBeUndefined();
     expect(order).toEqual(['commit', 'sync']);
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: 'org-1', ownerId: 'user-1', sprintId: 7, via: 'agent' })
+    );
   });
 });

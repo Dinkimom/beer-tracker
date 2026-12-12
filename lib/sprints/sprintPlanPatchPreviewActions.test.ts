@@ -11,9 +11,11 @@ import {
   upsertTaskPositionRecord,
 } from '@/lib/sprints/taskPositionsRepository';
 
+import { recordPlanPatchApply } from './sprintPlanPatchApplyResult';
 import {
   deletePlanPatchPositionPreviews,
   listPlanPatchPositionPreviews,
+  peekPlanPatchPositionPreviewProposal,
 } from './sprintPlanPatchPositionPreviewRepository';
 import { approvePlanPatchPositionPreviews, rejectPlanPatchPositionPreviews } from './sprintPlanPatchPreviewActions';
 import { runPlanPatchTrackerSyncs } from './sprintPlanPatchTrackerSync';
@@ -29,9 +31,11 @@ vi.mock('@/lib/sprints/taskPositionsRepository', () => ({
   upsertTaskPositionRecord: vi.fn(),
 }));
 vi.mock('@/lib/sprints/sprintPlanPatchTrackerSync', () => ({ runPlanPatchTrackerSyncs: vi.fn() }));
+vi.mock('./sprintPlanPatchApplyResult', () => ({ recordPlanPatchApply: vi.fn() }));
 vi.mock('./sprintPlanPatchPositionPreviewRepository', () => ({
   deletePlanPatchPositionPreviews: vi.fn(),
   listPlanPatchPositionPreviews: vi.fn(),
+  peekPlanPatchPositionPreviewProposal: vi.fn(),
 }));
 
 const list = vi.mocked(listPlanPatchPositionPreviews);
@@ -42,6 +46,8 @@ const dropLinks = vi.mocked(deleteTaskLinksForTask);
 const replaceSegments = vi.mocked(replaceTaskPositionSegments);
 const trackerSyncs = vi.mocked(runPlanPatchTrackerSyncs);
 const asActor = vi.mocked(runAsBoardActor);
+const record = vi.mocked(recordPlanPatchApply);
+const peek = vi.mocked(peekPlanPatchPositionPreviewProposal);
 
 const move: PlanPatchPositionPreview = {
   assigneeId: 'dev-1',
@@ -58,9 +64,10 @@ const tx = vi.fn(() => Promise.resolve({ rowCount: 0, rows: [] })) as unknown as
 
 describe('plan patch preview actions', () => {
   beforeEach(() => {
-    for (const mock of [list, remove, upsert, dropPosition, dropLinks, replaceSegments, trackerSyncs, asActor]) {
+    for (const mock of [list, remove, upsert, dropPosition, dropLinks, replaceSegments, trackerSyncs, asActor, record]) {
       mock.mockReset();
     }
+    peek.mockResolvedValue({ count: 1, proposalId: 'p-1' });
     asActor.mockImplementation((_actor, fn) => fn(tx));
     remove.mockResolvedValue(1);
     upsert.mockResolvedValue({ rows: [] });
@@ -119,6 +126,19 @@ describe('plan patch preview actions', () => {
       ops: [{ moveToSprintId: 1222, op: 'deletePosition', taskId: 'RND-3' }],
       trackerSyncs: [{ index: 0, moveToSprintId: 1222, taskId: 'RND-3' }],
     });
+  });
+
+  it('records what happened to every accepted card for lastApply', async () => {
+    list.mockResolvedValue([move, { ...move, taskId: 'RND-9' }]);
+    upsert.mockRejectedValueOnce(new Error('db down'));
+    await approvePlanPatchPositionPreviews(scope);
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ ...scope, proposalId: 'p-1', via: 'board' })
+    );
+    expect(record.mock.calls[0]?.[0].applied).toMatchObject([
+      { error: 'db down', index: 0, ok: false },
+      { index: 1, ok: true },
+    ]);
   });
 
   it('keeps the preview of a card that failed to save and accepts the rest', async () => {
