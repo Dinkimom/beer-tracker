@@ -292,7 +292,7 @@ function fetchContextCall(session: Pick<AgentSession, 'kind' | 'messages' | 'sco
   const keys = pendingTaskKeys(session);
   return keys.length > 0
     ? `get_sprint_context(sprintId: ${scope.sprintId}, taskIds: ${JSON.stringify(keys)})`
-    : `get_sprint_context(sprintId: ${scope.sprintId})`;
+    : `get_sprint_context(sprintId: ${scope.sprintId}, view: "compact")`;
 }
 
 /** Где сессия, для агента: спринт или квартал. */
