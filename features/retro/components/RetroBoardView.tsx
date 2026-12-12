@@ -140,7 +140,7 @@ export function RetroBoardView({ organizationId, sprintId, sprints, toolbarSlot 
     >
       {/* w-max: иначе flex-ребёнок сжимается по ширине и overflow-x не появляется */}
       {/* На картинке колонка высотой по содержимому: растянутая на всю доску закрывала кадр целиком. */}
-      <div className={`flex h-full w-max min-w-full gap-3 px-3 pb-3 ${backgroundPaint.isImage ? 'items-start' : 'items-stretch'}`}>
+      <div className={`flex h-full w-max min-w-full gap-3 p-3 ${backgroundPaint.isImage ? 'items-start' : 'items-stretch'}`}>
         <RetroCardActionsContext.Provider value={boardApi.cardActions}>
         {columns.map(({ cards, column }, index) => (
           <RetroColumnView
@@ -157,7 +157,7 @@ export function RetroBoardView({ organizationId, sprintId, sprints, toolbarSlot 
           />
         ))}
         </RetroCardActionsContext.Provider>
-        <div className="w-[280px] shrink-0 self-start pt-1">
+        <div className="w-[280px] shrink-0 self-start">
         {addingColumn ? (
           <form
             className="kanban-column-glass flex flex-col gap-2 rounded-xl border border-gray-200 p-2 dark:border-white/10"

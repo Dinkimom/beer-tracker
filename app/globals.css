@@ -1838,8 +1838,8 @@ textarea:focus-visible,
 }
 
 /* Шапка ретро над картинкой: светлое стекло плотнее, иначе на тёмном кадре оно серое и иконки теряются.
-   В тёмной теме стекло шапки плотное и так. */
-.retro-board-frame:has([data-retro-surface='image']) .floating-toolbar-glass {
+   Только светлая тема: в тёмной стекло шапки плотное и так. */
+:root:not(.dark) .retro-board-frame:has([data-retro-surface='image']) .floating-toolbar-glass {
   background-color: rgb(255 255 255 / 0.85) !important;
 }
 
