@@ -227,20 +227,25 @@ export class SprintNotes {
     this.deps.positions.laneLayers.touch(toSwimlaneCommentTaskId(id));
   }
 
-  /** Принять черновики сразу на доске; сервер не принял — вернуть, как было до нажатия. */
+  /**
+   * Принять черновики сразу на доске; сервер не принял — вернуть, как было до нажатия.
+   * Без записи: правку в оригинал переносит сам сервер (и поднимает версию), PUT со старой
+   * версией ловил бы 409. После ответа список перечитывается — за новыми версиями оригиналов.
+   */
   private approveDrafts(commentIds: readonly string[], request: (sprintId: number) => Promise<boolean>): void {
     const { comments, sprintId } = this.deps;
     const before = comments.items;
-    comments.setWithSave((prev) => approveCommentDraftsLocally(prev, new Set(commentIds)));
+    comments.setLocal((prev) => approveCommentDraftsLocally(prev, new Set(commentIds)));
     if (!sprintId) {
       return;
     }
-    const revert = () => comments.setWithSave(() => before);
+    const revert = () => comments.setLocal(() => before);
     request(sprintId)
       .then((ok) => {
-        if (!ok) {
-          revert();
+        if (ok) {
+          return comments.reloadFromRemote();
         }
+        revert();
       })
       .catch((error) => {
         console.error('Error approving agent drafts:', error);

@@ -23,9 +23,13 @@ function fakeList<T>(items: T[]) {
     patchLocal: (id: string, update: (item: T) => T) => {
       list.items = list.items.map((item) => ((item as { id: string }).id === id ? update(item) : item));
     },
-    setWithSave: (updater: (prev: T[]) => T[]) => {
+    reloadFromRemote: vi.fn(() => Promise.resolve()),
+    setLocal: vi.fn((updater: (prev: T[]) => T[]) => {
       list.items = updater(list.items);
-    },
+    }),
+    setWithSave: vi.fn((updater: (prev: T[]) => T[]) => {
+      list.items = updater(list.items);
+    }),
   };
   return list;
 }
@@ -87,6 +91,22 @@ describe('SprintNotes', () => {
     expect(commentList.items[0]?.pendingApproval).not.toBe(true);
     await flush();
     expect(commentList.items).toEqual([draft]);
+  });
+
+  it('принятие замены не пишет оригинал (правку переносит сервер) и перечитывает список', async () => {
+    const original = note('c1', { version: 3 } as Partial<Comment>);
+    const draft = note('d1', {
+      pendingApproval: true,
+      replaceAction: 'update',
+      replacesCommentId: 'c1',
+      text: 'new',
+    } as Partial<Comment>);
+    const { commentList, notes } = setup([original, draft]);
+    notes.approve('d1');
+    expect(commentList.items).toEqual([expect.objectContaining({ id: 'c1', text: 'new' })]);
+    await flush();
+    expect(commentList.setWithSave).not.toHaveBeenCalled();
+    expect(commentList.reloadFromRemote).toHaveBeenCalled();
   });
 
   it('отклонение убирает черновики со стрелками и возвращает их при ошибке сервера', async () => {

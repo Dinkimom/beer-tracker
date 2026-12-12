@@ -121,6 +121,20 @@ describe('SyncedList', () => {
     expect(config.saveFn).toHaveBeenCalledWith(5, { id: 'a', v: 30 }, true);
   });
 
+  it('setLocal меняет список без записи', async () => {
+    vi.useFakeTimers();
+    const { config, items } = list(5, { fetchFn: vi.fn().mockResolvedValue([{ id: 'a', v: 1 }]) });
+    items.connect();
+    await vi.advanceTimersByTimeAsync(0);
+    items.setLocal((prev) => [...prev.map((row) => ({ ...row, v: 2 })), { id: 'b', v: 1 }]);
+    expect(items.items).toEqual([
+      { id: 'a', v: 2 },
+      { id: 'b', v: 1 },
+    ]);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(config.saveFn).not.toHaveBeenCalled();
+  });
+
   it('повторный connect подхватывает префетч, пришедший позже', async () => {
     const prefetch: { rows?: Row[] } = {};
     const { items } = list(5, {
