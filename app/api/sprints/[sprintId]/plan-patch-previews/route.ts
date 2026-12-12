@@ -39,98 +39,85 @@ function readTaskId(request: NextRequest): string | undefined {
   return taskId ? taskId : undefined;
 }
 
-export async function POST(
+interface OwnerDraftScope {
+  organizationId: string;
+  ownerId: string;
+  sprintId: number;
+}
+
+interface RouteContext {
+  params: Promise<{ sprintId: string }> | { sprintId: string };
+}
+
+/**
+ * Обвязка трёх методов: контекст спринта и владелец драфта (драфты приватны — превью читает
+ * и меняет только пользователь запроса); сбой — 500 с текстом `failure`.
+ */
+async function withOwnerDraft(
   request: NextRequest,
-  { params }: { params: Promise<{ sprintId: string }> | { sprintId: string } }
-) {
+  route: RouteContext,
+  failure: string,
+  handle: (draft: OwnerDraftScope) => Promise<NextResponse>
+): Promise<NextResponse> {
   try {
-    const tenantResult = await requireSprintRouteContext(request, params);
+    const tenantResult = await requireSprintRouteContext(request, route.params);
     if (!('ctx' in tenantResult)) {
       return tenantResult.response;
     }
-    const { sprintId } = tenantResult;
+    const { ctx, sprintId } = tenantResult;
+    return await handle({ organizationId: ctx.organizationId, ownerId: ctx.userId, sprintId });
+  } catch (error) {
+    console.error(`${failure}:`, error);
+    return NextResponse.json({ error: failure }, { status: 500 });
+  }
+}
+
+/** Ответ на решение по превью: 404, если по задаче ничего не нашлось, иначе вкладки перечитывают доску. */
+function previewDecisionResponse(input: {
+  count: number;
+  draft: OwnerDraftScope;
+  notFound: boolean;
+  request: NextRequest;
+  resources?: readonly SprintRealtimeResource[];
+}): NextResponse {
+  if (input.notFound) {
+    return NextResponse.json({ error: 'Preview not found' }, { status: 404 });
+  }
+  notifySprintRealtime(input.request, input.draft.organizationId, input.draft.sprintId, [
+    ...new Set<SprintRealtimeResource>(['positions', ...(input.resources ?? [])]),
+  ]);
+  return NextResponse.json({ count: input.count, ok: true });
+}
+
+export function POST(request: NextRequest, route: RouteContext) {
+  return withOwnerDraft(request, route, 'Failed to approve plan patch previews', async (draft) => {
     const parsed = BodySchema.safeParse(await request.json().catch(() => ({})));
     if (!parsed.success) {
       return NextResponse.json({ error: 'Invalid task ID' }, { status: 400 });
     }
-    const { count, resources } = await approvePlanPatchPositionPreviews({
-      organizationId: tenantResult.ctx.organizationId,
-      ownerId: tenantResult.ctx.userId,
-      sprintId,
-      taskId: parsed.data.taskId,
-    });
-    if (parsed.data.taskId && count === 0) {
-      return NextResponse.json({ error: 'Preview not found' }, { status: 404 });
-    }
+    const { taskId } = parsed.data;
+    const { count, resources } = await approvePlanPatchPositionPreviews({ ...draft, taskId });
     // Перенос в другой спринт снимает и стрелки задачи — тогда вкладки перечитывают связи.
-    notifySprintRealtime(request, tenantResult.ctx.organizationId, sprintId, [
-      ...new Set<SprintRealtimeResource>(['positions', ...resources]),
-    ]);
-    return NextResponse.json({ count, ok: true });
-  } catch (error) {
-    console.error('Error approving plan patch previews:', error);
-    return NextResponse.json({ error: 'Failed to approve plan patch previews' }, { status: 500 });
-  }
+    return previewDecisionResponse({ count, draft, notFound: Boolean(taskId) && count === 0, request, resources });
+  });
 }
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ sprintId: string }> | { sprintId: string } }
-) {
-  try {
-    const tenantResult = await requireSprintRouteContext(request, params);
-    if (!('ctx' in tenantResult)) {
-      return tenantResult.response;
-    }
-    const { sprintId } = tenantResult;
+export function DELETE(request: NextRequest, route: RouteContext) {
+  return withOwnerDraft(request, route, 'Failed to reject plan patch previews', async (draft) => {
     const taskId = readTaskId(request);
-    const count = await rejectPlanPatchPositionPreviews({
-      organizationId: tenantResult.ctx.organizationId,
-      ownerId: tenantResult.ctx.userId,
-      sprintId,
-      taskId,
-    });
-    if (taskId && count === 0) {
-      return NextResponse.json({ error: 'Preview not found' }, { status: 404 });
-    }
-    notifySprintRealtime(request, tenantResult.ctx.organizationId, sprintId, ['positions']);
-    return NextResponse.json({ count, ok: true });
-  } catch (error) {
-    console.error('Error rejecting plan patch previews:', error);
-    return NextResponse.json({ error: 'Failed to reject plan patch previews' }, { status: 500 });
-  }
+    const count = await rejectPlanPatchPositionPreviews({ ...draft, taskId });
+    return previewDecisionResponse({ count, draft, notFound: Boolean(taskId) && count === 0, request });
+  });
 }
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ sprintId: string }> | { sprintId: string } }
-) {
-  try {
-    const tenantResult = await requireSprintRouteContext(request, params);
-    if (!('ctx' in tenantResult)) {
-      return tenantResult.response;
-    }
-    const { sprintId } = tenantResult;
+export function PATCH(request: NextRequest, route: RouteContext) {
+  return withOwnerDraft(request, route, 'Failed to move plan patch preview', async (draft) => {
     const parsed = MoveBodySchema.safeParse(await request.json().catch(() => ({})));
-    const preview = parsed.success
-      ? normalizePlanPatchPositionPreview({ ...parsed.data, remove: false })
-      : null;
+    const preview = parsed.success ? normalizePlanPatchPositionPreview({ ...parsed.data, remove: false }) : null;
     if (!preview) {
       return NextResponse.json({ error: 'Invalid preview' }, { status: 400 });
     }
-    const count = await updatePlanPatchPositionPreviewGeometry({
-      organizationId: tenantResult.ctx.organizationId,
-      ownerId: tenantResult.ctx.userId,
-      preview,
-      sprintId,
-    });
-    if (count === 0) {
-      return NextResponse.json({ error: 'Preview not found' }, { status: 404 });
-    }
-    notifySprintRealtime(request, tenantResult.ctx.organizationId, sprintId, ['positions']);
-    return NextResponse.json({ count, ok: true });
-  } catch (error) {
-    console.error('Error moving plan patch preview:', error);
-    return NextResponse.json({ error: 'Failed to move plan patch preview' }, { status: 500 });
-  }
+    const count = await updatePlanPatchPositionPreviewGeometry({ ...draft, preview });
+    return previewDecisionResponse({ count, draft, notFound: count === 0, request });
+  });
 }
