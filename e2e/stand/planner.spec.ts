@@ -136,6 +136,9 @@ test('TC-149: видео-карточка сохраняется в базе п�
  */
 async function createStandNote(page: Page, email: string, text: string): Promise<Locator> {
   const lane = page.locator(`[data-swimlane="${laneOf(email)}"]`);
+  // Строки выше заняты призраками «в работе, не в плане» и видео-карточкой: нижняя строка уходит за край окна.
+  // День выбираем после прокрутки: она сдвигает доску и по горизонтали.
+  await lane.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const dayIndex = (await visibleDayStart(page)) / 3;
   await page
     .getByRole('toolbar')
