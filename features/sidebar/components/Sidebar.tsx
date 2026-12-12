@@ -61,7 +61,6 @@ function toggleAssigneeId(current: Set<string>, id: string): Set<string> {
 export interface TaskSidebarProps
   extends Pick<
     TaskSidebarContextValue,
-    | 'onAddTakenToPlan'
     | 'onAutoAddToSwimlane'
     | 'onAutoAssignTasks'
     | 'onPlanAssignees'
@@ -113,7 +112,6 @@ export const TaskSidebar = observer(function TaskSidebar({
   selectedSprintId,
   sprints = [],
   hideTasksTab = false,
-  onAddTakenToPlan,
   onAutoAddToSwimlane,
   sidebarDropTargetActive = false,
 }: TaskSidebarProps) {
@@ -216,7 +214,6 @@ export const TaskSidebar = observer(function TaskSidebar({
     viewMode,
     width,
     onAssigneeToggle: (id: string) => setAssigneeIds((current) => toggleAssigneeId(current, id)),
-    onAddTakenToPlan,
     onAutoAddToSwimlane,
     onAutoAssignTasks,
     onPlanAssignees,

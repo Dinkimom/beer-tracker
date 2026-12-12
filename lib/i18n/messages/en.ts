@@ -1107,11 +1107,6 @@ export const enMessages = {
       planAssignee: 'Autoplan',
       planAssigneeTitle: 'Lay out unplanned tasks of this assignee as a draft on the board',
       planAssigneeEmpty: 'No tasks can be placed on the board',
-      takenInWork: {
-        title: 'In progress, not planned: {count}',
-        add: 'Add to plan',
-        addTitle: "Place these tasks in their assignees' rows starting today",
-      },
       filtersToggle: 'Filters',
       filtersExpandAria: 'Show filters and grouping',
       filtersCollapseAria: 'Hide filters and grouping',
@@ -1712,6 +1707,10 @@ export const enMessages = {
         savedWithoutPlan: '{key} moved to {name}, but its place on the board was not saved',
         showOnBoard: 'Show on the board',
         target: 'to sprint {name}',
+      },
+      takenInWork: {
+        add: 'Add to plan',
+        label: 'In progress, not planned',
       },
       planDraft: {
         aria: 'Plan draft',

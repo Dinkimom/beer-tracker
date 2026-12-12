@@ -16,6 +16,31 @@ import {
 } from './clearTaskScheduleDates';
 import { handleTaskResizeAfterResize } from './resizeEstimate';
 
+/**
+ * Где показать задачу, которую взяли в работу мимо доски: строка исполнителя, от «сейчас» — там,
+ * где она делается на самом деле. Длительность — из оценки (без оценки — одна ячейка); у конца
+ * спринта карточка сдвигается влево, чтобы не выйти за край. null — исполнителя нет на доске.
+ */
+export function takenInWorkPosition(
+  task: Task,
+  board: { currentCell: number; developerIds: ReadonlySet<string>; timelineTotalCells: number }
+): TaskPosition | null {
+  const assigneeId = resolveAutoAddAssigneeId(task);
+  if (!assigneeId || !board.developerIds.has(assigneeId)) {
+    return null;
+  }
+  const partsPerDay = getPartsPerDay();
+  const duration = Math.max(1, storyPointsToTimeslots(getTaskPoints(task)));
+  const startCell = Math.max(0, Math.min(board.currentCell, board.timelineTotalCells - duration));
+  return {
+    assignee: assigneeId,
+    duration,
+    startDay: Math.floor(startCell / partsPerDay),
+    startPart: startCell % partsPerDay,
+    taskId: task.id,
+  };
+}
+
 interface SprintPlanDeps {
   positions: TaskPositionsStore;
   sprintId: number | null;
@@ -126,46 +151,6 @@ export class SprintPlan {
       console.error('Error saving position:', error);
     });
     return true;
-  };
-
-  /**
-   * Поставить в план задачи, которые уже взяли в работу мимо доски: строка исполнителя, от «сейчас» —
-   * там, где задача делается на самом деле. Занятая ячейка не мешает: карточка встаёт слоем, а
-   * расхождение с планом остаётся видно. Все задачи — одним шагом истории. Возвращает, сколько поставлено.
-   */
-  readonly placeTakenInWork = (
-    tasks: readonly Task[],
-    board: { currentCell: number; developerIds: ReadonlySet<string>; timelineTotalCells: number }
-  ): number => {
-    const partsPerDay = getPartsPerDay();
-    const placed: TaskPosition[] = [];
-    for (const task of tasks) {
-      const assigneeId = resolveAutoAddAssigneeId(task);
-      if (!assigneeId || !board.developerIds.has(assigneeId)) continue;
-      const duration = Math.max(1, storyPointsToTimeslots(getTaskPoints(task)));
-      const startCell = Math.max(0, Math.min(board.currentCell, board.timelineTotalCells - duration));
-      placed.push(
-        withPlanFollowingActual({
-          assignee: assigneeId,
-          duration,
-          startDay: Math.floor(startCell / partsPerDay),
-          startPart: startCell % partsPerDay,
-          taskId: task.id,
-        })
-      );
-    }
-    if (!this.deps.sprintId || placed.length === 0) {
-      return 0;
-    }
-    this.deps.positions.setPositionsWithSave(
-      (prev) => {
-        const next = new Map(prev);
-        for (const position of placed) next.set(position.taskId, position);
-        return next;
-      },
-      { recordHistory: true }
-    );
-    return placed.length;
   };
 
   /**

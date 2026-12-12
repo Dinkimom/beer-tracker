@@ -11,7 +11,6 @@ import { action, computed, makeObservable, observable } from 'mobx';
 import { getPartsPerDay } from '@/constants';
 import { createQATasksMap } from '@/features/qa/utils/qaTaskUtils';
 import { patchSprintTasksQuery } from '@/features/task/hooks/useTasks';
-import { resolveAutoAddAssigneeId } from '@/features/task/utils/canAutoAddTaskToSwimlane';
 import { stampPlanDraftTasks, stampPlanDraftTasksMap } from '@/features/task/utils/planAssigneeDraft';
 import { mergeDbPositionsWithTrackerDateFallbacks, parseTrackerIsoDateOnlyLocal } from '@/lib/planner-timeline';
 import { plannerLinkInvolvesComment } from '@/lib/planner/plannerLinkPersistence';
@@ -19,7 +18,7 @@ import { getCurrentSprintCell, resolveSprintTimelineWorkingDaysCount } from '@/u
 
 import { SprintNotes } from './sprintNotes';
 import { computePeopleLoad, type PeopleLoad } from './sprintPeopleLoad';
-import { SprintPlan } from './sprintPlan';
+import { SprintPlan, takenInWorkPosition } from './sprintPlan';
 import { taskPositionMapsHaveSameEntries } from './taskPositionMaps';
 
 interface SprintTasksSnapshot {
@@ -101,11 +100,12 @@ export class SprintBoard {
       tasksMap: () => this.tasksMap,
       updateTasks: (updater) => this.updateTasks(updater),
     });
-    makeObservable<SprintBoard, 'rowAssigneeById' | 'setSnapshot' | 'taskIndex'>(this, {
+    makeObservable<SprintBoard, 'plannedPositions' | 'rowAssigneeById' | 'setSnapshot' | 'taskIndex'>(this, {
       allTasksForDrag: computed,
       displayPositions: computed,
       developers: computed,
       peopleLoad: computed,
+      plannedPositions: computed,
       qaTasksByOriginalId: computed,
       qaTasksMap: computed,
       rowAssigneeById: computed({ equals: sameStringMapEntries }),
@@ -268,10 +268,10 @@ export class SprintBoard {
   }
 
   /**
-   * Позиции для показа: из стора, а задачам без позиции — из дат начала и срока в трекере.
+   * Позиции плана: из стора, а задачам без позиции — из дат начала и срока в трекере.
    * Без даты старта спринта — сам стор (observable.map, мутируется на месте при DnD).
    */
-  get displayPositions(): Map<string, TaskPosition> {
+  private get plannedPositions(): Map<string, TaskPosition> {
     const dbPositions = this.deps.positions.positions as Map<string, TaskPosition>;
     const sprintStartDate = parseTrackerIsoDateOnlyLocal(this.deps.sprintStartDate);
     if (sprintStartDate == null) {
@@ -289,30 +289,50 @@ export class SprintBoard {
   }
 
   /**
-   * Задачи спринта, которые уже в работе, а в плане их нет: взяты мимо доски (например, через агента).
-   * Только те, чей исполнитель есть на доске, — их можно поставить в его строку.
+   * Взято в работу мимо доски (например, через агента): задача спринта уже в работе, а в плане её
+   * нет. Доска показывает её призраком в строке исполнителя от «сейчас» — видно, куда ушло время, —
+   * и предлагает добавить в план. Ключ — id задачи, значение — где стоит призрак.
    */
-  get takenOutsidePlan(): Task[] {
-    const positions = this.displayPositions;
-    const developerIds = new Set(this.developers.map((developer) => developer.id));
-    return this.tasks.filter((task) => {
-      if (task.status !== 'in-progress' || task.isLocalTask || positions.has(task.id)) return false;
-      const assigneeId = resolveAutoAddAssigneeId(task);
-      return assigneeId != null && developerIds.has(assigneeId);
-    });
-  }
-
-  /** Поставить в план всё, что взяли в работу мимо доски; возвращает, сколько задач поставлено. */
-  readonly addTakenToPlan = (): number => {
+  get takenOutsidePlan(): Map<string, TaskPosition> {
+    const planned = this.plannedPositions;
     const partsPerDay = getPartsPerDay();
     const workingDays = resolveSprintTimelineWorkingDaysCount(this.deps.sprintStartDate, this.deps.sprintEndDate);
     const sprintStartDate = parseTrackerIsoDateOnlyLocal(this.deps.sprintStartDate);
-    return this.plan.placeTakenInWork(this.takenOutsidePlan, {
+    const board = {
       currentCell: sprintStartDate ? getCurrentSprintCell(sprintStartDate, partsPerDay, workingDays) : 0,
       developerIds: new Set(this.developers.map((developer) => developer.id)),
       timelineTotalCells: workingDays * partsPerDay,
-    });
+    };
+    const ghosts = new Map<string, TaskPosition>();
+    for (const task of this.tasks) {
+      if (task.status !== 'in-progress' || task.isLocalTask || planned.has(task.id)) continue;
+      const position = takenInWorkPosition(task, board);
+      if (position) ghosts.set(task.id, position);
+    }
+    return ghosts;
+  }
+
+  /** Принять призрак: задача встаёт в план там, где показана. Возвращает, поставлена ли. */
+  readonly addTakenToPlan = (taskId: string): boolean => {
+    const position = this.takenOutsidePlan.get(taskId);
+    if (!position) {
+      return false;
+    }
+    this.plan.place(taskId, position);
+    return true;
   };
+
+  /** Позиции для показа: план и призраки задач, взятых в работу мимо доски. */
+  get displayPositions(): Map<string, TaskPosition> {
+    const planned = this.plannedPositions;
+    const ghosts = this.takenOutsidePlan;
+    if (ghosts.size === 0) {
+      return planned;
+    }
+    const next = new Map(planned);
+    ghosts.forEach((position, taskId) => next.set(taskId, position));
+    return next;
+  }
 
   /** Нагрузка людей доски: сколько работы спринта стоит у каждого и какие это карточки. */
   get peopleLoad(): PeopleLoad {

@@ -9,7 +9,6 @@ import { useTaskSidebar } from '@/features/sidebar/contexts/TaskSidebarContext';
 import { TasksTabActions } from './TasksTab/components/TasksTabActions';
 import { TasksTabFilters } from './TasksTab/components/TasksTabFilters';
 import { TasksTabGroups } from './TasksTab/components/TasksTabGroups';
-import { TasksTabTakenInWorkHint } from './TasksTab/components/TasksTabTakenInWorkHint';
 
 function useOverlayHeight(node: HTMLElement | null): number {
   const [height, setHeight] = useState(0);
@@ -117,7 +116,6 @@ export function TasksTab() {
           statusFilter={statusFilter}
           onAssigneeToggle={onAssigneeToggle}
         />
-        <TasksTabTakenInWorkHint />
       </div>
       <div
         ref={setActionsEl}

@@ -16,12 +16,14 @@ function noop(): void {}
  * У призрака предложения агента клика, QA-задач и перерисовки стрелок нет. Меню, создание QA,
  * правка заметок и удаление фото-черновика отключены и у призрака, и в режиме связей.
  */
-export function useTaskBarBoard(planPatchGhost: boolean, linkingActive: boolean) {
+export function useTaskBarBoard(planPatchGhost: boolean, linkingActive: boolean, taskId: string) {
   const board = useSwimlaneBoard();
   const sprintBoard = useSprintBoard();
   const arrowRedrawFromLane = useContext(SwimlaneArrowRedrawContext);
   const actionsOff = planPatchGhost || linkingActive;
   const { sprintPlannerUi } = useRootStore();
+  // Призрак: задачу взяли в работу мимо доски, в плане её нет — карточка прозрачная, под ней «в план».
+  const takenOutsidePlan = !planPatchGhost && sprintBoard.takenOutsidePlan.has(taskId);
   return {
     commentActions: actionsOff ? undefined : board.commentActions,
     developers: sprintBoard.developers,
@@ -30,6 +32,8 @@ export function useTaskBarBoard(planPatchGhost: boolean, linkingActive: boolean)
     requestArrowRedraw: planPatchGhost ? noop : (arrowRedrawFromLane ?? noop),
     selectedSprintId: board.selectedSprintId,
     swimlaneTimelineTotalParts: board.sprintTimelineWorkingDays * getPartsPerDay(),
+    takenOutsidePlan,
+    takenOutsidePlanOpacity: takenOutsidePlan ? 0.5 : 1,
     onClick: planPatchGhost ? undefined : board.onTaskClick,
     onContextMenu: actionsOff
       ? undefined

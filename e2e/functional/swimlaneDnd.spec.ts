@@ -17,7 +17,7 @@ import {
  * Планирование на свимлейне «По исполнителям» (TC-021…025, TC-028, TC-190). Раскладка фикстуры на старте:
  * DEMO-104 — Guido (bob), ячейки 0–2; DEMO-106 — Linus (alice), 9–11; DEMO-109 — Ken (erin), 0–5;
  * DEMO-112 — Ken, 24–26 (последние ячейки спринта); DEMO-111 — в сайдбаре; у Ken свободны ячейки 6–8.
- * DEMO-113 (John, dana) — в работе, но не в плане: взята мимо доски.
+ * DEMO-113 (John, dana) — в работе, но не в плане: стоит призраком на сегодняшнем дне (пятница 16.10, день 3).
  * Ячейка = треть дня, день 2 (четверг 15.10) — ячейки 6–8.
  */
 
@@ -25,7 +25,7 @@ const tasksTab = (count: number) => `${en.sidebar.tabs.tasks} ${count}`;
 
 test.beforeEach(async ({ page }) => {
   await openDemoPlanner(page);
-  await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(12));
+  await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(11));
 });
 
 test('TC-021: задача из сайдбара перетаскивается в ячейку исполнителя', async ({ page }) => {
@@ -33,27 +33,28 @@ test('TC-021: задача из сайдбара перетаскивается 
 
   await expect.poll(() => cardPlacement(page, 'DEMO-111')).toEqual({ lane: DEMO_DEV_ERIN, length: 3, start: 6 });
   await expect(sidebarCard(page, 'DEMO-111')).toHaveCount(0);
-  await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(11));
+  await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(10));
 });
 
-test('TC-190: задачи, взятые в работу мимо доски, ставятся в план из подсказки', async ({ page }) => {
-  const hint = page.getByTestId('taken-in-work-hint');
-  await expect(hint).toContainText('DEMO-113');
-  await expect(hint).not.toContainText('DEMO-111');
+test('TC-190: задача, взятая в работу мимо доски, стоит призраком и добавляется в план', async ({ page }) => {
+  const offer = page.locator('[data-swimlane] [data-task-id="DEMO-113"] [data-taken-in-work-offer]');
+  const undo = page.getByRole('button', { name: new RegExp(`^${en.sprintPlanner.controls.undoPlanChange}`) });
 
-  await hint.getByRole('button', { name: en.sidebar.tasksTab.takenInWork.add }).click();
-
-  // «Сегодня» демо — пятница 16.10, день 3: карточка встаёт с текущей ячейки дня, хотя она занята (DEMO-108).
+  // Призрак — в строке исполнителя на сегодняшнем дне, в сайдбаре задачи нет.
   await expect.poll(() => cardPlacement(page, 'DEMO-113')).toMatchObject({ lane: DEMO_DEV_DANA, length: 2 });
   const placement = await cardPlacement(page, 'DEMO-113');
   expect(Math.floor((placement?.start ?? 0) / 3)).toBe(3);
-  await expect(hint).toHaveCount(0);
+  await expect(offer).toContainText(en.sprintPlanner.swimlane.takenInWork.label);
   await expect(sidebarCard(page, 'DEMO-113')).toHaveCount(0);
-  await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(11));
+  await expect(page.locator('[data-taken-in-work-offer]')).toHaveCount(1);
+  await expect(undo).toBeDisabled();
 
-  await page.getByRole('button', { name: new RegExp(`^${en.sprintPlanner.controls.undoPlanChange}`) }).click();
-  await expect(hint).toContainText('DEMO-113');
-  await expect(plannedCard(page, 'DEMO-113')).toHaveCount(0);
+  await offer.getByRole('button', { name: en.sprintPlanner.swimlane.takenInWork.add }).click();
+  await expect(page.locator('[data-taken-in-work-offer]')).toHaveCount(0);
+  await expect.poll(() => cardPlacement(page, 'DEMO-113')).toEqual(placement);
+
+  await undo.click();
+  await expect(page.locator('[data-taken-in-work-offer]')).toHaveCount(1);
 });
 
 test('TC-022: карточка переносится к другому исполнителю и на другой день', async ({ page }) => {
@@ -67,7 +68,7 @@ test('TC-022: карточка переносится к другому испо
     await expect.poll(() => cardPlacement(page, 'DEMO-104')).toEqual({ lane: DEMO_DEV_DANA, length: 3, start: 3 });
   });
 
-  await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(12));
+  await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(11));
 });
 
 test('TC-023: длительность меняется за край и не выходит за спринт', async ({ page }) => {
@@ -105,7 +106,7 @@ test('TC-024: карточка возвращается в сайдбар — м
     await page.getByRole('button', { name: en.sprintPlanner.contextMenu.removeFromPlan }).click();
     await expect(plannedCard(page, 'DEMO-106')).toHaveCount(0);
     await expect(sidebarCard(page, 'DEMO-106')).toHaveCount(1);
-    await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(13));
+    await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(12));
   });
 
   await test.step('перетаскиванием на сайдбар', async () => {
@@ -115,7 +116,7 @@ test('TC-024: карточка возвращается в сайдбар — м
     await dragCardTo(page, plannedCard(page, 'DEMO-109'), sidebarCard(page, 'DEMO-111'));
     await expect(plannedCard(page, 'DEMO-109')).toHaveCount(0);
     await expect(sidebarCard(page, 'DEMO-109')).toHaveCount(1);
-    await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(14));
+    await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(13));
   });
 });
 
@@ -178,7 +179,7 @@ test('TC-158: Escape во время перетаскивания возвращ
     await page.mouse.up();
     await expect(sidebarCard(page, 'DEMO-111')).toHaveCount(1);
     await expect(plannedCard(page, 'DEMO-111')).toHaveCount(0);
-    await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(12));
+    await expect(sidebarTasksTab(page)).toHaveAccessibleName(tasksTab(11));
     await expect(undo).toBeDisabled();
   });
 });

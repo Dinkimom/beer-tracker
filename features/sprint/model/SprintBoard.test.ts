@@ -115,7 +115,7 @@ describe('SprintBoard', () => {
     stop();
   });
 
-  it('взятые мимо доски: в работе, без карточки, исполнитель есть на доске — и ставятся в план разом', () => {
+  it('взятое мимо доски видно призраком в строке исполнителя, пока его не поставят в план', () => {
     const { board, positions } = setup(
       [
         task('A-1', { assignee: 'ann', status: 'in-progress', storyPoints: 1 }),
@@ -127,12 +127,16 @@ describe('SprintBoard', () => {
       [{ id: 'ann' }]
     );
     positions.positions.set('A-2', { assignee: 'ann', duration: 2, startDay: 0, startPart: 0, taskId: 'A-2' });
-    expect(board.takenOutsidePlan.map((item) => item.id)).toEqual(['A-1']);
+    // В работе, без карточки, исполнитель на доске — только A-1.
+    expect([...board.takenOutsidePlan.keys()]).toEqual(['A-1']);
+    expect(board.displayPositions.get('A-1')).toMatchObject({ assignee: 'ann', duration: 1 });
+    expect(board.visiblePositions.has('A-1')).toBe(true);
+    expect(positions.positions.has('A-1')).toBe(false);
 
-    // Без спринта в сторе позиции не сохраняются, но на доску встают сразу.
-    expect(board.addTakenToPlan()).toBe(1);
-    expect(positions.positions.get('A-1')).toMatchObject({ assignee: 'ann', startDay: 0, startPart: 0 });
-    expect(board.takenOutsidePlan).toEqual([]);
+    expect(board.addTakenToPlan('A-3')).toBe(false);
+    expect(board.addTakenToPlan('A-1')).toBe(true);
+    expect(positions.positions.get('A-1')).toMatchObject({ assignee: 'ann', duration: 1, plannedDuration: 1 });
+    expect(board.takenOutsidePlan.size).toBe(0);
     expect(positions.canUndo).toBe(true);
   });
 

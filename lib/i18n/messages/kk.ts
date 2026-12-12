@@ -1109,11 +1109,6 @@ export const kkMessages = {
       planAssigneeTitle:
         'Осы орындаушының жоспарланбаған тапсырмаларын тақтаға нобай ретінде орналастыру',
       planAssigneeEmpty: 'Тақтаға қоюға болатын тапсырма жоқ',
-      takenInWork: {
-        title: 'Жұмыста, бірақ жоспарда жоқ: {count}',
-        add: 'Жоспарға',
-        addTitle: 'Бұл тапсырмаларды орындаушылардың жолдарына бүгіннен бастап қою',
-      },
       filtersToggle: 'Сүзгілер',
       filtersExpandAria: 'Сүзгілер мен топтауды көрсету',
       filtersCollapseAria: 'Сүзгілер мен топтауды жасыру',
@@ -1713,6 +1708,10 @@ export const kkMessages = {
         savedWithoutPlan: '{key} {name} спринтіне ауыстырылды, бірақ тақтадағы орны сақталмады',
         showOnBoard: 'Тақтада көрсету',
         target: '{name} спринтіне',
+      },
+      takenInWork: {
+        add: 'Жоспарға қосу',
+        label: 'Жұмыста, жоспарда жоқ',
       },
       planDraft: {
         aria: 'Жоспар нобайы',

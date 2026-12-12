@@ -46,6 +46,7 @@ import {
 } from './taskBarHelpers';
 import { TaskBarOpacityLayer } from './TaskBarOpacityLayer';
 import { TaskBarPendingApprovalToolbar } from './TaskBarPendingApprovalToolbar';
+import { TaskBarTakenInWorkOffer } from './TaskBarTakenInWorkOffer';
 import { usePlanPatchNoteFocus } from './usePlanPatchNoteFocus';
 import { useTaskBarBoard } from './useTaskBarBoard';
 import { useTaskBarDisplayState } from './useTaskBarDisplayState';
@@ -163,7 +164,9 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
     requestArrowRedraw,
     selectedSprintId,
     swimlaneTimelineTotalParts,
-  } = useTaskBarBoard(planPatchGhost, disableDragAndResize);
+    takenOutsidePlan,
+    takenOutsidePlanOpacity,
+  } = useTaskBarBoard(planPatchGhost, disableDragAndResize, task.id);
   const { onCommentApprove, onCommentDelete, onCommentUpdate } = commentActions ?? {};
   const {
     content,
@@ -299,6 +302,7 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
               showNoteToolbar: showPendingApprovalToolbar,
               swimlaneCommentId,
             }),
+            takenOutsidePlan,
             taskBarZIndex: root.zIndex,
           }),
         }),
@@ -356,7 +360,7 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
         cornerStyle={cornerStyle}
         currentDurationParts={duration}
         effectiveIsDragging={effectiveIsDragging}
-        effectiveOpacity={effectiveOpacity * planPatchChrome.opacityFactor}
+        effectiveOpacity={effectiveOpacity * planPatchChrome.opacityFactor * takenOutsidePlanOpacity}
         hideSourceForOverlay={hideSourceForOverlay}
         interactionDisabled={interactionDisabled ?? false}
         isDraftTask={isDraftTask}
@@ -399,6 +403,12 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
         />
       </TaskBarOpacityLayer>
       <PlanPatchPendingToolbar preview={planPatchChrome.toolbarPreview} sprintId={selectedSprintId} />
+      <TaskBarTakenInWorkOffer
+        hidden={effectiveIsDragging}
+        planPatchGhost={planPatchGhost}
+        taskId={task.id}
+        onAdded={requestArrowRedraw}
+      />
       {showPendingApprovalToolbar && swimlaneCommentId != null ? (
         <TaskBarPendingApprovalToolbar
           clientBrand={task.pendingApprovalClientBrand}

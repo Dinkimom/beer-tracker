@@ -301,9 +301,11 @@ export function taskBarHasPendingApprovalToolbar(input: {
 /** Карточка с тулбаром под ней должна быть выше карточек следующих строк. Drag и меню остаются выше. */
 export function resolveVisibleTaskBarZIndex(input: {
   pendingApprovalToolbar: boolean;
+  /** Призрак задачи, взятой в работу мимо доски: под ним капсула «в план». */
+  takenOutsidePlan?: boolean;
   taskBarZIndex: number;
 }): number {
-  if (!input.pendingApprovalToolbar) {
+  if (!input.pendingApprovalToolbar && !input.takenOutsidePlan) {
     return input.taskBarZIndex;
   }
   return Math.max(input.taskBarZIndex, ZIndex.agentPendingApproval);

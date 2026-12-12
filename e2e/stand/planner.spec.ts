@@ -70,10 +70,14 @@ test('TC-136: задачи спринта приходят из встроенн
   for (const task of buildDemoBacklogTasks()) {
     await expect(page.locator(`[data-task-id="${keys[task.id]}"]`)).toHaveCount(0);
   }
-  // Статусы — из workflow otorva, ключ — текст без ссылки «открыть в трекере».
-  const inProgress = sidebarCard(page, keys['DEMO-101'] ?? '').first();
+  // Статусы — из workflow otorva, ключ — текст без ссылки «открыть в трекере». Задача в работе без
+  // плана стоит на доске призраком с предложением добавить её в план (TC-190), а не лежит в сайдбаре.
+  const inProgressKey = keys['DEMO-101'] ?? '';
+  const inProgress = page.locator(`[data-swimlane] [data-task-id="${inProgressKey}"][role="button"]`).first();
   await expect(inProgress).toContainText('в работе');
   await expect(inProgress.getByRole('link')).toHaveCount(0);
+  await expect(page.locator(`[data-task-id="${inProgressKey}"] [data-taken-in-work-offer]`)).toBeVisible();
+  await expect(sidebarCard(page, inProgressKey)).toHaveCount(0);
 });
 
 test('TC-137: раскладка на настоящем бэкенде переживает перезагрузку', async ({ page }) => {
@@ -199,6 +203,8 @@ test('TC-138: новая задача из быстрого добавления
     .first()
     .click();
   const dialog = page.getByRole('dialog');
+  // Строки выше заняты призраками задач «в работе, не в плане» и уводят строку Маргарет за край окна.
+  await page.locator(`[data-swimlane="${lane}"]`).evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await expect(async () => {
     const row = await page.locator(`[data-swimlane="${lane}"]`).boundingBox();
     const column = await page.locator(`[data-onboarding-day="${day}"]`).boundingBox();
