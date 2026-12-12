@@ -11,8 +11,12 @@ import { usePlanPatchPreviewDecisions } from '../hooks/usePlanPatchPreviewDecisi
 import { DraftItemCommentButton } from './DraftItemCommentButton';
 
 export function planPatchCaptionTone(
-  preview: Pick<PlanPatchPositionPreview, 'changes' | 'remove'>
+  preview: Pick<PlanPatchPositionPreview, 'changes' | 'moveToSprintId' | 'remove'>
 ): { className: string; icon: string | null } {
+  // Перенос в другой спринт — не удаление: задача остаётся в работе, просто не здесь.
+  if (preview.remove && preview.moveToSprintId !== undefined) {
+    return { className: '', icon: 'arrow-right' };
+  }
   if (preview.remove) {
     return { className: 'text-red-600 dark:text-red-400', icon: 'trash' };
   }
@@ -45,6 +49,7 @@ export function PlanPatchPendingToolbar({
     add: t('sprintPlanner.swimlane.planPatch.add'),
     and: t('sprintPlanner.swimlane.planPatch.and'),
     duration: t('sprintPlanner.swimlane.planPatch.duration'),
+    move: t('sprintPlanner.swimlane.planPatch.move'),
     remove: t('sprintPlanner.swimlane.planPatch.remove'),
     schedule: t('sprintPlanner.swimlane.planPatch.schedule'),
     segments: t('sprintPlanner.swimlane.planPatch.segments'),

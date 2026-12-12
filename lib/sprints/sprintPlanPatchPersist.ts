@@ -14,6 +14,7 @@ import {
   recordDraftInAgentSession,
 } from '@/lib/agentSessions/agentSessionService';
 import { notifySprintRealtime } from '@/lib/realtime/notifySprintRealtime';
+import { sprintContextDraftSourcePositions } from '@/lib/sprints/sprintContextBoardCards';
 import { persistProposedCreateNotes } from '@/lib/sprints/sprintPlanPatchDraftNotes';
 import {
   buildPlanPatchGoalPreviews,
@@ -150,7 +151,7 @@ async function persistProposeBoardDrafts(input: {
   });
   await persistPositionPreviewsForProposal({
     clientBrand: input.clientBrand,
-    current: input.current.positions,
+    current: sprintContextDraftSourcePositions(input.current),
     expiresAt: input.expiresAt,
     ops: input.ops,
     organizationId: input.organizationId,

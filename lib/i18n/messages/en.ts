@@ -1651,6 +1651,7 @@ export const enMessages = {
         goalRemove: 'Remove goal',
         goalUpdate: 'Change goal',
         goalUpdateWas: 'Was: {from}',
+        move: 'Move to another sprint',
         remove: 'Remove from sprint',
         schedule: 'Move dates',
         segments: 'Split into segments',

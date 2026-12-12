@@ -15,6 +15,8 @@ export interface PlanPatchPositionPreview {
   changes: PlanPatchPositionChange[];
   clientBrand?: McpOAuthClientBrand;
   duration: number;
+  /** Снятие с переносом в этот спринт трекера (deletePosition.moveToSprintId). Только при remove. */
+  moveToSprintId?: number;
   remove: boolean;
   /** Предложенные отрезки; undefined — не трогать segments при approve. */
   segments?: PlanPatchPositionSegment[];
@@ -38,6 +40,8 @@ interface PlanPatchPreviewCaptionLabels {
   add: string;
   and: string;
   duration: string;
+  /** Снятие с переносом задачи в другой спринт. */
+  move: string;
   remove: string;
   schedule: string;
   segments: string;
@@ -161,6 +165,7 @@ function previewForOp(
       startPart: current.startPart,
       taskId: current.taskId,
       ...(current.segments ? { segments: copySegments(current.segments) } : {}),
+      ...(op.moveToSprintId !== undefined ? { moveToSprintId: op.moveToSprintId } : {}),
     };
   }
   if (!current) {
@@ -266,11 +271,11 @@ export function joinPlanPatchChangeLabels(labels: readonly string[], andWord: st
 }
 
 export function planPatchPreviewCaptionText(
-  preview: Pick<PlanPatchPositionPreview, 'changes' | 'remove'>,
+  preview: Pick<PlanPatchPositionPreview, 'changes' | 'moveToSprintId' | 'remove'>,
   labels: PlanPatchPreviewCaptionLabels
 ): string {
   if (preview.remove) {
-    return labels.remove;
+    return preview.moveToSprintId === undefined ? labels.remove : labels.move;
   }
   const ordered = planPatchChangeLabelOrder(preview.changes);
   if (ordered.length === 0) {
@@ -359,6 +364,10 @@ function isPreviewGeometry(row: Record<string, unknown>): boolean {
   );
 }
 
+function readSprintId(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
 export function normalizePlanPatchPositionPreview(raw: unknown): PlanPatchPositionPreview | null {
   if (!raw || typeof raw !== 'object') {
     return null;
@@ -369,12 +378,15 @@ export function normalizePlanPatchPositionPreview(raw: unknown): PlanPatchPositi
   }
   const clientBrand = planPatchClientBrandFromUnknown(row.clientBrand);
   const segments = readSegments(row.segments);
+  const remove = row.remove === true;
+  const moveToSprintId = remove ? readSprintId(row.moveToSprintId) : undefined;
   return {
     assigneeId: row.assigneeId as string,
     changes: readChangeList(row.changes),
     ...(clientBrand ? { clientBrand } : {}),
     duration: row.duration as number,
-    remove: row.remove === true,
+    ...(moveToSprintId !== undefined ? { moveToSprintId } : {}),
+    remove,
     ...(segments !== undefined ? { segments } : {}),
     startDay: row.startDay as number,
     startPart: row.startPart as number,

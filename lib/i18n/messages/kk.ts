@@ -1652,6 +1652,7 @@ export const kkMessages = {
         goalRemove: 'Мақсатты жою',
         goalUpdate: 'Мақсатты өзгерту',
         goalUpdateWas: 'Бұрын: {from}',
+        move: 'Басқа спринтке ауыстыру',
         remove: 'Спринттен жою',
         schedule: 'Мерзімдерді ауыстыру',
         segments: 'Кесінділерге бөлу',

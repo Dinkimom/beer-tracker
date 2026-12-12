@@ -2,7 +2,11 @@ import type { SprintContextPosition, SprintContextUnplannedTask } from './sprint
 
 import { describe, expect, it } from 'vitest';
 
-import { sprintContextVisiblePositions, trackerDatesBoardCard } from './sprintContextBoardCards';
+import {
+  sprintContextDraftSourcePositions,
+  sprintContextVisiblePositions,
+  trackerDatesBoardCard,
+} from './sprintContextBoardCards';
 
 /** Пн 7 — Пт 11 сентября 2026. */
 const calendarDays = ['2026-09-07', '2026-09-08', '2026-09-09', '2026-09-10', '2026-09-11'].map(
@@ -99,5 +103,13 @@ describe('sprintContextVisiblePositions', () => {
     });
     expect(visible).toHaveLength(1);
     expect(visible[0]?.startDay).toBe(4);
+  });
+
+  it('черновик сравнивается со всеми позициями и карточками по датам трекера', () => {
+    const source = sprintContextDraftSourcePositions({
+      positions: [position('RND-1'), position('RND-2', { inTrackerSprint: false })],
+      unplannedTasks: [dated, { summary: 'В бэклоге спринта', taskId: 'RND-4' }],
+    });
+    expect(source.map((item) => item.taskId)).toEqual(['RND-1', 'RND-2', 'RND-3']);
   });
 });

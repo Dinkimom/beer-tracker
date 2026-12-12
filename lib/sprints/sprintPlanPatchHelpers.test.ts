@@ -1,9 +1,12 @@
 import type { SprintContextPosition } from './sprintContextTypes';
+import type { SprintPlanPatchOp } from './sprintPlanPatchTypes';
 
 import { describe, expect, it } from 'vitest';
 
 import { buildSprintContextCapacity } from './sprintContextCapacity';
 import {
+  buildMoveWithoutCardHints,
+  collectMoveWithoutCardWarnings,
   mergeFeatureDraftIntoDocument,
   simulatePositionsAfterPatch,
   simulateUnplannedTasksAfterPatch,
@@ -208,5 +211,25 @@ describe('summarizeSprintPlanPatchOps', () => {
       'updateNote 11111111-1111-4111-8111-111111111111: "Old note" → "After"',
       'updateGoal 22222222-2222-4222-8222-222222222222: "Old goal" → "New goal"',
     ]);
+  });
+});
+
+describe('collectMoveWithoutCardWarnings', () => {
+  const ops: SprintPlanPatchOp[] = [
+    { moveToSprintId: 8, op: 'deletePosition', taskId: 'RND-1' },
+    { moveToSprintId: 8, op: 'deletePosition', taskId: 'RND-2' },
+    { op: 'deletePosition', taskId: 'RND-3' },
+  ];
+
+  it('warns about moves of issues that have no card on the board', () => {
+    const warnings = collectMoveWithoutCardWarnings(ops, new Set(['RND-1']));
+    expect(warnings).toEqual(['move_without_card: RND-2']);
+    expect(buildMoveWithoutCardHints(warnings)[0]).toContain('move_issues_to_sprint');
+  });
+
+  it('stays silent when every moved issue has a card', () => {
+    const warnings = collectMoveWithoutCardWarnings(ops, new Set(['RND-1', 'RND-2']));
+    expect(warnings).toEqual([]);
+    expect(buildMoveWithoutCardHints(warnings)).toEqual([]);
   });
 });

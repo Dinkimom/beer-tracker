@@ -280,3 +280,35 @@ export function summarizeSprintPlanPatchOps(
       : new Map(currentPositions.map((position) => [position.taskId, position]));
   return ops.map((op) => summarizeOneOp(op, currentByTask, lookups));
 }
+
+const MOVE_WITHOUT_CARD = 'move_without_card';
+
+/**
+ * Перенос в другой спринт задачи, у которой на доске нет карточки: черновику нечего показать,
+ * принять на доске такой пункт нельзя — он выполнится только через apply_plan_patch.
+ */
+export function collectMoveWithoutCardWarnings(
+  ops: readonly SprintPlanPatchOp[],
+  cardTaskIds: ReadonlySet<string>
+): string[] {
+  const taskIds = new Set<string>();
+  for (const op of ops) {
+    if (op.op === 'deletePosition' && op.moveToSprintId !== undefined && !cardTaskIds.has(op.taskId)) {
+      taskIds.add(op.taskId);
+    }
+  }
+  return taskIds.size > 0 ? [`${MOVE_WITHOUT_CARD}: ${[...taskIds].join(', ')}`] : [];
+}
+
+export function buildMoveWithoutCardHints(warnings: readonly string[]): string[] {
+  const warning = warnings.find((item) => item.startsWith(`${MOVE_WITHOUT_CARD}:`));
+  if (!warning) {
+    return [];
+  }
+  const keys = warning.slice(MOVE_WITHOUT_CARD.length + 1).trim();
+  return [
+    `${MOVE_WITHOUT_CARD} (${keys}): these issues have no card on this board, so the draft shows the person nothing to accept for them. ` +
+      'They move only if the draft goes through apply_plan_patch. When the person accepts the draft on the board instead, ' +
+      'move them with move_issues_to_sprint once the person agrees (one call takes up to 50 keys and needs no draft).',
+  ];
+}

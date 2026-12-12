@@ -13,6 +13,7 @@ const LABELS = {
   add: 'Agent',
   and: 'and',
   duration: 'Change duration',
+  move: 'Move to another sprint',
   remove: 'Remove from sprint',
   schedule: 'Move dates',
   segments: 'Split into segments',
@@ -205,6 +206,19 @@ describe('buildPlanPatchPositionPreviews', () => {
     ]);
   });
 
+  it('keeps the target sprint on a removal that moves the issue', () => {
+    const previews = buildPlanPatchPositionPreviews({
+      current: [placed('T-1', { duration: 3, startDay: 1, startPart: 0 })],
+      ops: [{ moveToSprintId: 8, op: 'deletePosition', taskId: 'T-1' }],
+    });
+    expect(previews).toMatchObject([{ moveToSprintId: 8, remove: true, taskId: 'T-1' }]);
+    expect(normalizePlanPatchPositionPreview(previews[0])).toMatchObject({ moveToSprintId: 8, remove: true });
+    // У переноса на новое место целевого спринта не бывает.
+    expect(
+      normalizePlanPatchPositionPreview({ ...previews[0], moveToSprintId: 8, remove: false })
+    ).not.toHaveProperty('moveToSprintId');
+  });
+
   it('skips a delete for a task that is not on the board', () => {
     expect(
       buildPlanPatchPositionPreviews({
@@ -289,6 +303,12 @@ describe('planPatchPreviewCaptionText', () => {
   it('uses the removal and add labels', () => {
     expect(planPatchPreviewCaptionText({ changes: [], remove: true }, LABELS)).toBe('Remove from sprint');
     expect(planPatchPreviewCaptionText({ changes: [], remove: false }, LABELS)).toBe('Agent');
+  });
+
+  it('names a removal that moves the issue to another sprint', () => {
+    expect(planPatchPreviewCaptionText({ changes: [], moveToSprintId: 8, remove: true }, LABELS)).toBe(
+      'Move to another sprint'
+    );
   });
 
   it('keeps the add label when a new placement already has segments', () => {

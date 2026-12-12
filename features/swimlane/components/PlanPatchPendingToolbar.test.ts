@@ -10,6 +10,13 @@ describe('planPatchCaptionTone', () => {
     });
   });
 
+  it('shows a move to another sprint as a move, not a deletion', () => {
+    expect(planPatchCaptionTone({ changes: [], moveToSprintId: 8, remove: true })).toEqual({
+      className: '',
+      icon: 'arrow-right',
+    });
+  });
+
   it('marks an add (including with segments) in green with plan-add', () => {
     expect(planPatchCaptionTone({ changes: [], remove: false })).toEqual({
       className: 'text-green-700 dark:text-green-400',

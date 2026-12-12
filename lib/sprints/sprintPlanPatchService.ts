@@ -17,6 +17,7 @@ import { notifySprintRealtime } from '@/lib/realtime/notifySprintRealtime';
 import { loadSprintContextForOrganization } from '@/lib/sprints/loadSprintContextForOrganization';
 import { boardVersionWarnings, sprintBoardVersion } from '@/lib/sprints/sprintBoardVersion';
 import { deletePendingCommentReplacements } from '@/lib/sprints/sprintCommentReplacements';
+import { sprintContextDraftSourcePositions } from '@/lib/sprints/sprintContextBoardCards';
 import { buildSprintContextCapacity } from '@/lib/sprints/sprintContextCapacity';
 import { claimPlanPatchApplyToken } from '@/lib/sprints/sprintPlanPatchAppliedTokenRepository';
 import {
@@ -34,6 +35,8 @@ import {
   deletePlanPatchGoalPreviewsByProposal,
 } from '@/lib/sprints/sprintPlanPatchGoalPreviewRepository';
 import {
+  buildMoveWithoutCardHints,
+  collectMoveWithoutCardWarnings,
   simulatePositionsAfterPatch,
   simulateUnplannedTasksAfterPatch,
   sprintPlanPatchSummaryLookups,
@@ -185,6 +188,11 @@ export async function proposeSprintPlanPatch(input: {
     partsPerDay: current.meta.partsPerDay,
   });
   warnings.push(...noteOverlapWarnings);
+  const moveWarnings = collectMoveWithoutCardWarnings(
+    ops,
+    new Set(sprintContextDraftSourcePositions(current).map((position) => position.taskId))
+  );
+  warnings.push(...moveWarnings);
   const hints = [
     ...buildIssueNotInSprintPlanPatchHints(
       ops,
@@ -192,6 +200,7 @@ export async function proposeSprintPlanPatch(input: {
       new Set(current.positions.map((position) => position.taskId))
     ),
     ...buildNoteOverlapHints(noteOverlapWarnings),
+    ...buildMoveWithoutCardHints(moveWarnings),
   ];
 
   const nowSec = Math.floor(Date.now() / 1000);

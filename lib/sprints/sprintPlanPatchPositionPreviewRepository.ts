@@ -13,6 +13,7 @@ interface PreviewRow {
   changes: string;
   client_brand: string;
   duration: number;
+  move_to_sprint_id: number | null;
   remove: boolean;
   segments: unknown;
   start_day: number;
@@ -54,6 +55,9 @@ function previewFromRow(row: PreviewRow): PlanPatchPositionPreview {
     changes: changesFromRow(row.changes),
     ...(clientBrand ? { clientBrand } : {}),
     duration: row.duration,
+    ...(row.remove === true && row.move_to_sprint_id != null
+      ? { moveToSprintId: Number(row.move_to_sprint_id) }
+      : {}),
     remove: row.remove === true,
     ...(segments !== undefined ? { segments } : {}),
     startDay: row.start_day,
@@ -76,7 +80,7 @@ export async function listPlanPatchPositionPreviews(input: {
   );
   const result = await query<PreviewRow>(
     `SELECT task_id, assignee_id, start_day, start_part, duration, remove, changes, client_brand, segments,
-            sync_to_tracker
+            sync_to_tracker, move_to_sprint_id
      FROM plan_patch_position_previews
      WHERE organization_id = $1::uuid AND sprint_id = $2 AND owner_id = $3`,
     [input.organizationId, input.sprintId, input.ownerId]
@@ -132,9 +136,9 @@ export async function replacePlanPatchPositionPreviews(input: {
         `INSERT INTO plan_patch_position_previews (
            organization_id, sprint_id, task_id, proposal_id, assignee_id,
            start_day, start_part, duration, remove, changes, client_brand, segments, expires_at, owner_id,
-           sync_to_tracker
+           sync_to_tracker, move_to_sprint_id
          )
-         VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13, $14, $15)
+         VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13, $14, $15, $16)
          ON CONFLICT (organization_id, sprint_id, owner_id, task_id) DO UPDATE
          SET proposal_id = EXCLUDED.proposal_id,
              assignee_id = EXCLUDED.assignee_id,
@@ -146,6 +150,7 @@ export async function replacePlanPatchPositionPreviews(input: {
              client_brand = EXCLUDED.client_brand,
              segments = EXCLUDED.segments,
              sync_to_tracker = EXCLUDED.sync_to_tracker,
+             move_to_sprint_id = EXCLUDED.move_to_sprint_id,
              expires_at = EXCLUDED.expires_at`,
         [
           input.organizationId,
@@ -163,6 +168,7 @@ export async function replacePlanPatchPositionPreviews(input: {
           input.expiresAt.toISOString(),
           input.ownerId,
           preview.syncToTracker === true,
+          preview.moveToSprintId ?? null,
         ]
       );
     }

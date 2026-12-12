@@ -71,22 +71,18 @@ export function boardCardTask(task: Task): BoardCardTask {
   };
 }
 
-/**
- * Карточки, которые видны на доске: сохранённые позиции задач спринта и карточки задач без позиции
- * (`unplannedTasks[].boardCard`). Позиция задачи, которой в спринте трекера уже нет
- * (`inTrackerSprint: false`), на доске скрыта — в нагрузку не идёт.
- */
-export function sprintContextVisiblePositions(
+/** Карточки задач без позиции: доска ставит их по датам трекера (`unplannedTasks[].boardCard`). */
+function trackerDatesCardPositions(
   payload: Pick<SprintContextPayload, 'positions' | 'unplannedTasks'>
 ): SprintContextPosition[] {
-  const visible = payload.positions.filter((position) => position.inTrackerSprint !== false);
+  const cards: SprintContextPosition[] = [];
   const placed = new Set(payload.positions.map((position) => position.taskId));
   for (const task of payload.unplannedTasks ?? []) {
     const card = task.boardCard;
     if (!card || placed.has(task.taskId)) {
       continue;
     }
-    visible.push({
+    cards.push({
       assigneeId: card.assigneeId,
       assigneeName: card.assigneeName ?? task.assigneeName,
       duration: card.duration,
@@ -100,5 +96,29 @@ export function sprintContextVisiblePositions(
       taskId: task.taskId,
     });
   }
-  return visible;
+  return cards;
+}
+
+/**
+ * Карточки, которые видны на доске: сохранённые позиции задач спринта и карточки задач без позиции
+ * (`unplannedTasks[].boardCard`). Позиция задачи, которой в спринте трекера уже нет
+ * (`inTrackerSprint: false`), на доске скрыта — в нагрузку не идёт.
+ */
+export function sprintContextVisiblePositions(
+  payload: Pick<SprintContextPayload, 'positions' | 'unplannedTasks'>
+): SprintContextPosition[] {
+  return [
+    ...payload.positions.filter((position) => position.inTrackerSprint !== false),
+    ...trackerDatesCardPositions(payload),
+  ];
+}
+
+/**
+ * С чем сравнивается черновик агента: все сохранённые позиции и карточки по датам трекера.
+ * Так правка карточки без позиции показывается на доске переносом или снятием, а не «добавлением».
+ */
+export function sprintContextDraftSourcePositions(
+  payload: Pick<SprintContextPayload, 'positions' | 'unplannedTasks'>
+): SprintContextPosition[] {
+  return [...payload.positions, ...trackerDatesCardPositions(payload)];
 }

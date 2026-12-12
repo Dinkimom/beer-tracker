@@ -1,3 +1,5 @@
+import type { SprintRealtimeResource } from '@/lib/realtime/sprintRealtimeTypes';
+
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -51,7 +53,7 @@ export async function POST(
     if (!parsed.success) {
       return NextResponse.json({ error: 'Invalid task ID' }, { status: 400 });
     }
-    const count = await approvePlanPatchPositionPreviews({
+    const { count, resources } = await approvePlanPatchPositionPreviews({
       organizationId: tenantResult.ctx.organizationId,
       ownerId: tenantResult.ctx.userId,
       sprintId,
@@ -60,7 +62,10 @@ export async function POST(
     if (parsed.data.taskId && count === 0) {
       return NextResponse.json({ error: 'Preview not found' }, { status: 404 });
     }
-    notifySprintRealtime(request, tenantResult.ctx.organizationId, sprintId, ['positions']);
+    // Перенос в другой спринт снимает и стрелки задачи — тогда вкладки перечитывают связи.
+    notifySprintRealtime(request, tenantResult.ctx.organizationId, sprintId, [
+      ...new Set<SprintRealtimeResource>(['positions', ...resources]),
+    ]);
     return NextResponse.json({ count, ok: true });
   } catch (error) {
     console.error('Error approving plan patch previews:', error);

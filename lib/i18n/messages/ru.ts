@@ -1652,6 +1652,7 @@ export const ruMessages = {
         goalRemove: 'Удаление цели',
         goalUpdate: 'Изменение цели',
         goalUpdateWas: 'Было: {from}',
+        move: 'Перенос в другой спринт',
         remove: 'Удаление из спринта',
         schedule: 'Перенос сроков',
         segments: 'Разбиение на отрезки',
