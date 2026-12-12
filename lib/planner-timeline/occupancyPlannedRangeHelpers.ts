@@ -2,15 +2,16 @@ import type { PhaseSegment } from '@/types';
 
 import { getPartsPerDay } from '@/constants';
 
-function segmentCellRange(seg: PhaseSegment): { endCell: number; startCell: number } {
-  const startCell = seg.startDay * getPartsPerDay() + seg.startPart;
+function segmentCellRange(seg: PhaseSegment, partsPerDay: number): { endCell: number; startCell: number } {
+  const startCell = seg.startDay * partsPerDay + seg.startPart;
   return { endCell: startCell + seg.duration, startCell };
 }
 
 export function plannedSegmentCellRange(
-  segments: PhaseSegment[]
+  segments: PhaseSegment[],
+  partsPerDay: number = getPartsPerDay()
 ): { endCell: number; startCell: number } | null {
-  const ranges = segments.filter((seg) => seg.duration > 0).map(segmentCellRange);
+  const ranges = segments.filter((seg) => seg.duration > 0).map((seg) => segmentCellRange(seg, partsPerDay));
   if (ranges.length === 0) {
     return null;
   }
@@ -25,7 +26,7 @@ export function plannedExplicitCellRange(position: {
   plannedStartDay?: number | null;
   plannedStartPart?: number | null;
   plannedDuration?: number | null;
-}): { endCell: number; startCell: number } | null {
+}, partsPerDay: number = getPartsPerDay()): { endCell: number; startCell: number } | null {
   const { plannedStartDay, plannedStartPart, plannedDuration, duration } = position;
   if (plannedStartDay == null || plannedStartPart == null) {
     return null;
@@ -34,6 +35,6 @@ export function plannedExplicitCellRange(position: {
   if (plannedDurationParts <= 0) {
     return null;
   }
-  const startCell = plannedStartDay * getPartsPerDay() + plannedStartPart;
+  const startCell = plannedStartDay * partsPerDay + plannedStartPart;
   return { endCell: startCell + plannedDurationParts, startCell };
 }

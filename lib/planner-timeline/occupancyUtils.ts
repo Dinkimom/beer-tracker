@@ -196,6 +196,10 @@ export function getDayDate(
   return d;
 }
 
+/**
+ * `partsPerDay` — сетка дня организации. В планере это активная шкала (значение по умолчанию);
+ * на сервере активной шкалы нет — её передают явно, иначе ячейки считаются по 3 части в день.
+ */
 export function getPlannedPositionCellRange(
   position: {
     duration: number;
@@ -203,23 +207,25 @@ export function getPlannedPositionCellRange(
     plannedStartPart?: number | null;
     plannedDuration?: number | null;
     segments?: PhaseSegment[] | null;
-  }
+  },
+  partsPerDay: number = getPartsPerDay()
 ): { endCell: number; startCell: number } | null {
   if (position.segments && position.segments.length > 0) {
-    return plannedSegmentCellRange(position.segments);
+    return plannedSegmentCellRange(position.segments, partsPerDay);
   }
-  return plannedExplicitCellRange(position);
+  return plannedExplicitCellRange(position, partsPerDay);
 }
 
 export function getPlannedCellRangeDateRange(
   range: { endCell: number; startCell: number },
   sprintStartDate: Date,
-  workingDaysCount: number
+  workingDaysCount: number,
+  partsPerDay: number = getPartsPerDay()
 ): { startDate: Date; endDate: Date } | null {
   if (range.endCell <= range.startCell) return null;
-  const startDayIndex = Math.floor(range.startCell / getPartsPerDay());
+  const startDayIndex = Math.floor(range.startCell / partsPerDay);
   const lastCellIndexInclusive = range.endCell - 1;
-  const endDayIndex = Math.floor(lastCellIndexInclusive / getPartsPerDay());
+  const endDayIndex = Math.floor(lastCellIndexInclusive / partsPerDay);
 
   const startDate = getDayDate(sprintStartDate, startDayIndex, workingDaysCount);
   const endDate = getDayDate(sprintStartDate, endDayIndex, workingDaysCount);

@@ -12,18 +12,14 @@ import {
 import { parseStickyNoteColor } from '@/lib/comments/stickyNoteColor';
 import { groupReactionsForAgent } from '@/lib/comments/stickyNoteReaction';
 import { asRecord } from '@/lib/isRecord';
-import { findOrganizationById } from '@/lib/organizations';
 import { toPlannerCommentTaskId } from '@/lib/planner/plannerCardKind';
 import {
   commentIdSetFromRecords,
   resolvePlannerLinkEndpoints,
 } from '@/lib/planner/plannerLinkEndpoint';
-import {
-  DEFAULT_PLANNER_TIMELINE_SCALE,
-  readPlannerTimelineScale,
-} from '@/lib/plannerTimelineScale';
 import { listSprintGoals } from '@/lib/sprintGoals';
 import { fetchFeatureLanes } from '@/lib/sprints/featureLanesRepository';
+import { loadOrgPlannerScale } from '@/lib/sprints/loadOrgPlannerScale';
 import { sprintBoardVersion } from '@/lib/sprints/sprintBoardVersion';
 import { getSprintCommentDiagramScene } from '@/lib/sprints/sprintCommentDiagramsRepository';
 import { listSprintComments } from '@/lib/sprints/sprintCommentsRepository';
@@ -64,14 +60,6 @@ const NOTE_LEGEND =
 
 function partLegend(partsPerDay: number): string {
   return `Time segment within a working day: 0 .. ${partsPerDay - 1} (meta.partsPerDay=${partsPerDay}; duration is counted in these parts).`;
-}
-
-async function loadOrgPartsPerDay(organizationId: string): Promise<number> {
-  const org = await findOrganizationById(organizationId);
-  if (!org) {
-    return DEFAULT_PLANNER_TIMELINE_SCALE.timeslotsPerDay;
-  }
-  return readPlannerTimelineScale(org.settings).timeslotsPerDay;
 }
 
 
@@ -387,7 +375,7 @@ export async function buildSprintContext(input: {
       organizationId,
       sprintWindow: softMeta.sprintWindow,
     }),
-    loadOrgPartsPerDay(organizationId),
+    loadOrgPlannerScale(organizationId).then((scale) => scale.timeslotsPerDay),
   ]);
 
   let scopedPositions = positions;

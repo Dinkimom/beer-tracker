@@ -18,6 +18,7 @@ import { loadTrackerIntegrationForTrackerPatch } from '@/lib/trackerIntegration'
 import { buildIssueAssigneePatch } from '@/lib/trackerIntegration/buildIssueAssigneePatch';
 import { resolveSprintTimelineWorkingDaysCount } from '@/utils/dateUtils';
 
+import { loadOrgPlannerScale } from './loadOrgPlannerScale';
 import {
   clearTaskPositionsForSprint,
   loadPersistedPositionsForPlannedSync,
@@ -121,6 +122,8 @@ export async function syncPlannedDatesToTracker({
 
   const relatedTaskIds = Array.from(new Set(Array.from(groups.values()).flatMap((ids) => [...ids])));
   const persistedPositions = await loadPersistedPositionsForPlannedSync({ organizationId, sprintId, taskIds: relatedTaskIds });
+  // Ячейки → даты по сетке дня организации: активной шкалы планера на сервере нет.
+  const { timeslotsPerDay: partsPerDay } = await loadOrgPlannerScale(organizationId);
   const issueTracker = await getIssueTracker();
   const sprintInfo = await issueTracker.getSprint(sprintId);
   const sprintStartDate = new Date(sprintInfo.startDate);
@@ -137,7 +140,7 @@ export async function syncPlannedDatesToTracker({
       const ranges = Array.from(taskIds)
         .map((taskId) => persistedPositions.get(taskId))
         .filter((position): position is PersistedPositionForSync => position != null)
-        .map((position) => getPlannedPositionCellRange(position))
+        .map((position) => getPlannedPositionCellRange(position, partsPerDay))
         .filter((range): range is { endCell: number; startCell: number } => range != null);
 
       if (ranges.length === 0) {
@@ -150,7 +153,8 @@ export async function syncPlannedDatesToTracker({
           startCell: Math.min(...ranges.map((range) => range.startCell)),
         },
         sprintStartDate,
-        workingDaysCount
+        workingDaysCount,
+        partsPerDay
       );
 
       if (!dateRange) {
