@@ -184,6 +184,7 @@ export function useSprintPlannerState({
   const { tasksByAssignee, unassignedTasks } = useTaskState({
     allTasksForDrag,
     developers,
+    hiddenTaskIds: board.takenOutsidePlanPending,
     taskPositions: displayTaskPositions,
   });
 

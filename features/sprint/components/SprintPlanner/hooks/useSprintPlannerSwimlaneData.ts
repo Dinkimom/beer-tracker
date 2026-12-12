@@ -1,4 +1,5 @@
 import type { SprintBoard } from '@/features/sprint/model/SprintBoard';
+import type { StatusDuration } from '@/features/task/components/TaskTimeline/types';
 import type { Task } from '@/types';
 import type { ChangelogEntry, IssueComment } from '@/types/tracker';
 
@@ -7,6 +8,8 @@ import { useEffect, useMemo } from 'react';
 import { isPlannerNonTrackerCard } from '@/lib/planner/plannerCardKind';
 
 import { useTaskChangelogs } from './useTaskChangelogs';
+
+const NO_STATUS_HISTORY: ReadonlyMap<string, StatusDuration[]> = new Map();
 
 interface UseSprintPlannerSwimlaneDataParams {
   allTasksForDrag: Task[];
@@ -21,7 +24,7 @@ export function useSprintPlannerSwimlaneData({
   swimlaneFactTimelineEnabled,
 }: UseSprintPlannerSwimlaneDataParams) {
   // Факт выключен — история нужна только призракам задач, взятых в работу мимо доски: когда их взяли.
-  const takenOutsidePlanKey = [...board.takenOutsidePlan.keys()].sort().join(',');
+  const takenOutsidePlanKey = board.takenCandidateIds.join(',');
   const swimlaneChangelogTaskIds = useMemo(() => {
     if (!swimlaneFactTimelineEnabled) {
       return takenOutsidePlanKey ? takenOutsidePlanKey.split(',') : [];
@@ -33,11 +36,17 @@ export function useSprintPlannerSwimlaneData({
       .map((task) => task.id);
   }, [swimlaneFactTimelineEnabled, allTasksForDrag, takenOutsidePlanKey]);
 
-  const { data: swimlaneChangelogsData } = useTaskChangelogs(swimlaneChangelogTaskIds);
+  const {
+    data: swimlaneChangelogsData,
+    isPending,
+    isPlaceholderData,
+  } = useTaskChangelogs(swimlaneChangelogTaskIds);
   const statusHistory = swimlaneChangelogsData?.durations;
+  // Запрос по нынешнему набору задач завершён (в том числе ошибкой): призрак больше не ждёт историю.
+  const statusHistorySettled = !isPending && !isPlaceholderData;
   useEffect(() => {
-    if (statusHistory) board.setStatusHistory(statusHistory);
-  }, [board, statusHistory]);
+    board.setStatusHistory(statusHistory ?? NO_STATUS_HISTORY, statusHistorySettled);
+  }, [board, statusHistory, statusHistorySettled]);
   return {
     swimlaneTaskChangelogsMap:
       swimlaneChangelogsData?.changelogs ?? new Map<string, ChangelogEntry[]>(),

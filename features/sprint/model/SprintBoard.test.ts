@@ -133,6 +133,12 @@ describe('SprintBoard', () => {
       [{ id: 'ann' }]
     );
     positions.positions.set('A-2', { assignee: 'ann', duration: 2, startDay: 0, startPart: 0, taskId: 'A-2' });
+    // Пока история статусов грузится, призрака нет — и в незапланированных задача не мелькает.
+    expect(board.takenCandidateIds).toEqual(['A-1']);
+    expect(board.takenOutsidePlan.size).toBe(0);
+    expect([...board.takenOutsidePlanPending]).toEqual(['A-1']);
+    board.setStatusHistory(new Map(), true);
+    expect(board.takenOutsidePlanPending.size).toBe(0);
     // В работе, без карточки, исполнитель на доске — только A-1.
     expect([...board.takenOutsidePlan.keys()]).toEqual(['A-1']);
     expect(board.displayPositions.get('A-1')).toMatchObject({ assignee: 'ann', duration: 1 });
@@ -158,17 +164,21 @@ describe('SprintBoard', () => {
       { end: '2026-10-24', start: '2026-10-13' }
     );
     const phase = (statusKey: string, at: Date) => ({ startTimeMs: at.getTime(), statusKey }) as StatusDuration;
-    // Пока истории нет — от «сейчас» (пятница 16.10, день 3).
-    expect(board.takenOutsidePlan.get('A-1')?.startDay).toBe(3);
+    // История ещё грузится — призраков нет.
+    expect(board.takenOutsidePlan.size).toBe(0);
 
     board.setStatusHistory(
       new Map([
         ['A-1', [phase('open', new Date(2026, 9, 13, 10, 0)), phase('inProgress', new Date(2026, 9, 14, 12, 0))]],
         ['A-2', [phase('inProgress', new Date(2026, 9, 8, 12, 0))]],
-      ])
+      ]),
+      false
     );
     expect(board.takenOutsidePlan.get('A-1')?.startDay).toBe(1);
     expect(board.takenOutsidePlan.get('A-2')).toMatchObject({ startDay: 0, startPart: 0 });
+    // У A-3 истории ещё нет: ждём. Запрос завершён без неё — от «сейчас» (пятница 16.10, день 3).
+    expect(board.takenOutsidePlan.has('A-3')).toBe(false);
+    board.setStatusHistory(new Map(), true);
     expect(board.takenOutsidePlan.get('A-3')?.startDay).toBe(3);
     setPlannerNowOverride(null);
   });

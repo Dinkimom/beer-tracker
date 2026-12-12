@@ -9,6 +9,8 @@ interface UseTaskStateProps {
   /** Задачи и QA-задачи доски — из модели (`SprintBoard.allTasksForDrag`). */
   allTasksForDrag: Task[];
   developers: Array<{ id: string }>;
+  /** Задачи, которые пока не показываются ни на доске, ни в незапланированных (призрак ждёт историю статусов). */
+  hiddenTaskIds?: ReadonlySet<string>;
   taskPositions: Map<string, TaskPosition>;
 }
 
@@ -19,9 +21,12 @@ interface UseTaskStateProps {
 export function useTaskState({
   allTasksForDrag,
   developers,
+  hiddenTaskIds,
   taskPositions,
 }: UseTaskStateProps): UseTaskStateResult {
-  const unassignedTasks = allTasksForDrag.filter((task) => !taskPositions.has(task.id));
+  const unassignedTasks = allTasksForDrag.filter(
+    (task) => !taskPositions.has(task.id) && !hiddenTaskIds?.has(task.id)
+  );
   const tasksByAssignee = new Map<string, Task[]>();
   developers.forEach((dev) => {
     tasksByAssignee.set(dev.id, []);

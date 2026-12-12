@@ -12,6 +12,7 @@ import { action, computed, makeObservable, observable } from 'mobx';
 import { getPartsPerDay } from '@/constants';
 import { createQATasksMap } from '@/features/qa/utils/qaTaskUtils';
 import { patchSprintTasksQuery } from '@/features/task/hooks/useTasks';
+import { resolveAutoAddAssigneeId } from '@/features/task/utils/canAutoAddTaskToSwimlane';
 import { stampPlanDraftTasks, stampPlanDraftTasksMap } from '@/features/task/utils/planAssigneeDraft';
 import { mergeDbPositionsWithTrackerDateFallbacks, parseTrackerIsoDateOnlyLocal } from '@/lib/planner-timeline';
 import { dateTimeToFractionalCellInRange } from '@/lib/planner-timeline/sprintCellUtils';
@@ -74,7 +75,10 @@ export class SprintBoard {
   snapshot: SprintTasksSnapshot | undefined;
 
   /** История статусов задач (та же, что рисует полосы факта) — из неё берётся, когда задачу взяли в работу. */
-  private statusHistory: ReadonlyMap<string, StatusDuration[]> = new Map();
+  private statusHistory: { phases: ReadonlyMap<string, StatusDuration[]>; settled: boolean } = {
+    phases: new Map(),
+    settled: false,
+  };
 
   /** Действия с заметками, фото и схемами доски. */
   readonly notes: SprintNotes;
@@ -105,7 +109,7 @@ export class SprintBoard {
       tasksMap: () => this.tasksMap,
       updateTasks: (updater) => this.updateTasks(updater),
     });
-    makeObservable<SprintBoard, 'plannedPositions' | 'rowAssigneeById' | 'setSnapshot' | 'statusHistory' | 'taskIndex'>(this, {
+    makeObservable<SprintBoard, 'plannedPositions' | 'rowAssigneeById' | 'setSnapshot' | 'statusHistory' | 'takenCandidates' | 'taskIndex'>(this, {
       allTasksForDrag: computed,
       displayPositions: computed,
       developers: computed,
@@ -119,7 +123,10 @@ export class SprintBoard {
       setStatusHistory: action,
       snapshot: observable.ref,
       statusHistory: observable.ref,
+      takenCandidateIds: computed,
+      takenCandidates: computed,
       takenOutsidePlan: computed,
+      takenOutsidePlanPending: computed,
       taskIndex: computed,
       tasks: computed,
       tasksMap: computed,
@@ -295,29 +302,51 @@ export class SprintBoard {
     });
   }
 
-  /** История статусов задач доски пришла или обновилась (запрос делает планер, модель её только читает). */
-  setStatusHistory(history: ReadonlyMap<string, StatusDuration[]>): void {
-    this.statusHistory = history;
+  /**
+   * История статусов задач доски пришла или обновилась (запрос делает планер, модель её только читает).
+   * `settled` — запрос по нынешним задачам завершён: задача без записи в истории её уже не получит.
+   */
+  setStatusHistory(phases: ReadonlyMap<string, StatusDuration[]>, settled: boolean): void {
+    this.statusHistory = { phases, settled };
+  }
+
+  /** Задачи спринта в работе без позиции в плане, чей исполнитель есть на доске, — кандидаты в призраки. */
+  private get takenCandidates(): Task[] {
+    const planned = this.plannedPositions;
+    const developerIds = new Set(this.developers.map((developer) => developer.id));
+    return this.tasks.filter((task) => {
+      if (task.status !== 'in-progress' || task.isLocalTask || planned.has(task.id)) return false;
+      const assigneeId = resolveAutoAddAssigneeId(task);
+      return assigneeId != null && developerIds.has(assigneeId);
+    });
+  }
+
+  /** Кому из задач нужна история статусов, чтобы поставить призрак (ключи по алфавиту). */
+  get takenCandidateIds(): string[] {
+    return this.takenCandidates.map((task) => task.id).sort((a, b) => a.localeCompare(b));
   }
 
   /**
    * Взято в работу мимо доски (например, через агента): задача спринта уже в работе, а в плане её
    * нет. Доска показывает её призраком в строке исполнителя от момента, когда её взяли (до начала
-   * спринта — от его первой ячейки; истории статусов ещё нет — от «сейчас»): видно, куда ушло время.
-   * И предлагает добавить в план. Ключ — id задачи, значение — где стоит призрак.
+   * спринта — от его первой ячейки): видно, куда ушло время. И предлагает добавить в план.
+   * Призрак появляется, когда история статусов задачи загружена, — сразу на своём месте, без
+   * переезда; истории нет и не будет (запрос завершён) — от «сейчас».
+   * Ключ — id задачи, значение — где стоит призрак.
    */
   get takenOutsidePlan(): Map<string, TaskPosition> {
-    const planned = this.plannedPositions;
     const partsPerDay = getPartsPerDay();
     const workingDays = resolveSprintTimelineWorkingDaysCount(this.deps.sprintStartDate, this.deps.sprintEndDate);
     const sprintStartDate = parseTrackerIsoDateOnlyLocal(this.deps.sprintStartDate);
     const timelineTotalCells = workingDays * partsPerDay;
     const currentCell = sprintStartDate ? getCurrentSprintCell(sprintStartDate, partsPerDay, workingDays) : 0;
     const developerIds = new Set(this.developers.map((developer) => developer.id));
+    const { phases, settled } = this.statusHistory;
     const ghosts = new Map<string, TaskPosition>();
-    for (const task of this.tasks) {
-      if (task.status !== 'in-progress' || task.isLocalTask || planned.has(task.id)) continue;
-      const takenAt = takenInWorkAtMs(this.statusHistory.get(task.id) ?? []);
+    for (const task of this.takenCandidates) {
+      const history = phases.get(task.id);
+      if (!history && !settled) continue;
+      const takenAt = takenInWorkAtMs(history ?? []);
       const takenCell =
         sprintStartDate && takenAt !== null
           ? Math.floor(dateTimeToFractionalCellInRange(sprintStartDate, new Date(takenAt), timelineTotalCells))
@@ -331,6 +360,15 @@ export class SprintBoard {
       if (position) ghosts.set(task.id, position);
     }
     return ghosts;
+  }
+
+  /**
+   * Кандидаты, чья история статусов ещё грузится: призрака пока нет, и в незапланированных их
+   * не показываем — иначе карточка мелькнёт в сайдбаре и тут же уедет на доску.
+   */
+  get takenOutsidePlanPending(): ReadonlySet<string> {
+    const ghosts = this.takenOutsidePlan;
+    return new Set(this.takenCandidates.filter((task) => !ghosts.has(task.id)).map((task) => task.id));
   }
 
   /** Принять призрак: задача встаёт в план там, где показана. Возвращает, поставлена ли. */
