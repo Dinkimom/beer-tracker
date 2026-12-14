@@ -24,7 +24,8 @@ describe('resolvePlanPatchTaskBarChrome', () => {
     });
     expect(chrome.opacityFactor).toBe(0.65);
     expect(chrome.toolbarPreview).toBe(preview);
-    expect(chrome.ringClass).toBe('');
+    // Кольцо прозрачное, пока правка не в фокусе: так оно плавно проявляется.
+    expect(chrome.ringClass).toContain('transparent');
     expect(chrome.strike).toBe(true);
   });
 
@@ -57,14 +58,24 @@ describe('resolvePlanPatchTaskBarChrome', () => {
     expect(chrome.ringClass).toContain('transparent');
   });
 
-  it('does not ring a card that is only being added', () => {
+  it('rings a card that is only being added when it is in focus', () => {
     const chrome = resolvePlanPatchTaskBarChrome({
       focusTaskId: 'RND-1918',
       planPatchGhost: true,
       preview: { ...movePreview, changes: [], taskId: 'RND-1918' },
       taskId: 'RND-1918',
     });
-    expect(chrome.ringClass).toBe('');
+    expect(chrome.ringClass).toContain('rgb(14_165_233/0.8)');
+    expect(chrome.opacityFactor).toBe(1);
+  });
+
+  it('dims every other card while a change is in focus', () => {
+    expect(
+      resolvePlanPatchTaskBarChrome({ focusTaskId: 'RND-1', preview: undefined, taskId: 'RND-2' }).opacityFactor
+    ).toBe(0.3);
+    expect(
+      resolvePlanPatchTaskBarChrome({ focusTaskId: null, preview: undefined, taskId: 'RND-2' }).opacityFactor
+    ).toBe(1);
   });
 
   it('rings a note and its replacement draft while the draft is hovered', () => {

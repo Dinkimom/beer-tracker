@@ -16,16 +16,52 @@ const REVEAL_TIMEOUT_MS = 1500;
 const ARROW_CLASS =
   'inline-flex h-6 w-5 cursor-pointer items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-500/[0.12] hover:text-gray-800 active:bg-gray-500/[0.18] dark:text-gray-400 dark:hover:bg-white/[0.08] dark:hover:text-gray-100';
 
+/** Пункт для обхода: строка (человек) сверху вниз, внутри неё — левый край карточки. */
+export interface PendingOrderKey {
+  /** Номер строки свимлейна сверху; null — пункт вне доски (цели в сайдбаре), они в конце. */
+  lane: number | null;
+  left: number;
+  top: number;
+}
+
+export function comparePendingOrder(a: PendingOrderKey, b: PendingOrderKey): number {
+  if (a.lane == null || b.lane == null) {
+    // Вне доски — в конце и в порядке разметки (сортировка устойчива).
+    return (a.lane == null ? 1 : 0) - (b.lane == null ? 1 : 0);
+  }
+  return a.lane - b.lane || a.left - b.left || a.top - b.top;
+}
+
+/** Тулбары ✓/✗ в порядке обхода: по людям сверху вниз, в строке слева направо. */
 function pendingNodes(): Element[] {
-  return [...document.querySelectorAll(PENDING_SELECTOR)];
+  const lanes = [...document.querySelectorAll('[data-swimlane]')];
+  return [...document.querySelectorAll(PENDING_SELECTOR)]
+    .map((node) => {
+      const lane = node.closest('[data-swimlane]');
+      const rect = (node.closest('[data-agent-pending-host]') ?? node).getBoundingClientRect();
+      const key: PendingOrderKey = { lane: lane ? lanes.indexOf(lane) : null, left: rect.left, top: rect.top };
+      return { key, node };
+    })
+    .sort((a, b) => comparePendingOrder(a.key, b.key))
+    .map(({ node }) => node);
 }
 
 /** Выбрать пункт: прокрутить к нему и пометить его тулбар. Метка держится до следующего выбора. */
-function selectNode(selectedRef: RefObject<Element | null>, node: Element): void {
-  node.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+function selectNode(
+  selectedRef: RefObject<Element | null>,
+  node: Element,
+  onSelect: ((node: Element | null) => void) | undefined
+): void {
+  // Прокручиваем к карточке, а не к тулбару под ней: в центре экрана — сама правка.
+  (node.closest('[data-agent-pending-host]') ?? node).scrollIntoView({
+    behavior: 'smooth',
+    block: 'center',
+    inline: 'center',
+  });
   selectedRef.current?.removeAttribute(FOCUS_ATTR);
   node.setAttribute(FOCUS_ATTR, '');
   selectedRef.current = node;
+  onSelect?.(node);
 }
 
 /**
@@ -39,15 +75,22 @@ function selectNode(selectedRef: RefObject<Element | null>, node: Element): void
 export function AgentPendingNavigator({
   total,
   onRevealHidden,
+  onSelect,
 }: {
   total: number;
   onRevealHidden?: () => void;
+  /** Выбран пункт (тулбар ✓/✗) или выбор снят (null): доска спринта ставит его правку в фокус. */
+  onSelect?: (node: Element | null) => void;
 }) {
   const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const [started, setStarted] = useState(false);
   const selectedRef = useRef<Element | null>(null);
   const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onSelectRef = useRef(onSelect);
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  }, [onSelect]);
 
   useEffect(
     () => () => {
@@ -55,6 +98,7 @@ export function AgentPendingNavigator({
         clearTimeout(revealTimerRef.current);
       }
       selectedRef.current?.removeAttribute(FOCUS_ATTR);
+      onSelectRef.current?.(null);
     },
     []
   );
@@ -78,8 +122,10 @@ export function AgentPendingNavigator({
       const node = nodes[target];
       if (node) {
         setIndex(target);
-        selectNode(selectedRef, node);
+        selectNode(selectedRef, node, onSelectRef.current);
+        return;
       }
+      onSelectRef.current?.(null);
     });
     return () => cancelAnimationFrame(frame);
   }, [index, total]);
@@ -89,7 +135,7 @@ export function AgentPendingNavigator({
   }
   const current = Math.min(index, total - 1);
 
-  const focusNode = (node: Element) => selectNode(selectedRef, node);
+  const focusNode = (node: Element) => selectNode(selectedRef, node, onSelect);
 
   const revealAndFocus = (target: number) => {
     onRevealHidden?.();

@@ -137,7 +137,7 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
   const { sprintPlannerUi, taskPositions: positionsStore } = useRootStore();
   const noteFocus = usePlanPatchNoteFocus(task, onTaskHover);
   const planPatchChrome = resolvePlanPatchTaskBarChrome({
-    focusTaskId: sprintPlannerUi.focus.planPatchFocusTaskId,
+    focusTaskId: sprintPlannerUi.focus.planPatchActiveTaskId,
     noteFocused: noteFocus.focused,
     planPatchGhost,
     preview: positionsStore.planPatchPreviews.get(task.id),

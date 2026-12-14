@@ -111,3 +111,40 @@ test('TC-194: «Принять всё» и «Отклонить всё» спр�
     await expect(navigator).toBeHidden();
   });
 });
+
+test('TC-195: «›» ставит правку в фокус — остальное приглушено, обход по людям сверху вниз', async ({ page }) => {
+  await openDemoPlanner(page, { agent: 'dense' });
+  const navigator = page.getByRole('group', { name: en.agentSession.pendingCounterAria });
+  const next = navigator.getByRole('button', { name: en.agentSession.pendingNext });
+  /** Строка свимлейна и id карточки выбранной правки. */
+  const selected = () =>
+    page.locator('[data-agent-pending-focus]').evaluate((node) => {
+      const lanes = [...document.querySelectorAll('[data-swimlane]')];
+      const lane = node.closest('[data-swimlane]');
+      const host = node.closest('[data-agent-pending-host]');
+      // offsetLeft — место в строке; от прокрутки к правке не зависит.
+      return { id: host?.id ?? '', lane: lane ? lanes.indexOf(lane) : -1, left: host instanceof HTMLElement ? host.offsetLeft : 0 };
+    });
+  const layerOpacity = (id: string) =>
+    page.locator(`[id="${id}"] > .task-bar-opacity-layer`).evaluate((node) => getComputedStyle(node).opacity);
+
+  await test.step('правка в фокусе яркая, остальные карточки приглушены', async () => {
+    await next.click();
+    const first = await selected();
+    // У призрака своя бледность (0.65) — главное, что он не приглушён, как всё вокруг.
+    await expect.poll(() => layerOpacity(first.id)).not.toBe('0.3');
+    await expect.poll(() => layerOpacity('task-DEMO-101')).toBe('0.3');
+  });
+
+  await test.step('обход идёт по строкам сверху вниз, в строке — слева направо', async () => {
+    let previous = await selected();
+    for (let step = 0; step < 12; step++) {
+      await next.click();
+      await expect.poll(async () => (await selected()).id).not.toBe(previous.id);
+      const current = await selected();
+      if (current.lane === previous.lane) expect(current.left).toBeGreaterThanOrEqual(previous.left);
+      else expect(current.lane).toBeGreaterThan(previous.lane);
+      previous = current;
+    }
+  });
+});

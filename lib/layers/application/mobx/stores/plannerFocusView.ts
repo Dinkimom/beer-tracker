@@ -1,4 +1,4 @@
-import { action, makeObservable, observable } from 'mobx';
+import { action, computed, makeObservable, observable } from 'mobx';
 
 /** Что подсвечено на доске и по какому имени она отфильтрована. */
 export class PlannerFocusView {
@@ -17,6 +17,9 @@ export class PlannerFocusView {
   /** Пара «призрак предложения ↔ оригинал» при наведении. */
   planPatchFocusTaskId: string | null = null;
 
+  /** Правка агента, выбранная «‹ ›» на плашке ревью: держится, пока не выбрана другая. */
+  planPatchSelectedTaskId: string | null = null;
+
   /** Наведение на черновик-замену заметки: swimlane-id оригинала — он и копия в кольце фокуса. */
   planPatchNoteFocusTaskId: string | null = null;
 
@@ -27,13 +30,16 @@ export class PlannerFocusView {
       loadPersonKey: observable,
       notificationFocusTaskId: observable,
       planPatchFocusTaskId: observable,
+      planPatchActiveTaskId: computed,
       planPatchNoteFocusTaskId: observable,
+      planPatchSelectedTaskId: observable,
       reset: action.bound,
       setGlobalNameFilter: action.bound,
       setLoadPersonKey: action.bound,
       setNotificationFocusTaskId: action.bound,
       setPlanPatchFocusTaskId: action.bound,
       setPlanPatchNoteFocusTaskId: action.bound,
+      setPlanPatchSelectedTaskId: action.bound,
     });
   }
 
@@ -57,6 +63,18 @@ export class PlannerFocusView {
     this.planPatchFocusTaskId = id;
   }
 
+  /**
+   * Правка в фокусе: под курсором, иначе выбранная на плашке. Остальное на доске приглушено,
+   * стрелка «было → стало» — только у неё.
+   */
+  get planPatchActiveTaskId(): string | null {
+    return this.planPatchFocusTaskId ?? this.planPatchSelectedTaskId;
+  }
+
+  setPlanPatchSelectedTaskId(id: string | null): void {
+    this.planPatchSelectedTaskId = id;
+  }
+
   setPlanPatchNoteFocusTaskId(id: string | null): void {
     this.planPatchNoteFocusTaskId = id;
   }
@@ -67,5 +85,6 @@ export class PlannerFocusView {
     this.notificationFocusTaskId = null;
     this.planPatchFocusTaskId = null;
     this.planPatchNoteFocusTaskId = null;
+    this.planPatchSelectedTaskId = null;
   }
 }

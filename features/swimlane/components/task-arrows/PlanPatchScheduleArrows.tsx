@@ -34,6 +34,23 @@ export function isPlanPatchScheduleLink(
   return preview.remove !== true && preview.changes.includes('schedule');
 }
 
+/** Сколько стрелок «было → стало» доска рисует сразу; больше — только у правки в фокусе. */
+const PLAN_PATCH_ARROWS_WITHOUT_FOCUS = 5;
+
+/**
+ * Какие стрелки переноса рисовать. Правка в фокусе — только её. Без фокуса — все, пока их немного:
+ * на плотном предложении пунктиры сливаются с границами карточек и дней.
+ */
+export function visiblePlanPatchArrowTaskIds(
+  linkTaskIds: readonly string[],
+  focusTaskId: string | null
+): readonly string[] {
+  if (focusTaskId != null && linkTaskIds.includes(focusTaskId)) {
+    return [focusTaskId];
+  }
+  return linkTaskIds.length <= PLAN_PATCH_ARROWS_WITHOUT_FOCUS ? linkTaskIds : [];
+}
+
 export function planPatchScheduleArrowColor(focused: boolean, isDark: boolean, idleColor: string): string {
   if (!focused) {
     return idleColor;
@@ -51,7 +68,7 @@ export const PlanPatchScheduleArrows = observer(function PlanPatchScheduleArrows
   const isDark = useDocumentDarkClass();
   const redrawGeneration = useContext(SwimlaneArrowRedrawGenerationContext);
   const arrowScale = useContext(SwimlaneArrowScaleContext);
-  const focusTaskId = sprintPlannerUi.focus.planPatchFocusTaskId;
+  const focusTaskId = sprintPlannerUi.focus.planPatchActiveTaskId;
   const idleColor = resolveTaskArrowLinkColor({
     canDelete: false,
     fromTask: undefined,
@@ -59,10 +76,11 @@ export const PlanPatchScheduleArrows = observer(function PlanPatchScheduleArrows
     isRelatedToHoveredTask: false,
     phaseCardColorScheme,
   });
-  const links = [...taskPositions.planPatchPreviews.values()].filter(
+  const allLinks = [...taskPositions.planPatchPreviews.values()].filter(isPlanPatchScheduleLink);
+  const visible = new Set(visiblePlanPatchArrowTaskIds(allLinks.map((preview) => preview.taskId), focusTaskId));
+  const links = allLinks.filter(
     (preview) =>
-      isPlanPatchScheduleLink(preview) &&
-      (clipToAssigneeId == null || preview.assigneeId === clipToAssigneeId)
+      visible.has(preview.taskId) && (clipToAssigneeId == null || preview.assigneeId === clipToAssigneeId)
   );
   if (links.length === 0) {
     return null;

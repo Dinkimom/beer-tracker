@@ -26,6 +26,8 @@ interface AgentProposalReviewBarProps {
   onRejectAll: () => void;
   /** Часть пунктов не смонтирована (цели в закрытом сайдбаре): показать их перед переходом. */
   onRevealHidden?: () => void;
+  /** «‹ ›» выбрали пункт или сняли выбор — см. `AgentPendingNavigator`. */
+  onSelectItem?: (node: Element | null) => void;
 }
 
 /**
@@ -39,6 +41,7 @@ export function AgentProposalReviewBar({
   onApproveAll,
   onRejectAll,
   onRevealHidden,
+  onSelectItem,
 }: AgentProposalReviewBarProps) {
   const { t } = useI18n();
   return (
@@ -46,7 +49,7 @@ export function AgentProposalReviewBar({
       className={`mx-auto flex w-fit items-center justify-center gap-0.5 px-1 py-1 !rounded-xl ${FLOATING_MENU_SHELL} ${FLOATING_TOOLBAR_GLASS}`}
       role="toolbar"
     >
-      <AgentPendingNavigator total={total} onRevealHidden={onRevealHidden} />
+      <AgentPendingNavigator total={total} onRevealHidden={onRevealHidden} onSelect={onSelectItem} />
       {children}
       {onApproveAll ? (
         <Button

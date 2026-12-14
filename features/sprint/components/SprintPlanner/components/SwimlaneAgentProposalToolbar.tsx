@@ -65,7 +65,7 @@ export const SwimlaneAgentProposalToolbar = observer(function SwimlaneAgentPropo
   onRevealGoals,
 }: SwimlaneAgentProposalToolbarProps) {
   const { t } = useI18n();
-  const { taskPositions } = useRootStore();
+  const { sprintPlannerUi, taskPositions } = useRootStore();
   const { confirm, DialogComponent } = useConfirmDialog();
   const { panel, sessions } = island;
 
@@ -151,6 +151,13 @@ export const SwimlaneAgentProposalToolbar = observer(function SwimlaneAgentPropo
             rejectAll().catch(() => undefined);
           }}
           onRevealHidden={goalPreviewCount > 0 ? onRevealGoals : undefined}
+          onSelectItem={(node) => {
+            // Выбрана правка карточки — она в фокусе (кольцо, стрелка, остальное приглушено).
+            const taskId = node?.closest('[data-agent-pending-host]')?.getAttribute('data-task-id') ?? null;
+            sprintPlannerUi.focus.setPlanPatchSelectedTaskId(
+              taskId != null && taskPositions.planPatchPreviews.has(taskId) ? taskId : null
+            );
+          }}
         />
       ) : null}
       {DialogComponent}
