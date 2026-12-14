@@ -2080,11 +2080,54 @@ textarea:focus-visible,
   --floating-menu-shadow: 0 8px 16px rgba(0, 0, 0, 0.32), 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
-/* Переход стрелками «‹ 2 / 5 ›» на плашке драфта: кратко подсветить пункт, к которому прокрутили. */
+/* Переход стрелками «‹ 2 / 5 ›» на плашке драфта: пункт, к которому прокрутили, обведён, пока он выбран. */
 .agent-pending-approval[data-agent-pending-focus] {
   outline: 2px solid rgb(59 130 246);
   outline-offset: 2px;
-  transition: outline-color 0.2s ease;
+}
+
+/*
+ * На доске спринта тулбар правки агента виден у одной правки: под курсором, выбранной «‹ ›» на
+ * плашке, с фокусом клавиатуры или с открытым тредом. Остальные прозрачны, но остаются в DOM —
+ * по ним плашка считает правки и находит следующую. Задержка появления: курсор, который летит
+ * через доску, тулбары не зажигает.
+ */
+.agent-pending-approval[data-agent-pending-board] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+[data-agent-pending-host]:hover > .agent-pending-approval[data-agent-pending-board],
+.agent-pending-approval[data-agent-pending-board][data-agent-pending-focus],
+.agent-pending-approval[data-agent-pending-board]:has(:focus-visible, [data-state='open']) {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 80ms;
+}
+
+/*
+ * Полоса под карточкой во всю её ширину и высотой с тулбар: курсор идёт к кнопкам наискосок,
+ * через пустое место под правкой, и не должен по пути с неё уйти.
+ */
+[data-agent-pending-host]:hover::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 36px;
+}
+
+/*
+ * Правка с видимым тулбаром — над соседними правками (= ZIndex.agentPendingApproval + 1): иначе
+ * призрак из следующего слоя строки перекрывает кнопки. Ниже стекла колонки (45).
+ */
+[data-agent-pending-host]:hover,
+[data-agent-pending-host]:has(> .agent-pending-approval[data-agent-pending-focus]),
+[data-agent-pending-host]:has(> .agent-pending-approval :focus-visible),
+[data-agent-pending-host]:has(> .agent-pending-approval [data-state='open']) {
+  z-index: 41 !important;
 }
 
 /* Остров агента: чат — отдельная карточка над строкой; всплывает к ней одним движением. */

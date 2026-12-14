@@ -119,11 +119,15 @@ export function TaskBarPendingApprovalToolbar({
   const caption = label ?? t('comments.agentDraft');
   return (
     <CardFloatingToolbar
+      aria-label={caption}
       className={`agent-pending-approval${
         placement === 'inline' ? ' !relative !right-auto !top-auto ml-6 mt-1' : ''
       }`}
       data-agent-pending-approval=""
+      // На доске спринта тулбар виден у одной правки — под курсором или выбранной на плашке (globals.css).
+      data-agent-pending-board={placement === 'card' ? '' : undefined}
       placement={placement === 'card' ? 'below-end' : 'none'}
+      role="group"
     >
       {placement === 'inline'
         ? renderInlineCaption({

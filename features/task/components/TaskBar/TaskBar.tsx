@@ -39,6 +39,7 @@ import { TaskBarAnnotationOverlays } from './TaskBarAnnotationOverlays';
 import { TaskBarDraftSaveButton } from './TaskBarDraftSaveButton';
 import { TaskBarDragBridge } from './TaskBarDragBridge';
 import {
+  agentPendingToolbarHostAttr,
   cancelInlineEditorOnFocusOut,
   resolveTaskBarRootStyle,
   resolveVisibleTaskBarZIndex,
@@ -276,6 +277,12 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
     presenceBlocksMutations,
   });
 
+  const pendingApprovalToolbar = taskBarHasPendingApprovalToolbar({
+    planPatchToolbar: planPatchChrome.toolbarPreview != null,
+    showNoteToolbar: showPendingApprovalToolbar,
+    swimlaneCommentId,
+  });
+
   return (
     <DiagramNameEditContext.Provider value={onDiagramNameChange}>
     <div
@@ -288,6 +295,7 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
         linkCursorClass,
         shouldExpandByLongHover,
       })}${stickyNoteExitClassName(isStickyNoteCard, stickyNoteExiting)}${stickyNoteColorPopClassName(isStickyNoteCard, stickyNoteColorPopping)}${stickyNoteSaveMotionClassName(isStickyNoteCard, stickyNoteSaveMotion)}${planPatchChrome.ringClass}`}
+      data-agent-pending-host={agentPendingToolbarHostAttr({ pendingApprovalToolbar, taskBarZIndex: root.zIndex })}
       data-draggable-id={draggableId}
       data-task-id={task.id}
       {...root.onboardingDataset}
@@ -297,11 +305,7 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
           hideSourceForOverlay,
           layoutStyle: root.layoutStyle,
           taskBarZIndex: resolveVisibleTaskBarZIndex({
-            pendingApprovalToolbar: taskBarHasPendingApprovalToolbar({
-              planPatchToolbar: planPatchChrome.toolbarPreview != null,
-              showNoteToolbar: showPendingApprovalToolbar,
-              swimlaneCommentId,
-            }),
+            pendingApprovalToolbar,
             takenOutsidePlan,
             taskBarZIndex: root.zIndex,
           }),

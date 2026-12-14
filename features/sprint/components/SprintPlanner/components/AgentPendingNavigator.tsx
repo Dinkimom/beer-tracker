@@ -1,5 +1,7 @@
 'use client';
 
+import type { RefObject } from 'react';
+
 import { useEffect, useRef, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
@@ -7,7 +9,6 @@ import { useI18n } from '@/contexts/LanguageContext';
 
 const PENDING_SELECTOR = '[data-agent-pending-approval]';
 const FOCUS_ATTR = 'data-agent-pending-focus';
-const FOCUS_MS = 1400;
 /** Сколько ждать, пока раскрытый сайдбар смонтирует тулбары целей. */
 const REVEAL_POLL_MS = 50;
 const REVEAL_TIMEOUT_MS = 1500;
@@ -19,11 +20,21 @@ function pendingNodes(): Element[] {
   return [...document.querySelectorAll(PENDING_SELECTOR)];
 }
 
+/** Выбрать пункт: прокрутить к нему и пометить его тулбар. Метка держится до следующего выбора. */
+function selectNode(selectedRef: RefObject<Element | null>, node: Element): void {
+  node.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+  selectedRef.current?.removeAttribute(FOCUS_ATTR);
+  node.setAttribute(FOCUS_ATTR, '');
+  selectedRef.current = node;
+}
+
 /**
  * «‹ 2 / 5 ›» как у Cursor при правках файлов: сколько правок агента ждёт решения
  * и переход между ними. Пункты ищутся по тулбару ✓/✗ в DOM — свимлейн и сайдбар целей.
  * Цели при закрытом сайдбаре (или другой вкладке) не смонтированы: они идут в конце счёта,
  * и переход к ним зовёт `onRevealHidden` и ждёт, пока тулбар появится.
+ * Выбранный пункт остаётся выбранным: на доске спринта только у него (и у правки под курсором)
+ * виден тулбар. Решили его — выбор переходит к пункту, который встал на его место.
  */
 export function AgentPendingNavigator({
   total,
@@ -35,41 +46,50 @@ export function AgentPendingNavigator({
   const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const [started, setStarted] = useState(false);
-  const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const focusedRef = useRef<Element | null>(null);
+  const selectedRef = useRef<Element | null>(null);
   const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
     () => () => {
-      if (focusTimerRef.current != null) {
-        clearTimeout(focusTimerRef.current);
-      }
       if (revealTimerRef.current != null) {
         clearTimeout(revealTimerRef.current);
       }
-      focusedRef.current?.removeAttribute(FOCUS_ATTR);
+      selectedRef.current?.removeAttribute(FOCUS_ATTR);
     },
     []
   );
+
+  // Счёт изменился — пункт решили. Кадр спустя доска уже без него: выбранный ушёл — выбор берёт
+  // пункт на его месте; решили другой — номер выбранного пересчитывается по DOM.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const selected = selectedRef.current;
+      if (!selected) {
+        return;
+      }
+      const nodes = pendingNodes();
+      if (selected.isConnected) {
+        const at = nodes.indexOf(selected);
+        setIndex(at >= 0 ? at : index);
+        return;
+      }
+      selectedRef.current = null;
+      const target = Math.min(index, total - 1);
+      const node = nodes[target];
+      if (node) {
+        setIndex(target);
+        selectNode(selectedRef, node);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [index, total]);
 
   if (total <= 0) {
     return null;
   }
   const current = Math.min(index, total - 1);
 
-  const focusNode = (node: Element) => {
-    node.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-    focusedRef.current?.removeAttribute(FOCUS_ATTR);
-    node.setAttribute(FOCUS_ATTR, '');
-    focusedRef.current = node;
-    if (focusTimerRef.current != null) {
-      clearTimeout(focusTimerRef.current);
-    }
-    focusTimerRef.current = setTimeout(() => {
-      node.removeAttribute(FOCUS_ATTR);
-      focusTimerRef.current = null;
-    }, FOCUS_MS);
-  };
+  const focusNode = (node: Element) => selectNode(selectedRef, node);
 
   const revealAndFocus = (target: number) => {
     onRevealHidden?.();
@@ -99,9 +119,10 @@ export function AgentPendingNavigator({
   };
 
   const go = (step: number) => {
-    // Первое нажатие «›» ведёт к первой правке, «‹» — к последней.
-    const startBase = step > 0 ? -1 : 0;
-    const base = started ? current : startBase;
+    // Первое нажатие «›» ведёт к первой правке, «‹» — к последней. Выбранного пункта уже нет
+    // (решили, а следующий не смонтирован) — «›» ведёт к тому, что встал на его место.
+    const nothingSelected = !started || (step > 0 && selectedRef.current?.isConnected !== true);
+    const base = nothingSelected ? current - Math.max(step, 0) : current;
     const next = (base + step + total) % total;
     setIndex(next);
     setStarted(true);

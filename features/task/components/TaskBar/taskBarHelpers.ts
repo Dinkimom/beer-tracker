@@ -311,6 +311,17 @@ export function resolveVisibleTaskBarZIndex(input: {
   return Math.max(input.taskBarZIndex, ZIndex.agentPendingApproval);
 }
 
+/**
+ * Карточка, чей слой задан тулбаром правки агента, а не переносом, меню или редактором. Пока её
+ * тулбар виден, CSS поднимает её над соседними правками (`[data-agent-pending-host]`, globals.css).
+ */
+export function agentPendingToolbarHostAttr(input: {
+  pendingApprovalToolbar: boolean;
+  taskBarZIndex: number;
+}): '' | undefined {
+  return input.pendingApprovalToolbar && input.taskBarZIndex <= ZIndex.agentPendingApproval ? '' : undefined;
+}
+
 /** Root style: при overlay-drag source полностью hidden, чтобы drop-preview был виден в слоте. */
 export function resolveTaskBarRootStyle(params: {
   hideSourceForOverlay: boolean;

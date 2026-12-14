@@ -98,11 +98,17 @@ export { expect };
 /**
  * Открывает демо-планер и ждёт, пока доска отрисуется.
  * `tracker: 'otorva'` — экраны как при встроенном трекере (без веб-ссылок, `?tracker=otorva`).
+ * `agent` — на доске лежит предложение агента (`?agent=`, `lib/demo/demoFixtureAgentDraft.ts`):
+ * `draft` — по одной правке каждого вида, `dense` — два десятка.
  */
-export async function openDemoPlanner(page: Page, options: { tracker?: 'otorva' } = {}): Promise<void> {
+export async function openDemoPlanner(
+  page: Page,
+  options: { agent?: 'dense' | 'draft'; tracker?: 'otorva' } = {}
+): Promise<void> {
   const params = new URLSearchParams();
   const fixture = fixtureByPage.get(page) ?? 'default';
   if (fixture !== 'default') params.set('fixture', fixture);
+  if (options.agent) params.set('agent', options.agent);
   if (options.tracker) params.set('tracker', options.tracker);
   await page.goto(params.size > 0 ? `${DEMO_PATH}?${params}` : DEMO_PATH);
   // Плашка Next.js Dev Tools есть только у dev-сервера — в кадр и под клики не идёт.

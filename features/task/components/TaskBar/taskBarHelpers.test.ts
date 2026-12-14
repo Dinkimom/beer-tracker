@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_MARGIN, ZIndex } from '@/constants';
 
 import {
+  agentPendingToolbarHostAttr,
   buildSwimlaneOverdueBaselineStripHorizontalStyle,
   SWIMLANE_OVERDUE_BASELINE_CHIP_END_INSET_PX,
   buildSwimlaneTaskBarHorizontalStyle,
@@ -335,6 +336,26 @@ describe('resolveVisibleTaskBarZIndex', () => {
         taskBarZIndex: ZIndex.stickyInContent,
       })
     ).toBe(ZIndex.stickyInContent);
+  });
+});
+
+describe('agentPendingToolbarHostAttr', () => {
+  it('marks a card whose layer comes from the agent toolbar', () => {
+    expect(
+      agentPendingToolbarHostAttr({ pendingApprovalToolbar: true, taskBarZIndex: ZIndex.agentPendingApproval })
+    ).toBe('');
+  });
+
+  it('leaves a card without a toolbar and a dragged or edited card unmarked', () => {
+    expect(
+      agentPendingToolbarHostAttr({ pendingApprovalToolbar: false, taskBarZIndex: ZIndex.stickyInContent })
+    ).toBeUndefined();
+    expect(
+      agentPendingToolbarHostAttr({ pendingApprovalToolbar: true, taskBarZIndex: ZIndex.dragPreview })
+    ).toBeUndefined();
+    expect(
+      agentPendingToolbarHostAttr({ pendingApprovalToolbar: true, taskBarZIndex: ZIndex.floatingControls })
+    ).toBeUndefined();
   });
 });
 
