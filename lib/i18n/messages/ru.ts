@@ -1647,6 +1647,17 @@ export const ruMessages = {
       planPatch: {
         add: 'Добавление в план',
         and: 'и',
+        chip: {
+          add: 'в план',
+          duration: '{from} → {to} д',
+          from: 'от {name}',
+          fromBacklog: 'из бэклога',
+          listAria: 'Что меняет агент: {list}',
+          move: '→ {sprint}',
+          remove: 'снять',
+          segments: 'на отрезки',
+          shift: '{sign}{days} д',
+        },
         duration: 'Изменение продолжительности',
         goalAdd: 'Добавление цели',
         goalRemove: 'Удаление цели',

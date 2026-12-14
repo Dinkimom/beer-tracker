@@ -18,7 +18,13 @@ export function resolvePlanPatchTaskBarChrome(input: {
   /** Secondary segment bar of a multi-segment ghost — hide approve toolbar. */
   suppressPlanPatchToolbar?: boolean;
   taskId: string;
-}): { opacityFactor: number; ringClass: string; toolbarPreview: PlanPatchPositionPreview | null } {
+}): {
+  opacityFactor: number;
+  ringClass: string;
+  /** Карточку снимают со спринта без переноса: название зачёркнуто (globals.css). */
+  strike: boolean;
+  toolbarPreview: PlanPatchPositionPreview | null;
+} {
   const preview = input.preview;
   const removePreview = preview?.remove === true ? preview : null;
   const addPreview = preview != null && removePreview == null && preview.changes.length === 0;
@@ -31,9 +37,11 @@ export function resolvePlanPatchTaskBarChrome(input: {
   if (input.noteFocused) {
     ringClass = ` ${STICKY_NOTE_FOCUS_RING}`;
   }
+  const toolbarPreview = ghostToolbar ?? (input.suppressPlanPatchToolbar ? null : removePreview);
   return {
     opacityFactor: removePreview && !input.planPatchGhost ? 0.65 : 1,
     ringClass,
-    toolbarPreview: ghostToolbar ?? (input.suppressPlanPatchToolbar ? null : removePreview),
+    strike: toolbarPreview?.remove === true && toolbarPreview.moveToSprintId === undefined,
+    toolbarPreview,
   };
 }

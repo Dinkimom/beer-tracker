@@ -5,6 +5,9 @@ import {
   joinPlanPatchChangeLabels,
   movePlanPatchPositionPreview,
   normalizePlanPatchPositionPreview,
+  planPatchChangeChips,
+  planPatchChangeTone,
+  type PlanPatchPositionPreview,
   planPatchPreviewCaptionText,
   type PlanPatchPreviewSourcePosition,
 } from './sprintPlanPatchPositionPreview';
@@ -419,5 +422,62 @@ describe('movePlanPatchPositionPreview', () => {
       syncToTracker: true,
       taskId: 'T-1',
     });
+  });
+});
+
+describe('planPatchChangeChips', () => {
+  const current = { assignee: 'guido', duration: 6, startDay: 1, startPart: 0 };
+  const base: PlanPatchPositionPreview = {
+    assigneeId: 'guido',
+    changes: [],
+    duration: 6,
+    remove: false,
+    startDay: 1,
+    startPart: 0,
+    taskId: 'T-1',
+  };
+
+  it('names the shift in cells and who the card came from', () => {
+    const chips = planPatchChangeChips(
+      { ...base, assigneeId: 'linus', changes: ['schedule'], startDay: 3 },
+      current,
+      3
+    );
+    expect(chips).toEqual([
+      { assigneeId: 'guido', kind: 'from' },
+      { cells: 6, kind: 'shift' },
+    ]);
+    expect(planPatchChangeTone(chips)).toBe('in');
+  });
+
+  it('shows a reassignment on the same dates without a shift', () => {
+    expect(
+      planPatchChangeChips({ ...base, assigneeId: 'linus', changes: ['schedule'] }, current, 3)
+    ).toEqual([{ assigneeId: 'guido', kind: 'from' }]);
+  });
+
+  it('shows duration as from → to and a move earlier as a negative shift', () => {
+    const chips = planPatchChangeChips(
+      { ...base, changes: ['schedule', 'duration'], duration: 9, startDay: 0, startPart: 2 },
+      current,
+      3
+    );
+    expect(chips).toEqual([
+      { cells: -1, kind: 'shift' },
+      { from: 6, kind: 'duration', to: 9 },
+    ]);
+    expect(planPatchChangeTone(chips)).toBe('shift');
+  });
+
+  it('marks a split, an add, an add from the backlog, a removal and a move to another sprint', () => {
+    expect(planPatchChangeChips({ ...base, changes: ['segments'] }, current, 3)).toEqual([{ kind: 'segments' }]);
+    expect(planPatchChangeChips(base, undefined, 3)).toEqual([{ kind: 'add' }]);
+    expect(planPatchChangeChips({ ...base, syncToTracker: true }, undefined, 3)).toEqual([{ kind: 'fromBacklog' }]);
+    const removal = planPatchChangeChips({ ...base, remove: true }, current, 3);
+    expect(removal).toEqual([{ kind: 'remove' }]);
+    expect(planPatchChangeTone(removal)).toBe('out');
+    expect(planPatchChangeChips({ ...base, moveToSprintId: 8, remove: true }, current, 3)).toEqual([
+      { kind: 'move', sprintId: 8 },
+    ]);
   });
 });

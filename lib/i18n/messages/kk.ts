@@ -1647,6 +1647,17 @@ export const kkMessages = {
       planPatch: {
         add: 'Жоспарға қосу',
         and: 'және',
+        chip: {
+          add: 'жоспарға',
+          duration: '{from} → {to} к',
+          from: 'бұрын: {name}',
+          fromBacklog: 'бэклогтан',
+          listAria: 'Агент өзгерісі: {list}',
+          move: '→ {sprint}',
+          remove: 'алып тастау',
+          segments: 'кесінділерге',
+          shift: '{sign}{days} к',
+        },
         duration: 'Ұзақтықты өзгерту',
         goalAdd: 'Мақсат қосу',
         goalRemove: 'Мақсатты жою',

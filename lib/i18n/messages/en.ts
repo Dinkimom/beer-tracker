@@ -1646,6 +1646,17 @@ export const enMessages = {
       planPatch: {
         add: 'Add to plan',
         and: 'and',
+        chip: {
+          add: 'to plan',
+          duration: '{from} → {to}d',
+          from: 'from {name}',
+          fromBacklog: 'from backlog',
+          listAria: 'Agent change: {list}',
+          move: '→ {sprint}',
+          remove: 'drop',
+          segments: 'split',
+          shift: '{sign}{days}d',
+        },
         duration: 'Change duration',
         goalAdd: 'Add goal',
         goalRemove: 'Remove goal',

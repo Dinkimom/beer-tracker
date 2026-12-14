@@ -18,6 +18,7 @@ import { finishStickyNoteSaveMotion, stickyNoteSaveMotionClassName } from '@/fea
 import { isSwimlaneDiagramTask, isSwimlaneWidgetTask, parseSwimlaneCommentTaskId } from '@/features/comments/utils/swimlaneCommentTaskBridge';
 import { useCardContextMenu } from '@/features/context-menu/hooks/useCardContextMenu';
 import { DraftItemCommentButton } from '@/features/swimlane/components/DraftItemCommentButton';
+import { PlanPatchChangeChips } from '@/features/swimlane/components/PlanPatchChangeChips';
 import { PlanPatchPendingToolbar } from '@/features/swimlane/components/PlanPatchPendingToolbar';
 import { resolvePlanPatchTaskBarChrome } from '@/features/swimlane/components/PlanPatchPreviewCaption';
 import { useSwimlaneDropSettle } from '@/features/swimlane/hooks/useSwimlaneDropSettle';
@@ -297,6 +298,7 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
       })}${stickyNoteExitClassName(isStickyNoteCard, stickyNoteExiting)}${stickyNoteColorPopClassName(isStickyNoteCard, stickyNoteColorPopping)}${stickyNoteSaveMotionClassName(isStickyNoteCard, stickyNoteSaveMotion)}${planPatchChrome.ringClass}`}
       data-agent-pending-host={agentPendingToolbarHostAttr({ pendingApprovalToolbar, taskBarZIndex: root.zIndex })}
       data-draggable-id={draggableId}
+      data-plan-patch-strike={planPatchChrome.strike ? '' : undefined}
       data-task-id={task.id}
       {...root.onboardingDataset}
       id={htmlAnchorId}
@@ -406,6 +408,7 @@ const TaskBarSurface = observer(function TaskBarSurface(props: TaskBarProps) {
           onTaskHover={noteFocus.hover}
         />
       </TaskBarOpacityLayer>
+      <PlanPatchChangeChips preview={planPatchChrome.toolbarPreview} />
       <PlanPatchPendingToolbar preview={planPatchChrome.toolbarPreview} sprintId={selectedSprintId} />
       <TaskBarTakenInWorkOffer
         hidden={effectiveIsDragging}

@@ -2080,6 +2080,12 @@ textarea:focus-visible,
   --floating-menu-shadow: 0 8px 16px rgba(0, 0, 0, 0.32), 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
+/* Карточка, которую агент предлагает снять со спринта: название зачёркнуто (подпись и кромка — `PlanPatchChangeChips`). */
+[data-plan-patch-strike] [data-task-card-title] {
+  text-decoration: line-through;
+  text-decoration-color: rgb(220 38 38 / 0.7);
+}
+
 /* Переход стрелками «‹ 2 / 5 ›» на плашке драфта: пункт, к которому прокрутили, обведён, пока он выбран. */
 .agent-pending-approval[data-agent-pending-focus] {
   outline: 2px solid rgb(59 130 246);

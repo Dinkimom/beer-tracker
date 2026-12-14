@@ -287,6 +287,77 @@ export function planPatchPreviewCaptionText(
   );
 }
 
+/** Подпись правки на карточке: что именно меняется, словами (`PlanPatchChangeChips`). */
+export type PlanPatchChangeChip =
+  { assigneeId: string; kind: 'from' } | { cells: number; kind: 'shift' } | { from: number; kind: 'duration'; to: number } | { kind: 'add' | 'fromBacklog' | 'remove' | 'segments' } | { kind: 'move'; sprintId: number };
+
+/** Тон правки — цвет кромки карточки: уходит с доски, приходит к человеку, сдвигается у него же. */
+export type PlanPatchChangeTone = 'in' | 'out' | 'shift';
+
+interface PlanPatchCurrentPosition {
+  assignee: string;
+  duration: number;
+  startDay: number;
+  startPart: number;
+}
+
+function upsertChips(
+  preview: PlanPatchPositionPreview,
+  current: PlanPatchCurrentPosition,
+  partsPerDay: number
+): PlanPatchChangeChip[] {
+  const chips: PlanPatchChangeChip[] = [];
+  if (preview.changes.includes('schedule')) {
+    if (current.assignee !== preview.assigneeId) {
+      chips.push({ assigneeId: current.assignee, kind: 'from' });
+    }
+    const cells =
+      preview.startDay * partsPerDay + preview.startPart - (current.startDay * partsPerDay + current.startPart);
+    if (cells !== 0) {
+      chips.push({ cells, kind: 'shift' });
+    }
+  }
+  if (preview.changes.includes('duration')) {
+    chips.push({ from: current.duration, kind: 'duration', to: preview.duration });
+  }
+  if (preview.changes.includes('segments')) {
+    chips.push({ kind: 'segments' });
+  }
+  return chips;
+}
+
+/**
+ * Подписи правки агента на карточке. `current` — где карточка стоит сейчас; нет — задача
+ * встаёт на доску впервые (из бэклога, если принятие добавит её в спринт трекера).
+ */
+export function planPatchChangeChips(
+  preview: PlanPatchPositionPreview,
+  current: PlanPatchCurrentPosition | undefined,
+  partsPerDay: number
+): PlanPatchChangeChip[] {
+  if (preview.remove) {
+    return [
+      preview.moveToSprintId === undefined
+        ? { kind: 'remove' }
+        : { kind: 'move', sprintId: preview.moveToSprintId },
+    ];
+  }
+  if (!current) {
+    return [{ kind: preview.syncToTracker ? 'fromBacklog' : 'add' }];
+  }
+  return upsertChips(preview, current, partsPerDay);
+}
+
+export function planPatchChangeTone(chips: readonly PlanPatchChangeChip[]): PlanPatchChangeTone {
+  if (chips.some((chip) => chip.kind === 'remove' || chip.kind === 'move')) {
+    return 'out';
+  }
+  if (chips.some((chip) => chip.kind === 'add' || chip.kind === 'fromBacklog' || chip.kind === 'from')) {
+    return 'in';
+  }
+  return 'shift';
+}
+
 export function planPatchClientBrandFromUnknown(value: unknown): McpOAuthClientBrand | undefined {
   if (value === 'claude' || value === 'cursor' || value === 'generic' || value === 'openai') {
     return value;

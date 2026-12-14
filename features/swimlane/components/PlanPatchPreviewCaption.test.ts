@@ -25,6 +25,12 @@ describe('resolvePlanPatchTaskBarChrome', () => {
     expect(chrome.opacityFactor).toBe(0.65);
     expect(chrome.toolbarPreview).toBe(preview);
     expect(chrome.ringClass).toBe('');
+    expect(chrome.strike).toBe(true);
+  });
+
+  it('does not strike a card that moves to another sprint', () => {
+    const preview = { ...movePreview, changes: [], moveToSprintId: 8, remove: true };
+    expect(resolvePlanPatchTaskBarChrome({ focusTaskId: null, preview, taskId: preview.taskId }).strike).toBe(false);
   });
 
   it('keeps a move ghost at full chrome opacity and puts the toolbar on the ghost', () => {
@@ -36,6 +42,7 @@ describe('resolvePlanPatchTaskBarChrome', () => {
     });
     expect(chrome.opacityFactor).toBe(1);
     expect(chrome.toolbarPreview).toBe(movePreview);
+    expect(chrome.strike).toBe(false);
     expect(chrome.ringClass).toContain('transition-shadow');
     expect(chrome.ringClass).toContain('rgb(14_165_233/0.8)');
   });

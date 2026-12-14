@@ -68,3 +68,22 @@ test('TC-192: тулбар ✓/✗ виден у одной правки аге�
     await expectShownToolbars(page, 1);
   });
 });
+
+test('TC-193: вид правки агента написан на карточке, снятие зачёркнуто', async ({ page }) => {
+  await openDemoPlanner(page, { agent: 'draft' });
+  const chips = (id: string) => page.locator(`[id="${id}"]`).getByRole('img', { name: /^Agent change:/ });
+
+  await test.step('перенос — от кого пришла карточка, новая — из бэклога', async () => {
+    await expect(chips('plan-patch-preview-DEMO-108')).toHaveAccessibleName(/^Agent change: from \S+/);
+    await expect(chips('plan-patch-preview-DEMO-201')).toHaveAccessibleName('Agent change: from backlog');
+  });
+
+  await test.step('снятие подписано и зачёркнуто, перенос в спринт — с именем спринта', async () => {
+    await expect(chips('task-DEMO-112')).toHaveAccessibleName('Agent change: drop');
+    await expect(page.locator('[id="task-DEMO-112"] [data-task-card-title]').first()).toHaveCSS(
+      'text-decoration-line',
+      'line-through'
+    );
+    await expect(chips('task-DEMO-106')).toHaveAccessibleName(/^Agent change: → Sprint \d+/);
+  });
+});
