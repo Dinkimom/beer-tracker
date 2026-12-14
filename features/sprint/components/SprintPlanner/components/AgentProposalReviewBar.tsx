@@ -61,6 +61,8 @@ export function AgentProposalReviewBar({
           <span>{t('comments.agentApproveAll')}</span>
         </Button>
       ) : null}
+      {/* Разделитель: «Отклонить всё» не стоит вплотную к «Принять всё». */}
+      <span aria-hidden className="mx-1.5 h-4 w-px shrink-0 bg-gray-300 dark:bg-gray-600" />
       <Button
         aria-label={t('comments.agentRejectAll')}
         className={`${ACTION_CLASS} text-red-600 hover:!bg-red-500/[0.1] dark:text-red-400 dark:hover:!bg-red-400/[0.1]`}

@@ -87,3 +87,27 @@ test('TC-193: вид правки агента написан на карточ�
     await expect(chips('task-DEMO-106')).toHaveAccessibleName(/^Agent change: → Sprint \d+/);
   });
 });
+
+test('TC-194: «Принять всё» и «Отклонить всё» спрашивают подтверждение со сводкой', async ({ page }) => {
+  await openDemoPlanner(page, { agent: 'draft' });
+  const navigator = page.getByRole('group', { name: en.agentSession.pendingCounterAria });
+  const dialog = page.getByRole('dialog');
+
+  await test.step('«Отклонить всё» — вопрос; «Отмена» оставляет предложение', async () => {
+    await page.getByRole('button', { name: en.comments.agentRejectAll }).click();
+    await expect(dialog.getByRole('heading', { name: en.comments.agentRejectAllTitle })).toBeVisible();
+    await dialog.getByRole('button', { name: en.common.cancel }).click();
+    await expect(dialog).toBeHidden();
+    await expect(navigator).toContainText('1 / 6');
+  });
+
+  await test.step('«Принять всё» показывает сводку и после согласия принимает все правки', async () => {
+    await page.getByRole('button', { name: en.comments.agentApproveAll }).click();
+    await expect(dialog.getByRole('heading', { name: en.comments.agentApproveAllTitle })).toBeVisible();
+    await expect(dialog).toContainText('Changes: 6 (cards: 4, notes: 1, goals: 1).');
+    await expect(dialog).toContainText(en.comments.agentApproveAllTracker);
+    await dialog.getByRole('button', { name: en.comments.agentApproveAll }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Agent changes approved: 6' })).toBeVisible();
+    await expect(navigator).toBeHidden();
+  });
+});
