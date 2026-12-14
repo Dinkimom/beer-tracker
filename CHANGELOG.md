@@ -2,6 +2,38 @@
 
 Notable changes to Beer Tracker, newest first. English first, then Russian.
 
+## [1.46.0] — 2026-12-14
+
+### English
+
+- Swimlane: a sprint task that went "in progress" without a card on the board now stands in the assignee's lane as a translucent card, starting from the day it was taken into work. Under it — "In progress, not planned" and an "Add to plan" button.
+- Retro: the board background is chosen per sprint — the theme default, six colours, six gradients, six photos or your own image. Everyone on the team sees it. The retro header no longer has its own bar and sits right on the background.
+- Agent drafts: accepting a draft card on the board now does the same as the agent's own apply — due dates and the assignee go to the tracker, and a task moved to another sprint really leaves this one. Such a card is labelled "Move to another sprint" instead of looking like a removal.
+- Agent drafts: accepting note drafts no longer shows a "note was changed in parallel" error for every note.
+- Tracker dates: dates written to the tracker follow the organisation's day grid. With two parts per day they used to drift.
+- MCP: `get_sprint_context` shows the same board as the interface — tasks without a position come with `boardCard` (where the board draws them by tracker dates), capacity counts overlaps by what is on screen, and story points, test points and labels are filled in.
+- MCP: `get_sprint_context` has `view: "compact"` — one line per card, person, note and goal.
+- MCP: the `lastApply` block in the sprint context tells how the last draft was applied — how many operations were written, which failed and where the tracker refused.
+- MCP: `propose_plan_patch` answers with the token, warnings, load and operation counts by default (`detail: "full"` returns the old answer); a draft holds up to 120 operations. New warnings: `move_without_card` and `assignee_not_linked_to_tracker`.
+- MCP: placing a card in a person's lane assigns that person in the tracker without `syncToTracker`; the team lane leaves the assignee alone.
+- Operators: two database migrations (`0015_plan_patch_preview_move_to_sprint`, `0016_plan_patch_apply_results`). They apply on start with `DB_MIGRATIONS_AUTO=true`; otherwise run them before starting the new version.
+- Docker Hub images `dinkimom/beer-tracker` and `dinkimom/beer-tracker-sync-worker` tags `1.46.0` and `latest` (`linux/amd64`, `linux/arm64`).
+
+### Русский
+
+- Свимлейн: задача спринта, которую взяли в работу без карточки на доске, стоит в строке исполнителя полупрозрачной карточкой с того дня, когда её взяли. Под ней — «В работе, не в плане» и кнопка «Добавить в план».
+- Ретро: фон доски выбирается для каждого спринта — обычный фон темы, шесть цветов, шесть градиентов, шесть фото или своя картинка. Его видит вся команда. У шапки ретро больше нет своей полосы, она лежит прямо на фоне.
+- Черновики агента: принятие карточки черновика на доске делает то же, что применение самим агентом, — сроки и исполнитель уходят в трекер, а задача, перенесённая в другой спринт, действительно уходит из этого. Такая карточка подписана «Перенос в другой спринт» и не выглядит удалением.
+- Черновики агента: принятие черновиков заметок больше не показывает ошибку «Заметку изменили параллельно» на каждую заметку.
+- Сроки в трекере: даты, которые планер пишет в трекер, считаются по сетке дня организации. При двух частях дня они раньше уезжали.
+- MCP: `get_sprint_context` показывает ту же доску, что интерфейс, — у задач без позиции есть `boardCard` (место, куда доска ставит их по датам трекера), загрузка считает пересечения по тому, что на экране, а story points, test points и метки заполнены.
+- MCP: у `get_sprint_context` есть `view: "compact"` — одна строка на карточку, человека, заметку и цель.
+- MCP: блок `lastApply` в контексте спринта рассказывает, как применился последний черновик, — сколько операций записано, какие не прошли и где отказал трекер.
+- MCP: `propose_plan_patch` по умолчанию отвечает токеном, предупреждениями, загрузкой и счётчиками операций (`detail: "full"` возвращает прежний ответ); в черновике до 120 операций. Новые предупреждения: `move_without_card` и `assignee_not_linked_to_tracker`.
+- MCP: карточка в строке сотрудника назначает его исполнителем в трекере и без `syncToTracker`; общая строка команды исполнителя не трогает.
+- Операторам: две миграции базы (`0015_plan_patch_preview_move_to_sprint`, `0016_plan_patch_apply_results`). С `DB_MIGRATIONS_AUTO=true` применяются при старте, иначе — применить до запуска новой версии.
+- Образы Docker Hub `dinkimom/beer-tracker` и `dinkimom/beer-tracker-sync-worker`, теги `1.46.0` и `latest` (`linux/amd64`, `linux/arm64`).
+
 ## [1.45.1] — 2026-12-11
 
 ### English
