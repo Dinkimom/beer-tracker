@@ -131,15 +131,39 @@ test('TC-149: видео-карточка сохраняется в базе п�
 });
 
 /**
- * Заметка инструментом «Заметка» в строке человека: клик по ячейке, текст, «Готово» — и POST в базу.
- * Строка должна быть свободной: у Ken и Margaret ячейки заняты карточками прошлых сценариев.
+ * Точка пустой ячейки строки в видимой части доски. Часы стенда настоящие: призраки «в работе, не в плане»
+ * стоят от дня взятия в работу, и какие ячейки ими заняты, зависит от дня запуска.
+ */
+async function freeLanePoint(lane: Locator): Promise<{ x: number; y: number }> {
+  const point = await lane.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const sticky = el.previousElementSibling?.getBoundingClientRect().right ?? 0;
+    const days = [...document.querySelectorAll<HTMLElement>('[data-onboarding-day]')]
+      .map((day) => day.getBoundingClientRect())
+      .filter((day) => day.left >= sticky);
+    for (const day of days) {
+      for (const y of [box.top + 30, box.top + box.height / 2, box.bottom - 14]) {
+        const x = day.left + 20;
+        const hit = document.elementFromPoint(x, y);
+        if (hit?.closest('[data-swimlane]') !== el) continue;
+        if (hit.closest('[data-task-id], [id^="task-comment:"], [data-taken-in-work-offer]')) continue;
+        return { x, y };
+      }
+    }
+    return null;
+  });
+  if (!point) throw new Error('в видимой части строки нет пустой ячейки');
+  return point;
+}
+
+/**
+ * Заметка инструментом «Заметка» в строке человека: клик по пустой ячейке, текст, «Готово» — и POST в базу.
  */
 async function createStandNote(page: Page, email: string, text: string): Promise<Locator> {
   const lane = page.locator(`[data-swimlane="${laneOf(email)}"]`);
-  // Строки выше заняты призраками «в работе, не в плане» и видео-карточкой: нижняя строка уходит за край окна.
-  // День выбираем после прокрутки: она сдвигает доску и по горизонтали.
+  // Строки выше заняты призраками и видео-карточкой: нижняя строка уходит за край окна.
   await lane.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  const dayIndex = (await visibleDayStart(page)) / 3;
+  await visibleDayStart(page);
   await page
     .getByRole('toolbar')
     .getByRole('button', { name: new RegExp(`^${ui.sprintPlanner.swimlane.placementToolbar.comment}`) })
@@ -147,10 +171,8 @@ async function createStandNote(page: Page, email: string, text: string): Promise
     .click();
   const draft = page.locator('[data-task-id^="local-task-"]').first();
   await expect(async () => {
-    const laneBox = await lane.boundingBox();
-    const day = await page.locator(`[data-onboarding-day="${dayIndex}"]`).boundingBox();
-    if (!laneBox || !day) throw new Error('нет строки или колонки дня');
-    await page.mouse.move(day.x + 20, laneBox.y + 30, { steps: 5 });
+    const { x, y } = await freeLanePoint(lane);
+    await page.mouse.move(x, y, { steps: 5 });
     await page.waitForTimeout(400);
     await page.mouse.down();
     await page.mouse.up();
@@ -197,8 +219,7 @@ test('TC-138: новая задача из быстрого добавления
   const quickAdd = ui.sprintPlanner.swimlane.quickAddMenu;
   const title = `Задача со стенда ${Date.now()}`;
   await openStandPlanner(page);
-  const lane = laneOf('margaret@demo.local');
-  const day = (await visibleDayStart(page)) / 3;
+  const lane = page.locator(`[data-swimlane="${laneOf('margaret@demo.local')}"]`);
 
   await page
     .getByRole('toolbar')
@@ -207,12 +228,12 @@ test('TC-138: новая задача из быстрого добавления
     .click();
   const dialog = page.getByRole('dialog');
   // Строки выше заняты призраками задач «в работе, не в плане» и уводят строку Маргарет за край окна.
-  await page.locator(`[data-swimlane="${lane}"]`).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  // Прокрутка сдвигает доску и по горизонтали: ячейку ищем после неё.
+  await lane.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await visibleDayStart(page);
   await expect(async () => {
-    const row = await page.locator(`[data-swimlane="${lane}"]`).boundingBox();
-    const column = await page.locator(`[data-onboarding-day="${day}"]`).boundingBox();
-    if (!row || !column) throw new Error('нет строки или колонки дня');
-    await page.mouse.move(column.x + 20, row.y + 30, { steps: 5 });
+    const { x, y } = await freeLanePoint(lane);
+    await page.mouse.move(x, y, { steps: 5 });
     await page.waitForTimeout(400);
     await page.mouse.down();
     await page.mouse.up();
