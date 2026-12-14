@@ -379,6 +379,8 @@ export interface SprintCommentsResponse {
   comments: Array<{
     assignee_id: string;
     author_name?: string | null;
+    /** Каким клиентом MCP агент положил заметку (у черновика агента). */
+    client_brand?: string | null;
     color?: string | null;
     created_at?: string;
     created_by?: string | null;
@@ -391,6 +393,9 @@ export interface SprintCommentsResponse {
     part: number | null;
     pending_approval?: boolean | null;
     reactions?: StickyNoteReaction[];
+    /** Черновик-замена: что агент предлагает сделать с заметкой `replaces_comment_id`. */
+    replace_action?: string | null;
+    replaces_comment_id?: string | null;
     text: string;
     updated_at?: string;
     video_url?: string | null;

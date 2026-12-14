@@ -1,5 +1,6 @@
 import type { DemoFixtureResult } from './demoFixtureRouterTypes';
 import type { SprintGoalPlanRow } from '@/lib/sprintGoals/sprintGoalPlanRow';
+import type { PlanPatchGoalPreview } from '@/lib/sprints/sprintPlanPatchGoalPreview';
 import type { InternalAxiosRequestConfig } from 'axios';
 
 import { randomUuid } from '@/lib/randomUuid';
@@ -9,6 +10,7 @@ import { buildSprintBeerScoreResponse } from '@/lib/sprintMetrics/sprintAchievem
 
 import { buildDemoBurndownPayload } from './demoFixtureBurndown';
 import { demoSprintHistory } from './demoFixtureHistory';
+import { handleDemoAgentDraft } from './demoFixtureRouterAgentDraft';
 import { handleDemoComments } from './demoFixtureRouterComments';
 import { handleDemoIssueSprint } from './demoFixtureRouterIssueSprint';
 import { handleDemoMisc } from './demoFixtureRouterMisc';
@@ -228,6 +230,13 @@ function storeDemoGoalPatch(goalId: string, body: unknown): void {
   if (patch.checked !== undefined) goal.checked = patch.checked;
 }
 
+/** Правки целей из предложения агента (`?agent=`); без него поля в ответе нет. */
+function demoGoalPreviews(goalType: 'delivery' | 'discovery'): { goalPreviews?: PlanPatchGoalPreview[] } {
+  const draft = getDemoFixtureStore().agentDraft;
+  const goalPreviews = draft ? draft.goalPreviews.filter((preview) => preview.goalType === goalType) : [];
+  return goalPreviews.length > 0 ? { goalPreviews } : {};
+}
+
 function handleSprintGoals(
   path: string,
   method: string,
@@ -242,6 +251,7 @@ function handleSprintGoals(
       checklistDone,
       checklistItems: items,
       checklistTotal: items.length,
+      ...demoGoalPreviews(goalType),
     });
   }
   if (path === '/sprint-goals' && method === 'post') {
@@ -471,6 +481,8 @@ export function handleDemoFixtureRequest(config: InternalAxiosRequestConfig): De
     () => handleSprintGoals(path, method, params, body),
     () => handleDemoPositions(path, method, params, body),
     () => handleLinks(path, method),
+    // До заметок и сессий: решения по черновику агента идут по тем же путям (`…/comments/pending`).
+    () => handleDemoAgentDraft(path, method, params, body),
     () => handleDemoComments(path, method, params, body),
     () => handleRetro(path, method, body),
     () => handleFeatureLanes(path, method, body),

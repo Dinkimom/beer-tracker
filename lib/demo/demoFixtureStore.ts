@@ -1,6 +1,7 @@
 import type { DemoFixtureState } from './demoFixtureSeed';
 import type { Task } from '@/types';
 
+import { applyDemoAgentDraft, demoAgentDraftVariantFromSearch } from './demoFixtureAgentDraft';
 import { applyDemoLoadVariant } from './demoFixtureLoad';
 import { createDemoFixtureSeed } from './demoFixtureSeed';
 import { applyDemoStressVariant, type DemoFixtureVariant } from './demoFixtureStress';
@@ -19,8 +20,12 @@ const VARIANTS: Record<DemoFixtureVariant, (seed: DemoFixtureState) => DemoFixtu
   stress: applyDemoStressVariant,
 };
 
+/** Черновик агента поверх набора данных (`?agent=draft`, `?agent=dense`); на сервере — без него. */
+const agentDraftVariant =
+  typeof window === 'undefined' ? null : demoAgentDraftVariantFromSearch(window.location.search);
+
 function createState(variant: DemoFixtureVariant): DemoFixtureState {
-  return VARIANTS[variant](createDemoFixtureSeed());
+  return applyDemoAgentDraft(VARIANTS[variant](createDemoFixtureSeed()), agentDraftVariant);
 }
 
 const variant = variantFromLocation();

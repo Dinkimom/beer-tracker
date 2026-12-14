@@ -1,3 +1,4 @@
+import type { DemoAgentDraft } from './demoFixtureAgentDraft';
 import type { DemoQuarterlyPlanVersion } from './demoFixtureRouterQuarterlyPlanVersions';
 import type { SprintPlanAnchor } from '@/lib/api/sprints';
 import type { BoardListItem } from '@/lib/api/types';
@@ -88,12 +89,15 @@ interface DemoPositionRow {
   planned_duration?: number | null;
   planned_start_day?: number | null;
   planned_start_part?: number | null;
+  segments?: Array<{ duration: number; start_day: number; start_part: number }>;
   start_day: number;
   start_part: number;
   task_id: string;
 }
 
 export interface DemoFixtureState {
+  /** Черновик агента на доске (`?agent=draft|dense`); null — агента в демо нет. */
+  agentDraft: DemoAgentDraft | null;
   assigneeVelocity: AssigneeVelocityResponse;
   availabilityEvents: BoardAvailabilityEvent[];
   backlogTasks: Task[];
@@ -356,6 +360,7 @@ function buildDemoAssigneeVelocity(): AssigneeVelocityResponse {
 export function createDemoFixtureSeed(): DemoFixtureState {
   return {
     orgId: DEMO_ORG_ID,
+    agentDraft: null,
     assigneeVelocity: buildDemoAssigneeVelocity(),
     availabilityEvents: [
       ...buildDemoAvailabilityEvents(),

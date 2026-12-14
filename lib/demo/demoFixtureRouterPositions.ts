@@ -102,7 +102,12 @@ function handlePositionsAliases(path: string, method: string, body: unknown): De
 function readSprintPositions(sprintId: number): DemoFixtureResult {
   const store = getDemoFixtureStore();
   if (sprintId !== DEMO_SPRINT_NEXT_ID) {
-    return ok({ laneLayers: demoLaneLayers(), planAnchors: store.planAnchors, positions: store.positions });
+    return ok({
+      laneLayers: demoLaneLayers(),
+      planAnchors: store.planAnchors,
+      planPatchPreviews: store.agentDraft?.positionPreviews ?? [],
+      positions: store.positions,
+    });
   }
   const taskIds = new Set(getDemoSprintTasks(sprintId).map((t) => t.id));
   return ok({
