@@ -2,6 +2,24 @@
 
 Notable changes to Beer Tracker, newest first. English first, then Russian.
 
+## [1.47.0] — 2026-12-16
+
+### English
+
+- Agent proposals: the ✓ ✗ 💬 buttons show only for one change — the one under the cursor or the one picked with "‹ ›" in the review bar. They no longer cover neighbouring cards, and every change can be accepted or rejected on its own.
+- Agent proposals: the card says what changes — days shifted, who it comes from, new duration, split into parts, from the backlog or to another sprint. The left edge shows the kind: blue for a shift, green for a card coming in, red for one leaving. The title of a card being removed is struck through.
+- Agent proposals: the change in focus is outlined together with its old place and the rest of the board is dimmed. With more than five moves, "before → after" arrows are drawn only for that change. "‹ ›" goes through people from top to bottom and left to right within a lane.
+- Agent proposals: "Accept all" asks for confirmation with a summary when there are six or more changes, a move to another sprint or a task from the backlog. "Reject all" always asks. A message with the result follows.
+- Docker Hub images `dinkimom/beer-tracker` and `dinkimom/beer-tracker-sync-worker` tags `1.47.0` and `latest` (`linux/amd64`, `linux/arm64`).
+
+### Русский
+
+- Предложения агента: кнопки ✓ ✗ 💬 видны только у одной правки — под курсором или выбранной кнопками «‹ ›» на плашке. Они больше не закрывают соседние карточки, и каждую правку можно принять или отклонить отдельно.
+- Предложения агента: на карточке написано, что меняется, — на сколько дней сдвиг, от кого пришла, новая длительность, разбивка на отрезки, из бэклога или в другой спринт. Кромка слева показывает вид правки: синяя — сдвиг, зелёная — карточка приходит, красная — уходит. Название снимаемой карточки зачёркнуто.
+- Предложения агента: правка в фокусе обведена вместе с прежним местом, остальная доска приглушена. Когда переносов больше пяти, стрелки «было → стало» рисуются только у неё. «‹ ›» обходит людей сверху вниз, а внутри строки — слева направо.
+- Предложения агента: «Принять всё» спрашивает подтверждение со сводкой, если правок шесть и больше, есть перенос в другой спринт или задача из бэклога. «Отклонить всё» спрашивает всегда. После решения появляется сообщение с итогом.
+- Образы Docker Hub `dinkimom/beer-tracker` и `dinkimom/beer-tracker-sync-worker`, теги `1.47.0` и `latest` (`linux/amd64`, `linux/arm64`).
+
 ## [1.46.0] — 2026-12-14
 
 ### English
