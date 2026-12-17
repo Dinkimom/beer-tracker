@@ -15,5 +15,5 @@
     "e2e/stand/*.setup.ts",
     "e2e/stand/*.audit.ts"
   ],
-  "ignoreDependencies": ["playwright"]
+  "ignoreDependencies": []
 }

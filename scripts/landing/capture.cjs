@@ -1,14 +1,15 @@
 // Снимает кадры посадочной (README) с /demo/planner в docs/media/<slot>-<theme>.webp.
-// Запуск — см. scripts/landing/README.md (playwright подтягивается через npx, в зависимости проекта не входит).
+// Запуск — см. scripts/landing/README.md (браузер — из @playwright/test проекта).
 //
 //   node capture.cjs [--base http://localhost:3000] [--out docs/media] [--only backlog,metrics] [--themes light,dark]
 
-/* global console, process, localStorage -- Node-скрипт; localStorage — внутри addInitScript в браузере */
+/* global console, process -- Node-скрипт */
 
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const { chromium } = require('playwright');
+const { chromium } = require('@playwright/test');
+const { prepareDemoContext } = require('./demoPage.cjs');
 
 const VIEWPORT = { width: 1680, height: 1050 };
 const SCALE = 2;
@@ -44,19 +45,8 @@ function parseArgs(argv) {
 }
 
 async function capture(browser, args, shot, theme) {
-  const storage = {
-    'beer-tracker-language': 'en',
-    'beer-tracker-theme': theme,
-    'beer-tracker-sidebar-open': false,
-    'beer-tracker-planner-onboarding': { tourCompleted: true },
-    ...shot.storage,
-  };
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: SCALE });
-  await context.addInitScript((entries) => {
-    for (const [key, value] of Object.entries(entries)) {
-      localStorage.setItem(key, JSON.stringify(value));
-    }
-  }, storage);
+  await prepareDemoContext(context, theme, shot.storage);
   const page = await context.newPage();
   await page.goto(`${args.base}/demo/planner`, { waitUntil: 'networkidle' });
   // Плашка Next.js Dev Tools в кадр не идёт.

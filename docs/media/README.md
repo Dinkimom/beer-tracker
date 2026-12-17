@@ -13,6 +13,8 @@
 | `drag-resize-light.webp` / `drag-resize-dark.webp` | Анимация: перенос карточки к другому человеку и смена длительности | Board |
 | `link-light.webp` / `link-dark.webp` | Анимация: связь задач инструментом Link | Board |
 | `note-light.webp` / `note-dark.webp` | Анимация: заметка с чеклистом | Board, инструмент Note |
+| `agent-light.webp` / `agent-dark.webp` | Анимация: обход правок агента и подтверждение | Board, `?agent=draft` |
+| `roadmap-light.webp` / `roadmap-dark.webp` | Анимация: человек назначается на эпик, у эпика раскрываются задачи | Roadmap |
 | `retro-light.webp` / `retro-dark.webp` | Анимация: карточки в колонках ретро | Retro |
 
 Демо-участники (имена + портреты Wikimedia в [`public/demo/avatars/`](../../public/demo/avatars/)): Linus Torvalds, Guido van Rossum, Margaret Hamilton, John Carmack, Ken Thompson.
@@ -22,8 +24,10 @@
 Скилл `landing-docs` (шаги — [scripts/landing/README.md](../../scripts/landing/README.md); `/landing-docs` в Claude Code) снимает скрины (`capture.cjs`) и записывает анимации (`record.cjs`) скриптами, сверяет текст посадочной с продуктом и прогоняет его через humanizer. Вручную:
 
 1. `pnpm docker:dev` → [http://localhost:3000/demo/planner](http://localhost:3000/demo/planner)
-2. Язык интерфейса — английский (кадры на посадочной в одном языке). Светлая / тёмная тема в шапке; вкладки Board / Backlog / Burndown / Retro
+2. Язык интерфейса — английский (кадры на посадочной в одном языке). Светлая / тёмная тема в шапке; вкладки Board / Roadmap / Backlog / Burndown / Retro. С 15 декабря по 15 января выключите новогоднюю тему (снежинка в шапке): на посадочной её быть не должно
 3. Закройте сайдбар и онбординг, кадр 1680×1050 @2x, ужатый до 1800 px в ширину → соответствующие `*-light.webp` / `*-dark.webp` в этой папке. Факт — с включённым «Таймлайн факта под свимлейном».
+
+Скрипты сами ставят часы браузера на дату демо-спринта, поэтому новогодней темы в их кадрах нет.
 
 Анимации вручную не пишутся: сценарии (жесты мыши, набор текста) описаны в `record.cjs`.
 

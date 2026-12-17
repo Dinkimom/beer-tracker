@@ -4,13 +4,14 @@
 //   node record.cjs [--base http://localhost:3000] [--out docs/media] [--only drag-resize,retro] [--themes light,dark]
 //                   [--frames <dir>]   — ещё и полные JPEG-кадры в <dir>/<clip>-<theme>/ для проверки глазами
 
-/* global Buffer, console, process, localStorage, document, window -- Node-скрипт; DOM — внутри addInitScript */
+/* global Buffer, console, process, document, window -- Node-скрипт; DOM — внутри addInitScript */
 
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { chromium } = require('playwright');
+const { chromium } = require('@playwright/test');
+const { prepareDemoContext } = require('./demoPage.cjs');
 
 const VIEWPORT = { width: 1440, height: 900 };
 /** Рендер @2x (резкий текст), а кадр — ровно под показ: README width="900" × 2 для ретины. */
@@ -125,15 +126,48 @@ async function center(locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, box };
 }
 
-/** Сценарии. tab — подпись вкладки в шапке; run получает page и pointer. */
+/** Сценарии. tab — подпись вкладки в шапке; query — параметры демо; run получает page и pointer. */
 const CLIPS = [
+  {
+    clip: 'roadmap',
+    tab: 'Roadmap',
+    async run(page, p) {
+      // Человек назначается на неделю эпика, потом у эпика раскрываются задачи.
+      await p.click(await center(page.getByRole('button', { name: /Regression & staged rollout.* 16–20\.11$/ }).first()));
+      await p.pause(500);
+      await p.click(await center(page.getByRole('dialog').getByRole('button', { exact: true, name: 'Ken Thompson' })));
+      await p.pause(900);
+      await p.click(await center(page.getByRole('button', { exact: true, name: 'tasks: 5' }).first()));
+      await p.pause(1400);
+    },
+  },
+  {
+    clip: 'agent',
+    tab: 'Board',
+    query: '?agent=draft',
+    async run(page, p) {
+      // Обход правок: снять, в другой спринт, из бэклога, другому человеку. Финал — окно подтверждения: решает
+      // человек. Само принятие не показываем: в демо нет realtime, карточка из бэклога появилась бы не сразу.
+      const next = page.getByRole('button', { name: 'Next change' });
+      for (let i = 0; i < 4; i += 1) {
+        await p.click(await center(next));
+        await p.pause(1300);
+      }
+      await p.click(await center(page.getByRole('button', { exact: true, name: 'Approve all' })));
+      await p.pause(900);
+      await p.glide(await center(page.getByRole('dialog').getByRole('button', { exact: true, name: 'Approve all' })));
+      await p.pause(900);
+    },
+  },
   {
     clip: 'drag-resize',
     tab: 'Board',
     async run(page, p) {
       const card = await center(page.getByText('Mobile: Apple Pay button').first());
       const grab = { x: card.box.x + 60, y: card.y };
-      await p.drag(grab, { x: grab.x - 270, y: grab.y + 95 });
+      // На день раньше и в строку Ken Thompson.
+      const lane = await center(page.getByText('Payments webhook: signature check').first());
+      await p.drag(grab, { x: grab.x - 270, y: lane.y });
       await p.pause(700);
       // Правый край: ручка ресайза проявляется после ховера (~150 мс).
       const handle = page
@@ -166,6 +200,8 @@ const CLIPS = [
   {
     clip: 'note',
     tab: 'Board',
+    // Доска гаснет и загорается целиком: при общем качестве файл выходит за 1 МБ.
+    quality: 48,
     async run(page, p) {
       await p.click(await center(page.getByRole('button', { name: /^Note \(/ })));
       await p.pause(300);
@@ -196,7 +232,7 @@ const CLIPS = [
     clip: 'retro',
     tab: 'Retro',
     async run(page, p) {
-      const add = page.getByRole('button', { name: 'Add a card' });
+      const add = page.getByRole('button', { exact: true, name: 'Add card' });
       await p.click(await center(add.nth(1)));
       await p.pause(300);
       await p.type('Demo board made planning quick', 40);
@@ -222,9 +258,9 @@ function parseArgs(argv) {
   return args;
 }
 
-function assemble(frames, file) {
+function assemble(frames, file, quality = 62) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'landing-clip-'));
-  const cli = ['-loop', '0', '-lossy', '-q', '62', '-m', '4', '-mixed'];
+  const cli = ['-loop', '0', '-lossy', '-q', String(quality), '-m', '4', '-mixed'];
   frames.forEach((frame, i) => {
     const name = path.join(dir, `${String(i).padStart(4, '0')}.jpg`);
     fs.writeFileSync(name, frame.image);
@@ -235,24 +271,14 @@ function assemble(frames, file) {
 }
 
 async function record(browser, args, spec, theme) {
-  const storage = {
-    'beer-tracker-language': 'en',
-    'beer-tracker-theme': theme,
-    'beer-tracker-sidebar-open': false,
-    'beer-tracker-planner-onboarding': { tourCompleted: true },
-  };
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: SCALE });
-  await context.addInitScript((entries) => {
-    for (const [key, value] of Object.entries(entries)) {
-      localStorage.setItem(key, JSON.stringify(value));
-    }
-  }, storage);
+  await prepareDemoContext(context, theme);
   await context.addInitScript(installCursor);
   const page = await context.newPage();
   // networkidle ненадёжен: dev-сервер держит HMR-соединение. Ждём вкладку в шапке.
-  await page.goto(`${args.base}/demo/planner`, { waitUntil: 'load' });
+  await page.goto(`${args.base}/demo/planner${spec.query ?? ''}`, { waitUntil: 'load' });
   // Плашка Dev Tools и тултипы: в замедленном времени тултип успевает всплыть и закрыть жест.
-  await page.addStyleTag({ content: 'nextjs-portal, [role="tooltip"] { display: none !important; }' });
+  await page.addStyleTag({ content: 'nextjs-portal, [data-radix-popper-content-wrapper]:has([role="tooltip"]) { display: none !important; }' });
   await page.locator('button', { hasText: new RegExp(`^${spec.tab}$`) }).first().click({ timeout: 60000 });
   // Курсор уходит со вкладки в стартовую точку до записи, иначе в первом кадре он прыгает.
   const pointer = createPointer(page);
@@ -302,7 +328,7 @@ async function record(browser, args, spec, theme) {
     }
   });
   const file = path.join(args.out, `${spec.clip}-${theme}.webp`);
-  assemble(frames, file);
+  assemble(frames, file, spec.quality);
   if (args.frames) {
     // Полные кадры для просмотра: в WebP они хранятся дельтами.
     const dir = path.join(args.frames, `${spec.clip}-${theme}`);

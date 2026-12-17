@@ -18,17 +18,17 @@ clicks the header tab and writes `docs/media/<slot>-<theme>.webp` (WebP q90).
 
 1. Dev server must answer: `curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/demo/planner` → `200`.
    If not, ask the user to start it (`pnpm docker:dev` or `pnpm dev`); do not start a second one.
-2. Run (Playwright comes from npx, it is not a project dependency):
+2. Run (Chromium comes from the project's `@playwright/test`):
 
    ```bash
-   NM="$(dirname "$(dirname "$(npx -y -p playwright@1.63.0 -c 'which playwright')")")"
-   NODE_PATH="$NM" node scripts/landing/capture.cjs            # all slots
-   NODE_PATH="$NM" node scripts/landing/capture.cjs --only backlog,metrics
+   node scripts/landing/capture.cjs            # all slots
+   node scripts/landing/capture.cjs --only backlog,metrics
    ```
 
-   `Executable doesn't exist` → once: `npx -y -p playwright@1.63.0 playwright install chromium`.
+   `Executable doesn't exist` → once: `pnpm exec playwright install chromium`.
    Other flags: `--base <url>`, `--out <dir>`, `--themes light`.
-3. **Look at every new shot** (open the image) before keeping it: no toasts, spinners, empty states,
+3. **Look at every new shot** (open the image) before keeping it: no holiday theme ([`demoPage.cjs`](./demoPage.cjs)
+   starts the browser clock at the demo date, so garlands and snow never show up), no toasts, spinners, empty states,
    onboarding popovers, cut-off menus; dark and light show the same scene. Retake a broken slot
    with `--only`. If the demo itself looks wrong, report it — don't patch around it in the script.
 4. `git diff --stat docs/media` — if a slot didn't change visually but the file did (antialiasing noise),
@@ -41,8 +41,8 @@ clicks the header tab and writes `docs/media/<slot>-<theme>.webp` (WebP q90).
 
 ## 1b. Animations
 
-Sections that show a gesture use an animated WebP instead of a still: `drag-resize`, `link`, `note` (Planner)
-and `retro` (Retro). [`record.cjs`](./record.cjs) plays each scenario in `CLIPS` with a drawn cursor
+Sections that show a gesture use an animated WebP instead of a still: `drag-resize`, `link`, `note` (Planner),
+`agent` (Agent), `roadmap` (Roadmap) and `retro` (Retro). [`record.cjs`](./record.cjs) plays each scenario in `CLIPS` with a drawn cursor
 (headless Chromium has none) and builds `docs/media/<clip>-<theme>.webp` (1800×1125: rendered @2x, sized for `width="900"` on retina)
 with `img2webp` (Homebrew `webp`). GitHub renders animated WebP in README; GIF also works there but has
 256 colours (banding on UI gradients) and is several times heavier.
@@ -56,8 +56,8 @@ Don't pass durations to `p.glide` / `p.drag`: the duration comes from the distan
 so every move in every clip runs at the same pace. Fixed durations made short moves crawl and long ones fly.
 
 ```bash
-NODE_PATH="$NM" node scripts/landing/record.cjs --frames "$TMP/frames"          # all clips
-NODE_PATH="$NM" node scripts/landing/record.cjs --only note --frames "$TMP/frames"
+node scripts/landing/record.cjs --frames "$TMP/frames"          # all clips
+node scripts/landing/record.cjs --only note --frames "$TMP/frames"
 ```
 
 1. `--frames` writes full JPEG frames to `<dir>/<clip>-<theme>/` (WebP stores deltas, single frames can't be
@@ -68,7 +68,7 @@ NODE_PATH="$NM" node scripts/landing/record.cjs --only note --frames "$TMP/frame
    Fixture text changed → fix the scenario, not the fixtures. A gesture that does nothing on fixtures (a demo
    router that doesn't answer like the real API) is a demo bug: report or fix it in `lib/demo/` with a test.
 3. Size: each file ≲ 1 MB, frames ≥ `MIN_FRAME_MS` (40 ms, shorter ones are merged). GitHub strips
-   `loading="lazy"`, so every image on the README loads at page open and four clips play at once: extra pixels
+   `loading="lazy"`, so every image on the README loads at page open and all clips play at once: extra pixels
    or frames show up as a blank page for seconds and as slowed playback. Don't raise the resolution above
    1800 px or drop the frame cap.
 4. A new clip follows the same rule as a new slot: propose it with a test recording first, then add it to
