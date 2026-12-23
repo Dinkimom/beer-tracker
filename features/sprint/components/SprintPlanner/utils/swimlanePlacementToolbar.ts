@@ -1,6 +1,5 @@
 import type { QuickAddDraftKind } from '@/features/task/components/TaskBar/components/quickAddMenu/types';
 import type { SwimlanePlacementTool } from '@/lib/layers';
-import type { SwimlaneBaselineLayoutMode } from '@/lib/swimlane/swimlaneBaselineLayoutMode';
 
 /** Отступ капсулы от нижнего края доски. */
 export const SWIMLANE_PLACEMENT_TOOLBAR_INSET_PX = 24;
@@ -221,43 +220,6 @@ export function placementToolbarLayerLabelMessageKey(
     return 'layerLinks';
   }
   return 'layerFactTimeline';
-}
-
-export function placementToolbarLayoutModeMessageKey(
-  mode: SwimlaneBaselineLayoutMode
-): 'layoutCompact' | 'layoutNoOverlap' {
-  return mode === 'compact' ? 'layoutCompact' : 'layoutNoOverlap';
-}
-
-const LAYOUT_SUBMENU_GAP_PX = 4;
-const LAYOUT_SUBMENU_VIEWPORT_PAD_PX = 10;
-
-/** Справа от меню слоёв; влево — только если справа не помещается. */
-export function resolveLayoutModeSubmenuViewportPosition(input: {
-  buttonTop: number;
-  menuLeft: number;
-  menuRight: number;
-  submenuHeight: number;
-  submenuWidth: number;
-  viewportHeight: number;
-  viewportWidth: number;
-}): { left: number; top: number } {
-  let left = input.menuRight + LAYOUT_SUBMENU_GAP_PX;
-  if (left + input.submenuWidth > input.viewportWidth - LAYOUT_SUBMENU_VIEWPORT_PAD_PX) {
-    left = input.menuLeft - input.submenuWidth - LAYOUT_SUBMENU_GAP_PX;
-  }
-  if (left < LAYOUT_SUBMENU_VIEWPORT_PAD_PX) {
-    left = LAYOUT_SUBMENU_VIEWPORT_PAD_PX;
-  }
-  let top = input.buttonTop;
-  const maxTop = input.viewportHeight - LAYOUT_SUBMENU_VIEWPORT_PAD_PX - input.submenuHeight;
-  if (top > maxTop) {
-    top = Math.max(LAYOUT_SUBMENU_VIEWPORT_PAD_PX, maxTop);
-  }
-  if (top < LAYOUT_SUBMENU_VIEWPORT_PAD_PX) {
-    top = LAYOUT_SUBMENU_VIEWPORT_PAD_PX;
-  }
-  return { left, top };
 }
 
 export function placementToolbarLayerIconName(

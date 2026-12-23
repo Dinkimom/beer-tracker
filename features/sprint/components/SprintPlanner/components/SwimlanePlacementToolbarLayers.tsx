@@ -1,7 +1,5 @@
 'use client';
 
-import type { SwimlaneBaselineLayoutMode } from '@/lib/swimlane/swimlaneBaselineLayoutMode';
-
 import { useRef, useState } from 'react';
 
 import { Button } from '@/components/Button';
@@ -29,13 +27,11 @@ import { SwimlanePlacementToolbarLayersIcon } from './SwimlanePlacementToolbarLa
 import { SwimlanePlacementToolbarLayersMenu } from './SwimlanePlacementToolbarLayersMenu';
 
 interface SwimlanePlacementToolbarLayersProps {
-  baselineLayoutMode: SwimlaneBaselineLayoutMode;
   factVisible: boolean;
   imagesVisible: boolean;
   linksVisible: boolean;
   notesVisible: boolean;
   personBoundLayersAvailable?: boolean;
-  onBaselineLayoutModeChange: (mode: SwimlaneBaselineLayoutMode) => void;
   onFactVisibleChange: (visible: boolean) => void;
   onImagesVisibleChange: (visible: boolean) => void;
   onLinksVisibleChange: (visible: boolean) => void;
@@ -43,13 +39,11 @@ interface SwimlanePlacementToolbarLayersProps {
 }
 
 export function SwimlanePlacementToolbarLayers({
-  baselineLayoutMode,
   factVisible,
   imagesVisible,
   linksVisible,
   notesVisible,
   personBoundLayersAvailable = true,
-  onBaselineLayoutModeChange,
   onFactVisibleChange,
   onImagesVisibleChange,
   onLinksVisibleChange,
@@ -75,7 +69,6 @@ export function SwimlanePlacementToolbarLayers({
   usePopoverDismiss(() => setMenuOpen(false), {
     enabled: menuOpen,
     escape: OWNED_ESCAPE,
-    ignoreSelector: '[data-submenu="true"]',
     refs: [rootRef],
   });
 
@@ -121,7 +114,6 @@ export function SwimlanePlacementToolbarLayers({
           <SwimlanePlacementToolbarLayersMenu
             animationState={overlay.state}
             autoArrange={autoArrange}
-            baselineLayoutMode={baselineLayoutMode}
             factVisible={factVisible}
             imagesVisible={imagesVisible}
             linksVisible={linksVisible}
@@ -129,7 +121,6 @@ export function SwimlanePlacementToolbarLayers({
             personBoundLayersAvailable={personBoundLayersAvailable}
             onAnimationEnd={overlay.onAnimationEnd}
             onAutoArrangeChange={changeAutoArrange}
-            onBaselineLayoutModeChange={onBaselineLayoutModeChange}
             onOpenTaskCards={() => {
               setMenuOpen(false);
               setTaskCardsOpen(true);

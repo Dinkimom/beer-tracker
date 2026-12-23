@@ -71,11 +71,6 @@ export const STORAGE_KEYS = {
   SWIMLANE_CARD_SLOT_LAYOUT: 'beer-tracker-swimlane-card-slot-layout',
   /** Раскладка слотов карточки канбана. null — раскладка канбана по умолчанию. */
   KANBAN_CARD_SLOT_LAYOUT: 'beer-tracker-kanban-card-slot-layout',
-  /**
-   * Упаковка бейзлайна просрочки: compact | noOverlap.
-   * Тот же ключ, что раньше был boolean «показывать просрочку».
-   */
-  SWIMLANE_BASELINE_LAYOUT_MODE: 'beer-tracker-swimlane-overdue-visible',
   /** Автосортировка карточек в строках свимлейна; выключена — ручные слои. */
   SWIMLANE_AUTO_ARRANGE: 'beer-tracker-swimlane-auto-arrange',
   KANBAN_GROUP_BY: 'beer-tracker-kanban-group-by',

@@ -14,7 +14,6 @@ import { usePlanPatchGoalPreviewDecisions } from '@/features/sprint/hooks/usePla
 import { useAgentAvailable, useAgentBrand } from '@/features/swimlane/hooks/useAgentSessions';
 import { usePlanPatchPreviewDecisions } from '@/features/swimlane/hooks/usePlanPatchPreviewDecisions';
 import {
-  useSwimlaneBaselineLayoutModeStorage,
   useSwimlaneFactTimelineVisibleStorage,
   useSwimlaneImagesVisibleStorage,
   useSwimlaneLinksVisibilityStorage,
@@ -91,7 +90,6 @@ export const SwimlanePlacementToolbar = observer(function SwimlanePlacementToolb
   const [imagesVisible, setImagesVisible] = useSwimlaneImagesVisibleStorage();
   const [linksVisible, setLinksVisible] = useSwimlaneLinksVisibilityStorage();
   const [factVisible, setFactVisible] = useSwimlaneFactTimelineVisibleStorage();
-  const [baselineLayoutMode, setBaselineLayoutMode] = useSwimlaneBaselineLayoutModeStorage();
   const active = sprintPlannerUi.tools.placementTool;
   const revealGoalsSidebar = useCallback(() => {
     replaceUrlQuery((params) => params.set('sidebarTab', 'goals'));
@@ -233,13 +231,11 @@ export const SwimlanePlacementToolbar = observer(function SwimlanePlacementToolb
             );
           })}
           <SwimlanePlacementToolbarLayers
-            baselineLayoutMode={baselineLayoutMode}
             factVisible={factVisible}
             imagesVisible={imagesVisible}
             linksVisible={linksVisible}
             notesVisible={notesVisible}
             personBoundLayersAvailable={!hidePersonBoundTools}
-            onBaselineLayoutModeChange={setBaselineLayoutMode}
             onFactVisibleChange={setFactVisible}
             onImagesVisibleChange={setImagesVisible}
             onLinksVisibleChange={setLinksVisible}

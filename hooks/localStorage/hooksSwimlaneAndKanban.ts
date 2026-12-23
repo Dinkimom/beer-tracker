@@ -1,9 +1,5 @@
 import type { SidebarGroupBy } from '@/types';
 
-import {
-  parseSwimlaneBaselineLayoutMode,
-  type SwimlaneBaselineLayoutMode,
-} from '@/lib/swimlane/swimlaneBaselineLayoutMode';
 import { TEAM_SWIMLANE_ASSIGNEE_ID } from '@/lib/swimlane/teamSwimlaneAssignee';
 
 import { STORAGE_KEYS } from './storageKeys';
@@ -43,29 +39,6 @@ export function useSwimlaneCardFieldsStorage(): [
     STORAGE_KEYS.SWIMLANE_CARD_FIELDS,
     defaultValue
   );
-}
-
-/**
- * Упаковка бейзлайна просрочки на свимлейне.
- * Компактный — хвост поверх карточек; без пересечений — хвост занимает слой.
- */
-export function useSwimlaneBaselineLayoutModeStorage(): [
-  SwimlaneBaselineLayoutMode,
-  (
-    value: SwimlaneBaselineLayoutMode | ((prev: SwimlaneBaselineLayoutMode) => SwimlaneBaselineLayoutMode)
-  ) => void
-] {
-  const [stored, setStored] = useLocalStorageBase<SwimlaneBaselineLayoutMode | boolean>(
-    STORAGE_KEYS.SWIMLANE_BASELINE_LAYOUT_MODE,
-    'noOverlap'
-  );
-  const mode = parseSwimlaneBaselineLayoutMode(stored);
-  const setMode = (
-    next: SwimlaneBaselineLayoutMode | ((prev: SwimlaneBaselineLayoutMode) => SwimlaneBaselineLayoutMode)
-  ) => {
-    setStored(typeof next === 'function' ? next(mode) : next);
-  };
-  return [mode, setMode];
 }
 
 /** Автосортировка карточек в строках свимлейна (по умолчанию включена). Выключена — ручные слои. */

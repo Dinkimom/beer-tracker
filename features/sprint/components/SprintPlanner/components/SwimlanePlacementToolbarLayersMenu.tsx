@@ -1,6 +1,5 @@
 'use client';
 
-import type { SwimlaneBaselineLayoutMode } from '@/lib/swimlane/swimlaneBaselineLayoutMode';
 import type { AnimationEvent, ReactNode } from 'react';
 
 import { Button } from '@/components/Button';
@@ -26,12 +25,9 @@ import {
   type SwimlaneVisibilityLayerState,
 } from '../utils/swimlanePlacementToolbar';
 
-import { SwimlanePlacementToolbarLayersLayoutMode } from './SwimlanePlacementToolbarLayersLayoutMode';
-
 interface SwimlanePlacementToolbarLayersMenuProps {
   animationState: 'closed' | 'open';
   autoArrange: boolean;
-  baselineLayoutMode: SwimlaneBaselineLayoutMode;
   factVisible: boolean;
   imagesVisible: boolean;
   linksVisible: boolean;
@@ -39,7 +35,6 @@ interface SwimlanePlacementToolbarLayersMenuProps {
   personBoundLayersAvailable?: boolean;
   onAnimationEnd: (event: AnimationEvent<HTMLElement>) => void;
   onAutoArrangeChange: (autoArrange: boolean) => void;
-  onBaselineLayoutModeChange: (mode: SwimlaneBaselineLayoutMode) => void;
   onOpenTaskCards: () => void;
   onToggleLayer: (layer: SwimlaneVisibilityLayer) => void;
 }
@@ -57,7 +52,6 @@ function layerGlyph(layer: SwimlaneVisibilityLayer): ReactNode {
 export function SwimlanePlacementToolbarLayersMenu({
   animationState,
   autoArrange,
-  baselineLayoutMode,
   factVisible,
   imagesVisible,
   linksVisible,
@@ -65,7 +59,6 @@ export function SwimlanePlacementToolbarLayersMenu({
   personBoundLayersAvailable = true,
   onAnimationEnd,
   onAutoArrangeChange,
-  onBaselineLayoutModeChange,
   onOpenTaskCards,
   onToggleLayer,
 }: SwimlanePlacementToolbarLayersMenuProps) {
@@ -85,10 +78,6 @@ export function SwimlanePlacementToolbarLayersMenu({
       role="menu"
       onAnimationEnd={onAnimationEnd}
     >
-      <SwimlanePlacementToolbarLayersLayoutMode
-        mode={baselineLayoutMode}
-        onChange={onBaselineLayoutModeChange}
-      />
       <Button
         aria-checked={autoArrange}
         className={`!h-9 !min-h-0 w-full !justify-start !gap-2 !rounded-none !px-3 !py-0 text-sm font-medium ${CONTEXT_MENU_GHOST_BUTTON_RESET} text-gray-700 hover:!bg-gray-50 dark:text-gray-200 dark:hover:!bg-gray-700`}

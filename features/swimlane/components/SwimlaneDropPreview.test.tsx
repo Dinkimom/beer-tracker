@@ -82,7 +82,6 @@ function setup(
               isDraggingTask
               layout={{
                 autoArrange: false,
-                baselineLayoutMode: 'compact',
                 currentCell: 0,
                 placedLayerItems: placeSwimlaneLayerItems(laneTasks),
                 positionedTasks: laneTasks,

@@ -23,7 +23,6 @@ import { applyTaskResizePreviewToPositionedTasks } from '@/features/task/hooks/u
 import { buildEffectiveStickyNoteCardRowById, mergeStickyNoteCardRowOverrideMaps, type StickyNoteCardRowLayout } from '@/features/task/utils/stickyNoteCardRowResizeHelpers';
 import {
   useSwimlaneAutoArrangeStorage,
-  useSwimlaneBaselineLayoutModeStorage,
   useSwimlaneCardReservesEyebrow,
 } from '@/hooks/useLocalStorage';
 import { useSprintTaskCompletionRules } from '@/hooks/useSprintTaskCompletionRules';
@@ -42,7 +41,6 @@ import {
   type PresencePositionPreviewLatch,
 } from '@/lib/realtime/sprintPresenceGestureRetain';
 import { getBrowserRealtimeClientId } from '@/lib/realtime/sprintRealtimeClientId';
-import { resolveSwimlaneBaselinesForLayerPacking } from '@/lib/swimlane/swimlaneBaselineLayoutMode';
 import { getCurrentSprintCell } from '@/utils/dateUtils';
 
 import {
@@ -135,7 +133,6 @@ export function useSwimlaneLayout({
     localBusyTaskId
   );
   const reserveEyebrow = useSwimlaneCardReservesEyebrow();
-  const [baselineLayoutMode] = useSwimlaneBaselineLayoutModeStorage();
   const [autoArrange] = useSwimlaneAutoArrangeStorage();
 
   // Нельзя useMemo([taskPositions, …]): taskPositions — тот же observable.map, при DnD мутирует на месте,
@@ -197,7 +194,6 @@ export function useSwimlaneLayout({
   }, [sprintStartDate, sprintTimelineWorkingDays]);
 
   const baselines = calculateBaselines(positionedTasks, currentCell);
-  const packingBaselines = resolveSwimlaneBaselinesForLayerPacking(baselines, baselineLayoutMode);
   const taskVerticalLayoutById = buildSwimlaneTaskVerticalLayoutById(
     positionedTasks,
     stickyNoteCardRowById
@@ -214,10 +210,10 @@ export function useSwimlaneLayout({
       ? new Map(storedManualLayers).set(localBusyTaskId, { ...busyManualLayer, rev: Number.POSITIVE_INFINITY })
       : storedManualLayers;
   const placedLayerItems = autoArrange
-    ? placeSwimlaneLayerItems(positionedTasks, packingBaselines, stickyNoteCardRowById)
+    ? placeSwimlaneLayerItems(positionedTasks, baselines, stickyNoteCardRowById)
     : placeSwimlaneLayerItems(
         positionedTasks,
-        packingBaselines,
+        baselines,
         stickyNoteCardRowById,
         manualLayers,
         positionsStore.laneLayers.autoOrderFor(positionedTasks.map(({ task }) => task.id))
@@ -243,7 +239,7 @@ export function useSwimlaneLayout({
     }
   });
   const computeAutoLayerItems = () =>
-    placeSwimlaneLayerItems(positionedTasks, packingBaselines, stickyNoteCardRowById);
+    placeSwimlaneLayerItems(positionedTasks, baselines, stickyNoteCardRowById);
   /** Карточка на новой позиции в этой строке — с её бейзлайном и высотой, как в раскладке. */
   const packLaneItem = (taskId: string, position: TaskPosition) => {
     const task = tasksMap.get(taskId);
@@ -251,7 +247,7 @@ export function useSwimlaneLayout({
       return null;
     }
     const moved = [{ position, task }];
-    const baselines = resolveSwimlaneBaselinesForLayerPacking(calculateBaselines(moved, currentCell), baselineLayoutMode);
+    const baselines = calculateBaselines(moved, currentCell);
     return buildSwimlaneLayerPackingItems(moved, baselines, stickyNoteCardRowById)[0] ?? null;
   };
   const taskLayerMap = swimlaneLayerMapFromPlaced(placedLayerItems);
@@ -322,7 +318,6 @@ export function useSwimlaneLayout({
     totalHeight,
     taskBandTotalHeight,
     taskBandVisualHeight,
-    baselineLayoutMode,
     autoArrange,
     computeAutoLayerItems,
     packLaneItem,

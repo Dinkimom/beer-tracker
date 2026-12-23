@@ -2,7 +2,6 @@
 
 import type { PlacedSwimlaneLayerItem } from '@/features/swimlane/utils/layerUtils';
 import type { StickyNoteCardRowLayout } from '@/features/task/utils/stickyNoteCardRowResizeHelpers';
-import type { SwimlaneBaselineLayoutMode } from '@/lib/swimlane/swimlaneBaselineLayoutMode';
 import type { Task, TaskPosition } from '@/types';
 import type { CSSProperties } from 'react';
 
@@ -48,7 +47,6 @@ interface SwimlaneDropPreviewProps {
   isDraggingTask: boolean;
   layout: {
     autoArrange: boolean;
-    baselineLayoutMode: SwimlaneBaselineLayoutMode;
     currentCell: number;
     placedLayerItems: readonly PlacedSwimlaneLayerItem[];
     positionedTasks: Array<{ position: TaskPosition; task: Task }>;
@@ -117,7 +115,6 @@ export function SwimlaneDropPreview({
   );
   const {
     autoArrange,
-    baselineLayoutMode,
     currentCell,
     placedLayerItems,
     positionedTasks: laneTasks,
@@ -137,14 +134,13 @@ export function SwimlaneDropPreview({
         ? buildSwimlaneDropPreviewLaneModel({
             activeTaskId,
             autoArrange,
-            baselineLayoutMode,
             currentCell,
             laneTasks,
             placed: placedLayerItems,
             stickyNoteCardRowById,
           })
         : null,
-    [activeTaskId, autoArrange, baselineLayoutMode, currentCell, hasHover, laneTasks, placedLayerItems, stickyNoteCardRowById]
+    [activeTaskId, autoArrange, currentCell, hasHover, laneTasks, placedLayerItems, stickyNoteCardRowById]
   );
   const slot = useMemo(() => {
     const target = resolveSwimlaneDropPreviewTarget({

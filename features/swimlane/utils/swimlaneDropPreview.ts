@@ -1,6 +1,5 @@
 import type { PlacedSwimlaneLayerItem } from '@/features/swimlane/utils/layerUtils';
 import type { StickyNoteCardRowLayout } from '@/features/task/utils/stickyNoteCardRowResizeHelpers';
-import type { SwimlaneBaselineLayoutMode } from '@/lib/swimlane/swimlaneBaselineLayoutMode';
 import type { Task, TaskPosition } from '@/types';
 
 import {
@@ -13,7 +12,6 @@ import {
 } from '@/features/swimlane/utils/layerUtils';
 import { applySwimlaneDragEndPositionUpdate } from '@/lib/layers/application/swimlaneDrag';
 import { positionToStartCell } from '@/lib/planner-timeline';
-import { resolveSwimlaneBaselinesForLayerPacking } from '@/lib/swimlane/swimlaneBaselineLayoutMode';
 import { parseSwimlaneTaskDraggableId } from '@/lib/swimlane/swimlaneDragIds';
 
 interface PositionedTask {
@@ -45,25 +43,15 @@ interface SwimlaneDropPreviewSlot {
  */
 interface SwimlaneDropPreviewLaneModel {
   autoArrange: boolean;
-  baselineLayoutMode: SwimlaneBaselineLayoutMode;
   currentCell: number;
   placed: PlacedSwimlaneLayerItem[];
   stickyNoteCardRowById?: ReadonlyMap<string, StickyNoteCardRowLayout>;
-}
-
-function packingBaselines(
-  tasks: PositionedTask[],
-  currentCell: number,
-  mode: SwimlaneBaselineLayoutMode
-) {
-  return resolveSwimlaneBaselinesForLayerPacking(calculateBaselines(tasks, currentCell), mode);
 }
 
 export function buildSwimlaneDropPreviewLaneModel(input: {
   activeTaskId: string;
   /** По умолчанию — ручной режим, если передан `placed`, иначе автосортировка. */
   autoArrange?: boolean;
-  baselineLayoutMode: SwimlaneBaselineLayoutMode;
   currentCell: number;
   laneTasks: PositionedTask[];
   /** Ручной режим: раскладка строки, как на доске. */
@@ -73,7 +61,6 @@ export function buildSwimlaneDropPreviewLaneModel(input: {
   const autoArrange = input.autoArrange ?? input.placed == null;
   const base = {
     autoArrange,
-    baselineLayoutMode: input.baselineLayoutMode,
     currentCell: input.currentCell,
     stickyNoteCardRowById: input.stickyNoteCardRowById,
   };
@@ -81,7 +68,7 @@ export function buildSwimlaneDropPreviewLaneModel(input: {
     const others = input.laneTasks.filter(({ task }) => task.id !== input.activeTaskId);
     const placed = placeSwimlaneLayerItems(
       others,
-      packingBaselines(others, input.currentCell, input.baselineLayoutMode),
+      calculateBaselines(others, input.currentCell),
       input.stickyNoteCardRowById
     );
     return { ...base, autoArrange, placed: autoArrange ? placed : sortSwimlaneLayerItemsByRow(placed) };
@@ -132,7 +119,7 @@ export function resolveSwimlaneDropPreviewSlot(input: {
   const droppedItem = { task: target.activeTask, position: dropped };
   const [activeItem] = buildSwimlaneLayerPackingItems(
     [droppedItem],
-    packingBaselines([droppedItem], lane.currentCell, lane.baselineLayoutMode),
+    calculateBaselines([droppedItem], lane.currentCell),
     lane.stickyNoteCardRowById
   );
   if (!activeItem) {

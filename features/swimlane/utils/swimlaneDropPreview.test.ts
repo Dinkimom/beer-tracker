@@ -1,11 +1,9 @@
-import type { SwimlaneBaselineLayoutMode } from '@/lib/swimlane/swimlaneBaselineLayoutMode';
 import type { Task, TaskPosition } from '@/types';
 
 import { describe, expect, it } from 'vitest';
 
 import { getPartsPerDay } from '@/constants';
 import { positionToStartCell } from '@/lib/planner-timeline';
-import { resolveSwimlaneBaselinesForLayerPacking } from '@/lib/swimlane/swimlaneBaselineLayoutMode';
 
 import {
   buildSwimlaneLayerPackingItems,
@@ -52,7 +50,6 @@ function resolve(input: {
   activeDraggableId?: string;
   activeTask: Task;
   autoArrange?: boolean;
-  baselineLayoutMode?: SwimlaneBaselineLayoutMode;
   currentCell?: number;
   durationCells: number;
   lane?: ReturnType<typeof buildSwimlaneDropPreviewLaneModel>;
@@ -66,7 +63,6 @@ function resolve(input: {
     buildSwimlaneDropPreviewLaneModel({
       activeTaskId: input.activeTask.id,
       autoArrange: input.autoArrange ?? true,
-      baselineLayoutMode: input.baselineLayoutMode ?? 'compact',
       currentCell: input.currentCell ?? 0,
       laneTasks: input.laneTasks,
     });
@@ -94,7 +90,6 @@ function resolve(input: {
  */
 function layoutAfterDrop(input: {
   activeTask: Task;
-  baselineLayoutMode: SwimlaneBaselineLayoutMode;
   currentCell: number;
   duration: number;
   lanePlaced: ReturnType<typeof placeSwimlaneLayerItems>;
@@ -104,13 +99,10 @@ function layoutAfterDrop(input: {
 }): Map<string, number> {
   const dropped = { task: input.activeTask, position: position(input.activeTask.id, 'dev-b', input.startCell, input.duration) };
   const afterDrop = [...input.laneTasks, dropped];
-  const baselines = resolveSwimlaneBaselinesForLayerPacking(
-    calculateBaselines(afterDrop, input.currentCell),
-    input.baselineLayoutMode
-  );
+  const baselines = calculateBaselines(afterDrop, input.currentCell);
   const [item] = buildSwimlaneLayerPackingItems(
     [dropped],
-    resolveSwimlaneBaselinesForLayerPacking(calculateBaselines([dropped], input.currentCell), input.baselineLayoutMode)
+    calculateBaselines([dropped], input.currentCell)
   );
   const { writes } = resolveSwimlaneCardDropInLane({
     cardId: input.activeTask.id,
@@ -273,12 +265,9 @@ describe('resolveSwimlaneDropPreviewSlot', () => {
     expect(slot).toBeNull();
   });
 
-  it.each([
-    ['compact', 0],
-    ['noOverlap', 18],
-  ] as const)(
-    'auto-arrange: matches a full relayout for every cell of random dense lanes (%s baselines)',
-    (baselineLayoutMode, currentCell) => {
+  it.each([0, 18])(
+    'auto-arrange: matches a full relayout for every cell of random dense lanes (now at cell %i)',
+    (currentCell) => {
       for (let seed = 1; seed <= 12; seed++) {
         const laneTasks = randomLane(seed, 30);
         const active = task(`active-${seed}`, { status: 'in-progress' });
@@ -286,7 +275,6 @@ describe('resolveSwimlaneDropPreviewSlot', () => {
         const lane = buildSwimlaneDropPreviewLaneModel({
           activeTaskId: active.id,
           autoArrange: true,
-          baselineLayoutMode,
           currentCell,
           laneTasks,
         });
@@ -299,33 +287,26 @@ describe('resolveSwimlaneDropPreviewSlot', () => {
             .map((id) => byId.get(id))
             .filter((entry): entry is LaneTask => entry != null)
             .sort((a, b) => positionToStartCell(a.position) - positionToStartCell(b.position));
-          const baselines = resolveSwimlaneBaselinesForLayerPacking(
-            calculateBaselines(afterDrop, currentCell),
-            baselineLayoutMode
-          );
+          const baselines = calculateBaselines(afterDrop, currentCell);
           expect(slot?.layer).toBe(distributeTasksToLayers(afterDrop, baselines).get(active.id));
         }
       }
     }
   );
 
-  it.each([
-    ['compact', 0],
-    ['noOverlap', 18],
-  ] as const)(
-    'manual: matches the board after drop for every cell and target layer of random dense lanes (%s baselines)',
-    (baselineLayoutMode, currentCell) => {
+  it.each([0, 18])(
+    'manual: matches the board after drop for every cell and target layer of random dense lanes (now at cell %i)',
+    (currentCell) => {
       for (let seed = 1; seed <= 6; seed++) {
         const laneTasks = randomLane(seed, 30);
         const active = task(`active-${seed}`, { status: 'in-progress' });
         const taskPositions = positionsOf(laneTasks, [active.id, position(active.id, 'dev-a', 0, 3)]);
         const lanePlaced = placeSwimlaneLayerItems(
           laneTasks,
-          resolveSwimlaneBaselinesForLayerPacking(calculateBaselines(laneTasks, currentCell), baselineLayoutMode)
+          calculateBaselines(laneTasks, currentCell)
         );
         const lane = buildSwimlaneDropPreviewLaneModel({
           activeTaskId: active.id,
-          baselineLayoutMode,
           currentCell,
           laneTasks,
           placed: lanePlaced,
@@ -338,7 +319,6 @@ describe('resolveSwimlaneDropPreviewSlot', () => {
             expect(slot!.layer).toBeLessThanOrEqual(Math.floor(targetTopLayer) + 1);
             const after = layoutAfterDrop({
               activeTask: active,
-              baselineLayoutMode,
               currentCell,
               duration: 3,
               lanePlaced,
@@ -365,7 +345,6 @@ describe('resolveSwimlaneDropPreviewSlot', () => {
     ]));
     const lane = buildSwimlaneDropPreviewLaneModel({
       activeTaskId: 'a',
-      baselineLayoutMode: 'compact',
       currentCell: 0,
       laneTasks,
       placed,
@@ -394,7 +373,6 @@ describe('resolveSwimlaneDropPreviewSlot', () => {
       for (let run = 0; run < RUNS; run++) {
         buildSwimlaneDropPreviewLaneModel({
           activeTaskId: 'active',
-          baselineLayoutMode: 'noOverlap',
           currentCell: 18,
           laneTasks,
         });
@@ -405,7 +383,6 @@ describe('resolveSwimlaneDropPreviewSlot', () => {
     it('resolves a hovered cell on a 200-card lane well under one frame', () => {
       const lane = buildSwimlaneDropPreviewLaneModel({
         activeTaskId: 'active',
-        baselineLayoutMode: 'noOverlap',
         currentCell: 18,
         laneTasks,
       });

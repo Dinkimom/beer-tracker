@@ -13,7 +13,6 @@ import {
   isPlacementToolbarToolSelectable,
   placementToolbarLayerIconName,
   placementToolbarLayerLabelMessageKey,
-  placementToolbarLayoutModeMessageKey,
   placementToolLayerToReveal,
   placementToolRequiresObjectStorage,
   placementToolToDraftKind,
@@ -21,7 +20,6 @@ import {
   resolvePlacementToolAfterLayerChange,
   resolveNoteColorPopupOpen,
   releaseCardPlacementTool,
-  resolveLayoutModeSubmenuViewportPosition,
   resolvePlacementToolbarScrollPadPx,
   resolvePlacementToolbarTools,
   resolveVisibilityLayerMenuRows,
@@ -362,43 +360,6 @@ describe('placementToolbarLayerLabelMessageKey', () => {
     expect(placementToolbarLayerLabelMessageKey('images')).toBe('layerImages');
     expect(placementToolbarLayerLabelMessageKey('links')).toBe('layerLinks');
     expect(placementToolbarLayerLabelMessageKey('fact')).toBe('layerFactTimeline');
-  });
-});
-
-describe('placementToolbarLayoutModeMessageKey', () => {
-  it('names compact and no-overlap packing', () => {
-    expect(placementToolbarLayoutModeMessageKey('compact')).toBe('layoutCompact');
-    expect(placementToolbarLayoutModeMessageKey('noOverlap')).toBe('layoutNoOverlap');
-  });
-});
-
-describe('resolveLayoutModeSubmenuViewportPosition', () => {
-  it('opens to the right of the layers menu when there is room', () => {
-    expect(
-      resolveLayoutModeSubmenuViewportPosition({
-        buttonTop: 400,
-        menuLeft: 400,
-        menuRight: 640,
-        submenuHeight: 80,
-        submenuWidth: 200,
-        viewportHeight: 800,
-        viewportWidth: 1200,
-      })
-    ).toEqual({ left: 644, top: 400 });
-  });
-
-  it('flips to the left only when the right side overflows', () => {
-    expect(
-      resolveLayoutModeSubmenuViewportPosition({
-        buttonTop: 400,
-        menuLeft: 900,
-        menuRight: 1140,
-        submenuHeight: 80,
-        submenuWidth: 200,
-        viewportHeight: 800,
-        viewportWidth: 1200,
-      })
-    ).toEqual({ left: 696, top: 400 });
   });
 });
 
