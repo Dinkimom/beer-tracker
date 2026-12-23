@@ -8,6 +8,7 @@ import type { DragEndEvent, DragMoveEvent } from '@dnd-kit/core';
 import type { MutableRefObject } from 'react';
 
 import { WORKING_DAYS } from '@/constants';
+import { readPlannerZoom } from '@/lib/planner/plannerZoomAnchor';
 import { parseSwimlaneTaskDraggableId } from '@/lib/swimlane/swimlaneDragIds';
 import { readSwimlaneLayerGeometry, swimlaneHoverLayerFromOffset } from '@/lib/swimlane/swimlaneLayerGeometry';
 
@@ -86,7 +87,7 @@ export function calculateCellFromDragEvent(
   return { ...cell, layer };
 }
 
-/** Половина ряда карточки сверху: у высокой заметки — середина её первого ряда. */
+/** Половина ряда карточки сверху, px раскладки: у высокой заметки — середина её первого ряда. */
 const DRAG_LAYER_ANCHOR_MAX_OFFSET_PX = 36;
 
 /** Точка карточки для ряда и строки: середина первого ряда DragOverlay (или курсор). */
@@ -96,7 +97,10 @@ function resolveDragLayerAnchorY(
 ): number | undefined {
   const rect = event.active.rect.current?.translated;
   if (rect) {
-    return rect.top + Math.min(rect.height / 2, DRAG_LAYER_ANCHOR_MAX_OFFSET_PX);
+    // rect — px экрана, поэтому и предел — в масштабе доски.
+    const lane = document.querySelector('[data-swimlane]');
+    const zoom = lane ? readPlannerZoom(lane) : 1;
+    return rect.top + Math.min(rect.height / 2, DRAG_LAYER_ANCHOR_MAX_OFFSET_PX * zoom);
   }
   return mousePositionRef.current?.y;
 }

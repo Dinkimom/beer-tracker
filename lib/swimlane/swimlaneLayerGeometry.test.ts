@@ -36,6 +36,17 @@ describe('readSwimlaneLayerGeometry', () => {
     expect(readSwimlaneLayerGeometry(element)).toEqual({ layerCount: 2, originPx: 12, pitchPx: 64 });
   });
 
+  it('scales the geometry to screen pixels with the board zoom', () => {
+    const element = document.createElement('div');
+    for (const [name, value] of Object.entries(
+      swimlaneLayerGeometryDataAttributes({ layerCount: 2, originPx: 12, pitchPx: 64 })
+    )) {
+      element.setAttribute(name, value);
+    }
+    element.style.setProperty('--planner-zoom', '0.5');
+    expect(readSwimlaneLayerGeometry(element)).toEqual({ layerCount: 2, originPx: 6, pitchPx: 32 });
+  });
+
   it('returns null for a lane without geometry', () => {
     expect(readSwimlaneLayerGeometry(document.createElement('div'))).toBeNull();
   });

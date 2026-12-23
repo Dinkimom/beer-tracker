@@ -6,7 +6,7 @@ import { DEMO_DEV_DANA } from '@/lib/demo/demoIds';
 import { en, expect, openDemoPlanner, test } from '../fixtures';
 import { cardPlacement, dragCardToCell, plannedCard, resizeHandle } from '../swimlane';
 
-/** Масштаб свимлейна колесом с Ctrl (TC-182), его сохранение с местом на доске (TC-183) и ресайз в масштабе (TC-184). */
+/** Масштаб свимлейна колесом с Ctrl (TC-182), его сохранение с местом на доске (TC-183) ресайз (TC-184) и ряд при переносе (TC-196) в масштабе. */
 
 const zoomLabel = en.sprintPlanner.swimlane.zoom;
 
@@ -379,4 +379,49 @@ test('TC-184: высота заметки в уменьшенном масшта
   await expect(zoomPill(zoomed)).toContainText('50%');
 
   expect(await stretchNote(zoomed, DRAG / 2)).toBe(atFullSize);
+});
+
+test.describe('ручные ряды', () => {
+  test.use({ storage: { [STORAGE_KEYS.SWIMLANE_AUTO_ARRANGE]: false } });
+
+  /** Ряд карточки в своей строке по её верху, без учёта масштаба. */
+  function cardRow(page: Page, key: string, zoom: number): Promise<number> {
+    return plannedCard(page, key).evaluate((el, scale) => {
+      const lane = el.closest<HTMLElement>('[data-swimlane]')!;
+      const top = (el.getBoundingClientRect().top - lane.getBoundingClientRect().top) / scale;
+      return Math.round((top - Number(lane.dataset.swimlaneLayerOrigin)) / Number(lane.dataset.swimlaneLayerPitch));
+    }, zoom);
+  }
+
+  // Второй ряд (индекс 1) занят дальше по строке, но свободен в начале. `lift` — на сколько px доски карточку держат
+  // выше ряда: на 50% без поправки на масштаб верх второго ряда считался первым, на 150% второй — новым третьим.
+  for (const { button, clicks, lift, zoom } of [
+    { button: zoomLabel.zoomOut, clicks: 4, lift: 28, zoom: 0.5 },
+    { button: zoomLabel.zoomIn, clicks: 3, lift: 0, zoom: 1.5 },
+  ]) {
+    test(`TC-196: в масштабе ${zoom * 100}% карточка встаёт в ряд, над которым её отпустили`, async ({ page }) => {
+      await openDemoPlanner(page);
+      const step = zoomPill(page).getByRole('button', { name: new RegExp(`^${button} `) });
+      for (let click = 0; click < clicks; click++) await step.click();
+      await expect(zoomPill(page)).toContainText(`${zoom * 100}%`);
+      await expect.poll(() => arrowsVisible(page)).toBe(true);
+      await page.locator('.planner-board-scroll').first().evaluate((el) => el.scrollTo(0, 0));
+
+      const lane = page.locator(`[data-swimlane="${DEMO_DEV_DANA}"]`);
+      const cardBox = await plannedCard(page, 'DEMO-104').boundingBox();
+      const laneBox = await lane.boundingBox();
+      if (!cardBox || !laneBox) throw new Error('нет карточки или строки');
+      const pitch = Number(await lane.getAttribute('data-swimlane-layer-pitch'));
+      const rowTop = laneBox.y + (Number(await lane.getAttribute('data-swimlane-layer-origin')) + pitch - lift) * zoom;
+      const grab = { x: cardBox.width * 0.6, y: cardBox.height / 2 };
+      await page.mouse.move(cardBox.x + grab.x, cardBox.y + grab.y);
+      await page.mouse.down();
+      await page.mouse.move(cardBox.x + grab.x + 8, cardBox.y + grab.y + 4, { steps: 2 });
+      await page.mouse.move(cardBox.x + grab.x, rowTop + grab.y, { steps: 15 });
+      await page.mouse.up();
+
+      await expect.poll(() => cardPlacement(page, 'DEMO-104')).toEqual({ lane: DEMO_DEV_DANA, length: 3, start: 0 });
+      await expect.poll(() => cardRow(page, 'DEMO-104', zoom)).toBe(1);
+    });
+  }
 });

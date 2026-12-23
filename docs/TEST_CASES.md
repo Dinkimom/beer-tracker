@@ -180,6 +180,13 @@
 - Ожидаемо: заметка, строка и колонка меняют размер вслед за курсором, как в 100%; ручка колонки стоит на границе колонки при любом масштабе. Автотест проверяет заметку.
 - Автотест: e2e/functional/swimlaneZoom.spec.ts
 
+### TC-196: Ряд при переносе карточки в другом масштабе
+- Контур: демо
+- Код: lib/swimlane/swimlaneLayerGeometry.ts, lib/layers/application/swimlaneDrag/swimlaneDragPositionCalculation.ts
+- Шаги: в меню «Слои» выключить «Автосортировка»; уменьшить масштаб доски до 50% и перетащить карточку во второй ряд строки с двумя рядами; повторить на 150%.
+- Ожидаемо: и превью, и карточка после отпускания встают в тот ряд, над которым её держат, как в 100%.
+- Автотест: e2e/functional/swimlaneZoom.spec.ts
+
 ### TC-187: Масштаб большой доски без тормозов
 - Контур: демо
 - Код: features/sprint/components/SprintPlanner/components/PlannerBoardZoom.tsx, lib/planner/observeLayoutSize.ts, features/task/components/TaskCard/components/taskCardTitleFitQueue.ts, features/task/components/TaskCard/components/useTaskCardTitleEditorEffects.ts, components/OverflowTooltip.tsx, lib/demo/demoFixtureLoad.ts

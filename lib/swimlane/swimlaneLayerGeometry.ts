@@ -3,6 +3,8 @@
  * по ней drag переводит верхний край карточки в слой.
  */
 
+import { readPlannerZoom } from '@/lib/planner/plannerZoomAnchor';
+
 interface SwimlaneLayerGeometry {
   /** Видимых слоёв в строке; дроп допускается на один слой ниже — строка вырастет. */
   layerCount: number;
@@ -20,6 +22,10 @@ export function swimlaneLayerGeometryDataAttributes(geometry: SwimlaneLayerGeome
   };
 }
 
+/**
+ * Геометрия слоёв в px экрана: в атрибутах — px раскладки, а координаты перетаскивания экранные,
+ * поэтому отступ и шаг умножаются на масштаб доски.
+ */
 export function readSwimlaneLayerGeometry(element: HTMLElement): SwimlaneLayerGeometry | null {
   const layerCount = Number(element.dataset.swimlaneLayerCount);
   const originPx = Number(element.dataset.swimlaneLayerOrigin);
@@ -27,7 +33,8 @@ export function readSwimlaneLayerGeometry(element: HTMLElement): SwimlaneLayerGe
   if (!Number.isFinite(layerCount) || !Number.isFinite(originPx) || !Number.isFinite(pitchPx) || pitchPx <= 0) {
     return null;
   }
-  return { layerCount: Math.max(1, layerCount), originPx, pitchPx };
+  const zoom = readPlannerZoom(element);
+  return { layerCount: Math.max(1, layerCount), originPx: originPx * zoom, pitchPx: pitchPx * zoom };
 }
 
 /**
