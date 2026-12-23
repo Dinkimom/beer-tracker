@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { handleApiError } from '@/lib/api-error-handler';
 import { requireTenantContext } from '@/lib/api-tenant';
 import { getQueryParam } from '@/lib/api-utils';
-import { jsonGzipResponse } from '@/lib/http/jsonGzipResponse';
 import { getIssueTrackerProviderClientFromRequest } from '@/lib/issueTrackerProvider/clientFactory';
 import { issueTrackerClientWebContext } from '@/lib/issueTrackerProvider/types';
 import { loadSprintIssuesForPlanner } from '@/lib/tracker/loadSprintIssuesForPlanner';
@@ -79,14 +78,7 @@ export async function GET(request: NextRequest) {
     ]);
     tasks = filterTrackerTasksByStatus(orderedTasks, statusFilter).map(slimSprintPlannerListTask);
 
-    return jsonGzipResponse(
-      {
-        developers,
-        sprintInfo,
-        tasks,
-      },
-      request.headers.get('accept-encoding')
-    );
+    return NextResponse.json({ developers, sprintInfo, tasks });
   } catch (error) {
     return handleApiError(error, 'fetch data from Tracker');
   }

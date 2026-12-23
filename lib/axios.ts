@@ -68,6 +68,8 @@ function redirectBeerTrackerApiUnauthorized(): void {
   }
   const next = encodeURIComponent(`${pathname}${search}`);
   const target = `/auth-setup?next=${next}`;
+  // Интерцептор axios вне React: роутера нет, а полная перезагрузка сбрасывает кэши и сторы протухшей сессии.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- нужна полная навигация
   window.location.assign(target);
 }
 

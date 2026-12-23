@@ -2,13 +2,8 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "entry": [
     "public/sw.js",
-    "apps/sync-worker/main.ts",
-    "apps/sync-worker/build.mjs",
-    "apps/mcp-sprint-context/main.ts",
-    "apps/agent-bridge/main.ts",
     "scripts/knip/*.mjs",
     "scripts/landing/*.cjs",
-    "scripts/bench/runPlannerHotPathBench.ts",
     "scripts/bench/plannerHotPath.bench.ts",
     "playwright.stand.config.ts",
     "e2e/stand/*.spec.ts",

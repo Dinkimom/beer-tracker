@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 import { TRACKER_UPSTREAM_FORWARD_STATUSES, handleApiError } from '@/lib/api-error-handler';
 import { apiCache, cacheKeys } from '@/lib/cache';
-import { jsonGzipResponse } from '@/lib/http/jsonGzipResponse';
 import { getIssueTrackerProviderClientFromRequest } from '@/lib/issueTrackerProvider/clientFactory';
 import { boardOwnSprints } from '@/lib/sprints/boardOwnSprints';
 import { buildCreateSprintApiResponse } from '@/lib/sprints/sprintTrackerRouteJson';
@@ -45,10 +44,9 @@ export async function GET(request: Request) {
     const cacheKey = cacheKeys.sprints(issueTracker.organizationId, Number(validatedBoardId));
     const cachedData = refresh ? null : apiCache.get<unknown>(cacheKey);
 
-    const acceptEncoding = request.headers.get('accept-encoding');
-
+    // Сжатие — встроенное у сервера Next: своё gzip с Content-Encoding Next 16.5 сжимает повторно.
     if (cachedData) {
-      return jsonGzipResponse(cachedData, acceptEncoding);
+      return NextResponse.json(cachedData);
     }
 
     const data = await issueTracker.listSprints(Number(validatedBoardId));
@@ -60,7 +58,7 @@ export async function GET(request: Request) {
       apiCache.set(cacheKey, sprints, SPRINTS_CACHE_TTL);
     }
 
-    return jsonGzipResponse(sprints, acceptEncoding);
+    return NextResponse.json(sprints);
   } catch (error) {
     return handleApiError(error, 'fetch sprints from Tracker', {
       forwardStatuses: TRACKER_UPSTREAM_FORWARD_STATUSES,
