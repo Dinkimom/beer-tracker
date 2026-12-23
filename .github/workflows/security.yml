@@ -1,0 +1,65 @@
+name: Security
+
+# Security gate (AGENTS.md, «Безопасность»): уязвимые зависимости и секреты в истории git.
+# Расписание — потому что новые advisories появляются без правок кода: лучше узнать ночью, чем в чужом PR.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+      - master
+  push:
+    branches:
+      - main
+      - master
+  schedule:
+    - cron: '0 3 * * *'
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Новые high/critical в прод и critical в dev сверх .security-baseline.json валят job.
+      - name: pnpm audit gate
+        run: pnpm security:audit
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Бинарь из образа, а не gitleaks-action: тому для репозиториев организаций нужна лицензия.
+      # Известные находки истории — .gitleaksignore; версия — как в scripts/security/secrets.sh.
+      - name: gitleaks
+        run: >
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo" -w /repo zricethezav/gitleaks:v8.30.0
+          git /repo --redact --no-banner

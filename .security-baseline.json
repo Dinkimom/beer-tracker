@@ -1,0 +1,12 @@
+{
+  "GHSA-5gmw-xhrv-c9v3 tinypool": {
+    "scope": "dev",
+    "severity": "critical",
+    "title": "Tinypool: Prototype Pollution gadget in worker options leads to Remote Code Execution"
+  },
+  "GHSA-85c8-ppgw-ccpr tinypool": {
+    "scope": "dev",
+    "severity": "critical",
+    "title": "Tinypool: Prototype Pollution Gadget to RCE in run() options"
+  }
+}

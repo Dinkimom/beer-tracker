@@ -1,0 +1,18 @@
+# Известные находки gitleaks в истории git (pnpm security:secrets, workflow security.yml).
+# Новую строку сюда — только для ложного срабатывания или уже отозванного секрета, с причиной комментарием.
+
+# constants/index.ts: OAuth client id Яндекса — публичный по определению
+bdf1de75413960f4920172edcf4a7308f4ef8256:constants/index.ts:generic-api-key:6
+cec6fddbb464f9ea55a0b942e975d551a6d74956:constants/index.ts:generic-api-key:6
+281eea8e8267c34f1d50d2be4becdce11da0eb9e:constants/index.ts:generic-api-key:8
+# env.example: старое значение-пример SYNC_CRON_SECRET; сейчас в примере пусто. Стенды, где оно осталось, должны его сменить
+d11e249c7a46cd894dffef3afadf8d8a414f9fca:env.example:generic-api-key:43
+281eea8e8267c34f1d50d2be4becdce11da0eb9e:env.example:generic-api-key:56
+4d95e67c402c30c7fbcec2c34d27134ab3a41246:env.example:generic-api-key:56
+# lib/holidays.test.ts: ключ i18n, не секрет
+bb6221743e645ea682348ede03665211108ead84:lib/holidays.test.ts:generic-api-key:10
+0314bea4e5f19ddb9b866a548891be37c54a179a:lib/holidays.test.ts:generic-api-key:10
+# scripts/open-core/community-core-env.example: то же значение-пример SYNC_CRON_SECRET, что в env.example
+aad0b512d5379b932ddcf2d27361770470eb0a8f:scripts/open-core/community-core-env.example:generic-api-key:56
+# tests/api.rs: тестовый JWT-секрет интеграционных тестов otorva (ветка backup)
+9e7ff5a3f2f1b031867b80cea4d752e6e109f0c4:tests/api.rs:generic-api-key:94

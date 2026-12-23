@@ -1,0 +1,29 @@
+# Dependabot (AGENTS.md, «Безопасность»): PR с исправлениями уязвимостей и обновлением CI и образов.
+# Плановые обновления npm выключены (limit 0): версии двигаем сами, Dependabot приходит только с security-фиксами,
+# если в настройках репозитория включены Dependabot alerts и security updates.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns:
+          - '*'
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly

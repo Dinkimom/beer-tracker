@@ -12,7 +12,7 @@
 4. **`pnpm lint:unused`** — без находок Knip (мертвый код/неиспользуемые зависимости/экспорты).
 5. **`pnpm lint:dup`** — без новых копий кода сверх `.jscpd-baseline.json`. Убрал дубли — `pnpm lint:dup:baseline` и закоммитить baseline.
 6. **`pnpm lint:shape`** — форма кода не хуже `.shape-baseline.json`: нет новых широких `*Props`, слоёв-пробросов и хуков-дирижёров, старые не выросли ([«Форма кода»](#форма-кода)). Стало лучше — `pnpm lint:shape:baseline` и закоммитить baseline.
-7. При изменении зависимостей или публичных API — при необходимости **`pnpm build`**.
+7. При изменении зависимостей или публичных API — при необходимости **`pnpm build`**; при изменении зависимостей ещё **`pnpm security:audit`** ([«Безопасность»](#безопасность)).
 8. **Регресс**, если меняется видимое пользователю поведение или вид: `pnpm e2e:affected` → обновить кейсы в [`docs/TEST_CASES.md`](./docs/TEST_CASES.md) → написать или поправить автотесты в `e2e/` → **`pnpm e2e`**, **`pnpm e2e:visual`** и **`pnpm e2e:audit`** (Docker), каждое падение разобрать. Правка трогает API-роуты, базу, провайдер трекера, синк, вход или админку — ещё **`pnpm e2e:stand`** (Docker). Весь цикл — скилл `regress`, правила — [`docs/AGENT_TESTING_GUIDE.md`](./docs/AGENT_TESTING_GUIDE.md#постоянный-процесс-фича--кейсы--тесты).
 
 Эти шаги обязательны для ассистентов-агентов перед завершением задачи: если какой-то этап не удалось запустить локально, явно зафиксировать это в ответе и указать причину.
@@ -66,6 +66,8 @@ UI планера можно проверять на **`/demo/planner`**, без
 | `pnpm lint:unused` | Knip: неиспользуемые файлы/зависимости |
 | `pnpm lint:dup` | jscpd: новые копии кода сверх `.jscpd-baseline.json` (конфиг `.jscpd.json`). Убрал дубли — `pnpm lint:dup:baseline` и закоммитить baseline |
 | `pnpm lint:shape` | Храповик формы кода: ширина `*Props`, проброс пропсов, вход и выход хуков против `.shape-baseline.json`; `pnpm lint:shape:baseline` — переснять после упрощения |
+| `pnpm security:audit` | Security gate по `pnpm audit`: новые high/critical в прод-зависимостях и critical в dev сверх `.security-baseline.json`. `pnpm security:audit:report` — все находки high+ с путём и версией исправления; `pnpm security:audit:baseline` — переснять после обновления зависимостей |
+| `pnpm security:secrets` | gitleaks (Docker) по истории git и проиндексированным правкам; известные находки — `.gitleaksignore` |
 | `pnpm quality:report` | Горячие точки: нарушения формы × правки за 30 дней — кандидаты в `docs/REFACTORING_BACKLOG.md` |
 | `pnpm build` | Production-сборка Next.js |
 | `pnpm storybook` | Витрина UI (Storybook, порт 6006) |
@@ -208,13 +210,22 @@ UI планера можно проверять на **`/demo/planner`**, без
 - Pre-commit (`lint-staged`) гоняет ESLint только на **staged** файлы; перед push — полный **`pnpm lint`** + **`pnpm lint:unused`**.
 - Cognitive-complexity **16+** в UI или **11+** в core — повод на **настоящий** extract (крупный кусок), не на файл из 10 строк.
 
+## Безопасность
+
+Security gate — workflow **Security** (`.github/workflows/security.yml`): на push, PR и каждую ночь, потому что новые уязвимости публикуют без правок кода.
+
+- **Зависимости — `pnpm security:audit`** (`scripts/security/`). Блокируют high и critical в прод-зависимостях и critical в dev (сборка, линтеры и тесты исполняются на машинах разработчиков и в CI). Сегодняшний долг — `.security-baseline.json`, он может только уменьшаться, как `lint:shape`.
+- **Нашлась уязвимость** — обновить пакет до исправленной версии: прямую зависимость — в `package.json`, транзитивную — обновлением родителя, а если родитель держит старую версию — записью в `pnpm.overrides` в пределах той же мажорной версии (`"pkg@<fixed": "^fixed"`). Override убирать, когда родитель обновится сам. В baseline — только если исправления нет или оно требует мажорного обновления отдельной задачей, с причиной в коммите.
+- **Секреты — `pnpm security:secrets`** (gitleaks): история git и индекс. Секрет попал в коммит — сначала отозвать и сменить его, потом разбираться с историей; в `.gitleaksignore` — только ложные срабатывания и уже отозванные значения, с причиной комментарием.
+- **Dependabot** (`.github/dependabot.yml`) приходит только с security-фиксами npm (плановые обновления выключены) и раз в месяц — с обновлениями actions и базового образа.
+
 ## Pre-commit (Husky + lint-staged)
 
 После **`pnpm install`** активируется хук: при коммите на **проиндексированных** `*.{js,jsx,mjs,cjs,ts,tsx}` запускается **`eslint --fix`**.
 
 - Обойти хук (только при необходимости): `git commit --no-verify` или `HUSKY=0 git commit …`.
-- Полный проект по-прежнему не линтится в хуке — только изменённые файлы; перед пушем прогонять **`pnpm lint`**, **`pnpm typecheck`**, **`pnpm test`**, **`pnpm lint:unused`**, **`pnpm lint:dup`** и **`pnpm lint:shape`**.
+- Полный проект по-прежнему не линтится в хуке — только изменённые файлы; перед пушем прогонять **`pnpm lint`**, **`pnpm typecheck`**, **`pnpm test`**, **`pnpm lint:unused`**, **`pnpm lint:dup`** и **`pnpm lint:shape`**, а при изменении зависимостей — **`pnpm security:audit`**.
 
 ## CI
 
-В GitHub Actions workflow **CI** (`.github/workflows/ci.yml`) на `push`/`pull_request` в основную ветку запускаются `pnpm lint`, `pnpm lint:dup`, `pnpm lint:shape`, `pnpm typecheck` и `pnpm test`, отдельным job `e2e` — функциональные и визуальные спеки Playwright в его Linux-образе, затем замеры скорости (`pnpm e2e:perf`), job `e2e-stand` — стенд регресса на встроенном трекере (образы otorva из Docker Hub). Сборка Docker-образа не запускает ESLint (`NEXT_IGNORE_ESLINT` в Dockerfile), поэтому локальные и CI-проверки обязательны.
+В GitHub Actions workflow **CI** (`.github/workflows/ci.yml`) на `push`/`pull_request` в основную ветку запускаются `pnpm lint`, `pnpm lint:dup`, `pnpm lint:shape`, `pnpm typecheck` и `pnpm test`, отдельным job `e2e` — функциональные и визуальные спеки Playwright в его Linux-образе, затем замеры скорости (`pnpm e2e:perf`), job `e2e-stand` — стенд регресса на встроенном трекере (образы otorva из Docker Hub). Workflow **Security** — аудит зависимостей и gitleaks ([«Безопасность»](#безопасность)). Сборка Docker-образа не запускает ESLint (`NEXT_IGNORE_ESLINT` в Dockerfile), поэтому локальные и CI-проверки обязательны.
