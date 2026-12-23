@@ -3,7 +3,7 @@
 # Данные приложения — PostgreSQL + опционально Redis (см. docker-compose.yml).
 
 # --- Base: Node 20 + pnpm ---
-FROM node:20-slim AS base
+FROM node:26-slim AS base
 # Pin to the same major as GitHub CI. `pnpm@latest` (12+) fails install with ERR_PNPM_IGNORED_BUILDS.
 RUN corepack enable && corepack prepare pnpm@10.12.4 --activate
 WORKDIR /app
@@ -19,7 +19,7 @@ FROM deps AS sync-worker-build
 COPY --link . .
 RUN pnpm sync-worker:build
 
-FROM node:20-slim AS sync-worker
+FROM node:26-slim AS sync-worker
 WORKDIR /app
 ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs \
@@ -70,7 +70,7 @@ ENTRYPOINT ["/usr/local/bin/docker-entrypoint-dev.sh"]
 CMD ["pnpm", "dev:docker"]
 
 # --- Production runner ---
-FROM node:20-slim AS runner
+FROM node:26-slim AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production \
