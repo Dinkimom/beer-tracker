@@ -2,6 +2,22 @@
 
 Notable changes to Beer Tracker, newest first. English first, then Russian.
 
+## [1.47.1] — 2026-12-25
+
+### English
+
+- Security: Next.js is updated from 16.0.8 to 16.5.3, together with other packages. This closes critical vulnerabilities, including remote code execution without signing in. If you run your own server, update to this version.
+- Swimlane: with auto-arrange off, a card dragged at a zoom other than 100% lands in the row it is held over. It used to jump to another row.
+- Swimlane: the "Layout" choice is gone from the layers menu. The board always works as "No overlaps": the overdue line takes its own row and other cards do not cover it. If you had "Compact" selected, lanes with overdue tasks may become taller.
+- Docker Hub images `dinkimom/beer-tracker` and `dinkimom/beer-tracker-sync-worker` tags `1.47.1` and `latest` (`linux/amd64`, `linux/arm64`).
+
+### Русский
+
+- Безопасность: Next.js обновлён с 16.0.8 до 16.5.3, вместе с ним — другие пакеты. Закрыты критические уязвимости, в том числе выполнение кода на сервере без входа. Если планер стоит на вашем сервере, обновитесь до этой версии.
+- Свимлейн: при выключенной автосортировке карточка, которую переносят в масштабе не 100%, встаёт в тот ряд, над которым её держат. Раньше она попадала в чужой ряд.
+- Свимлейн: из меню «Слои» убран выбор раскладки. Доска всегда работает в режиме «Без пересечений»: линия просрочки занимает свой ряд, и другие карточки на неё не ложатся. Если у вас был выбран «Компактный», строки с просрочкой могут стать выше.
+- Образы Docker Hub `dinkimom/beer-tracker` и `dinkimom/beer-tracker-sync-worker`, теги `1.47.1` и `latest` (`linux/amd64`, `linux/arm64`).
+
 ## [1.47.0] — 2026-12-16
 
 ### English
